@@ -21,7 +21,7 @@ jobs:
   train:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -53,6 +53,11 @@ jobs:
         run: ./core/target/release/train value.bin "$MINUTES" "$GAMES" "$INIT" "$SEED"
       - name: Evaluate against the exact max-tiles policy
         run: ./core/target/release/arena net:value.bin greedy 4000 30000000
+      - name: Evaluate against the starting weights
+        if: matrix.v.init
+        env:
+          INIT: ${{ matrix.v.init }}
+        run: ./core/target/release/arena net:value.bin "net:$INIT" 1000 31000000
       - uses: actions/upload-artifact@v4
         with:
           name: value-${{ matrix.v.name }}
