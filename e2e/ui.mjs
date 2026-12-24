@@ -304,6 +304,8 @@ const one=async(browser,[name,check])=>{
   const began=Date.now();
   try{await check(watch);assert.deepEqual(errors,[]);console.log('ok   '+name+' ('+(Date.now()-began)+'ms)');}
   catch(error){failed++;console.log('FAIL '+name+'\n'+String(error.stack).split('\n').slice(0,9).join('\n'));for(const page of contexts.flatMap(c=>c.pages()))console.log('  page '+await scene(page));if(errors.length)console.log('  errors '+errors.join(' | '));}
+  // A finished page would keep playing and slow the checks after it.
+  for(const context of contexts)await context.close();
 };
 const queue=Array.from({length:Number(process.env.REPEAT)||1},()=>wanted).flat();
 // Checks that run side by side get a browser each: Firefox can hand one page's mouse events to another page of the same browser (microsoft/playwright#43631).
