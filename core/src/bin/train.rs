@@ -3,6 +3,7 @@
 //! TEACH share of games at the start (falling to none halfway) in which the learner's own moves are those of
 //! `patient` with some random ones, so that it first learns what that style is worth.
 //! MIX share of games against them,
+//! SAFE hands sampled for the check of whether the opponent can go out next (as in the shipped AI) when a network moves.
 //! REPLAY how many iterations of samples the replay buffer holds.
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -13,7 +14,7 @@ enum Foe { Net(Net), Greedy, Hoarder, Patient }
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
 /// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
-fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
+fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
     let mut g = Game::new(seed);
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Vec<u16>>; 2] = Default::default();
@@ -22,7 +23,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         let o = g.obs();
         let p = g.active;
         if let Some((n, _)) = frozen.filter(|x| x.1 == p) {
-            let mv = match n { Foe::Net(n) => ag.choose(n, &o), Foe::Greedy => greedy(&mut ag.solver, &o),
+            let mv = match n { Foe::Net(n) if safe > 0 => ag.choose_safe(n, &o, safe, 8, &mut r).0, Foe::Net(n) => ag.choose(n, &o), Foe::Greedy => greedy(&mut ag.solver, &o),
                 Foe::Hoarder => hoarder(&mut ag.solver, &o), Foe::Patient => patient(&mut ag.solver, &o) };
             g.play(mv.as_ref());
             continue;
@@ -35,9 +36,11 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 } else { patient(&mut ag.solver, &o) }
             }
             Some(n) => {
-                let v = ag.evaluate(n, &o);
-                let i = if v[0] < 2.0 && r.f32() < eps { r.below(v.len()) } else { argmax(&v) };
-                ag.cands.get(i).copied()
+                if r.f32() < eps {
+                    candidates(&mut ag.solver, &o, &mut ag.cands);
+                    let whole = ag.cands.first().map_or(false, |m| total(m) == total(&o.hand));
+                    ag.cands.get(if whole { 0 } else { r.below(ag.cands.len() + 1) }).copied()
+                } else if safe > 0 { ag.choose_safe(n, &o, safe, 8, &mut r).0 } else { ag.choose(n, &o) }
             }
             None => {
                 candidates(&mut ag.solver, &o, &mut ag.cands);
@@ -97,7 +100,7 @@ fn main() {
                     if k >= end { break; }
                     let mut r = Rng::new(k ^ 0x5EED);
                     let against = if have && !foes.is_empty() && r.f32() < mix { Some(&foes[r.below(foes.len())]) } else { None };
-                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), eps * (1.0 - frac), lambda, &mut v) as u64;
+                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), env("SAFE", 0.0) as usize, eps * (1.0 - frac), lambda, &mut v) as u64;
                 }
                 (v, turns)
             })).collect();

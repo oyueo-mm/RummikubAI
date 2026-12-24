@@ -1,8 +1,8 @@
 //! One-ply policy: evaluate every candidate afterstate with the value network.
-use crate::game::{candidates, greedy, joins_meld, total, Obs, MOST};
+use crate::game::{candidates, greedy, joins_meld, total, value_of, Obs, MOST};
 use crate::net::{features, Net};
 use crate::rng::Rng;
-use crate::solver::{Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
+use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
 
 pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>> }
 impl Default for Agent { fn default() -> Self { Self::new() } }
@@ -127,6 +127,9 @@ impl Agent {
         self.cands.get(i).copied()
     }
 }
+/// Points of a set of tiles without its jokers.
+fn worth(m: &Counts) -> u32 { (0..JOKER).map(|t| m[t] as u32 * value_of(t)).sum() }
+
 impl Agent {
     /// Like `choose`, but the `keep` best moves are weighed by the chance that the opponent goes out
     /// at once, counted over `worlds` random hands from the unseen tiles.
@@ -147,7 +150,8 @@ impl Agent {
             for (x, &i) in out.iter_mut().zip(&order) {
                 let mut all = match self.cands.get(i) { Some(m) if o.opp_opened => after_play(o, m).table, None if o.opp_opened => o.table, _ => [0; NT] };
                 for &t in &tiles[..n] { all[t] += 1; }
-                let done = if o.opp_opened { self.solver.solve(&all, &[0; NT], &[1; NT], false).is_some() } else {
+                // Most random hands hold a tile that cannot join anything: no need to solve those.
+                let done = tiles[..n].iter().all(|&t| t == JOKER || has_partners(t, all[JOKER], |k| all[k] > 0)) && if o.opp_opened || worth(&all) >= 30 { self.solver.solve(&all, &[0; NT], &[1; NT], false).is_some() } else {
                     self.solver.solve(&[0; NT], &all, &[1; NT], true).map_or(false, |s| s.value as usize == n)
                 };
                 *x += done as usize;

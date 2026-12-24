@@ -51,6 +51,7 @@ jobs:
           OPP: ${{ matrix.v.opp || '-' }}
           MIX: ${{ matrix.v.mix || 0 }}
           TEACH: ${{ matrix.v.teach || 0 }}
+          SAFE: ${{ matrix.v.safe || 0 }}
           MINUTES: ${{ fromJSON(needs.plan.outputs.config).minutes }}
           GAMES: ${{ matrix.v.games || fromJSON(needs.plan.outputs.config).games }}
           REPLAY: ${{ matrix.v.replay || 6 }}
@@ -65,7 +66,7 @@ jobs:
         if: matrix.v.init
         env:
           INIT: ${{ matrix.v.init }}
-        run: ./core/target/release/arena net:value.bin "net:$INIT" 3000 31000000
+        run: ./core/target/release/arena safe:value.bin:64:8 "safe:$INIT:64:8" 3000 31000000
       - uses: actions/upload-artifact@v4
         if: always() # a cancelled run still leaves its last weights
         with:

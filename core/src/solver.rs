@@ -434,6 +434,7 @@ impl Solver {
                 index[k as usize] = u32::MAX;
             }
             self.start[v + 2] = self.nodes.len();
+            if self.start[v + 2] == hi { return None; } // nothing fits any more
         }
         let mut best: Option<(i32, usize)> = None;
         for i in self.start[13]..self.start[14] {

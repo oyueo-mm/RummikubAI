@@ -1,11 +1,35 @@
 {
-  "note": "Round 7, all from r5half (core/weights), which was still changing its style when round 5 stopped. r7league: half of the games against a fixed copy of r5half, r6teach, hoarder and patient. r7low: the same with a lower learning rate. r7self: self-play only, the control. Second restart: twice the speed for waiting hands, and inputs that tell apart hands above 20 tiles, more than 200 points and more than 5 draws in a row (all invisible to r5half, which holds 20 to 45 tiles).",
+  "note": "Round 7, all from r5half (core/weights), which was still changing its style when round 5 stopped. New since then: twice the speed for waiting hands, inputs that tell apart hands above 20 tiles (r5half holds 20 to 45), and self-play with the go-out check of the shipped AI, which now costs little. r7safe: half of the games against fixed r5half, r6teach, hoarder and patient. r7plain: the same without the check. r7self: check, self-play only.",
   "weights_run": 51619751973,
   "minutes": 250,
   "games": 500,
   "variants": [
-    {"name": "r7league", "init": "core/weights/value.bin", "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient", "mix": 0.5, "seed": 37000000000, "lambda": 0.6, "lr": 0.001},
-    {"name": "r7low", "init": "core/weights/value.bin", "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient", "mix": 0.5, "seed": 38000000000, "lambda": 0.6, "lr": 0.0004},
-    {"name": "r7self", "init": "core/weights/value.bin", "seed": 39000000000, "lambda": 0.6, "lr": 0.001}
+    {
+      "name": "r7safe",
+      "init": "core/weights/value.bin",
+      "lambda": 0.6,
+      "lr": 0.001,
+      "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
+      "mix": 0.5,
+      "safe": 32,
+      "seed": 37000000000
+    },
+    {
+      "name": "r7plain",
+      "init": "core/weights/value.bin",
+      "lambda": 0.6,
+      "lr": 0.001,
+      "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
+      "mix": 0.5,
+      "seed": 38000000000
+    },
+    {
+      "name": "r7self",
+      "init": "core/weights/value.bin",
+      "lambda": 0.6,
+      "lr": 0.001,
+      "safe": 32,
+      "seed": 39000000000
+    }
   ]
 }
