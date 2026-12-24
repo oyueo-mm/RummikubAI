@@ -1,6 +1,7 @@
 //! One-ply policy: evaluate every candidate afterstate with the value network.
-use crate::game::{candidates, greedy, joins_meld, total, value_of, Obs, MOST};
+use crate::game::{candidates, greedy, joins_meld, penalty, total, value_of, Obs, MOST};
 use crate::net::{features, Net};
+use std::cmp::Ordering;
 use crate::rng::Rng;
 use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
 
@@ -13,6 +14,9 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
     a.opened = true; a.passes = 0; a.streak = 0;
     a
 }
+
+/// With an empty bag a second pass in a row ends the game, and the opponent holds exactly the unseen tiles.
+fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
     pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![] } }
@@ -34,6 +38,9 @@ impl Agent {
     pub fn draw_value(&mut self, net: &Net, o: &Obs) -> f32 { self.draw_value_from(net, o, 0) }
     /// `known`: hand tiles that are known to fit on the table now.
     fn draw_value_from(&mut self, net: &Net, o: &Obs, known: usize) -> f32 {
+        if ends_by_passing(o) {
+            return match penalty(&o.hand).cmp(&penalty(&o.unseen())) { Ordering::Less => 1.0, Ordering::Equal => 0.5, Ordering::Greater => 0.0 };
+        }
         let mut a = o.clone();
         a.streak = a.streak.saturating_add(1);
         if o.bag_n == 0 { a.passes += 1; return self.eval(net, &a); }
@@ -148,6 +155,7 @@ impl Agent {
         for _ in 0..worlds {
             for i in 0..n { let k = i + r.below(tiles.len() - i); tiles.swap(i, k); }
             for (x, &i) in out.iter_mut().zip(&order) {
+                if i == self.cands.len() && ends_by_passing(o) { continue; } // no next turn
                 let mut all = match self.cands.get(i) { Some(m) if o.opp_opened => after_play(o, m).table, None if o.opp_opened => o.table, _ => [0; NT] };
                 for &t in &tiles[..n] { all[t] += 1; }
                 // Most random hands hold a tile that cannot join anything: no need to solve those.

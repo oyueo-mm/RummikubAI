@@ -1,8 +1,9 @@
 {
-  "note": "The shipped default (r5half with the go-out check) against each rule bot, on fresh seeds written before the run. No selection depends on it.",
+  "note": "r6pool finished after r5half was chosen and was never compared with it: fresh seeds, written before the run. The fleet match screens round 9 while it trains.",
+  "weights_run": "51619751973",
+  "weights_tag": "fleet-51660703875",
   "matches": [
-    {"a": "safe:weights/value.bin:64:8", "b": "patient", "pairs": 1000, "seed": 55100000},
-    {"a": "safe:weights/value.bin:64:8", "b": "hoarder", "pairs": 1000, "seed": 55200000},
-    {"a": "safe:weights/value.bin:64:8", "b": "greedy", "pairs": 1000, "seed": 55300000}
+    {"a": "safe:trained/value-r6pool/value.bin:64:8", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 56000000},
+    {"a": "safe:trained/fleet.bin:64:8", "b": "safe:weights/value.bin:64:8", "pairs": 1000, "seed": 33500000}
   ]
 }
