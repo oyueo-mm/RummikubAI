@@ -1,0 +1,181 @@
+/** Real-browser checks of the published page. Usage: node e2e/ui.mjs [name filter] */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {buildTiles,validateMeld} from '../engine.js';
+const {chromium}=createRequire(import.meta.url)('playwright');
+
+const site=path.resolve(import.meta.dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{
+  const file=path.join(site,decodeURIComponent(new URL(req.url,'http://x').pathname).replace(/\/$/,'/index.html'));
+  if(!file.startsWith(site+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}
+  res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
+});
+await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+const url='http://127.0.0.1:'+server.address().port+'/';
+const DESKTOP={viewport:{width:1366,height:768}},PHONE={viewport:{width:390,height:844},hasTouch:true,isMobile:true};
+
+/* ---------- fixtures ---------- */
+const tiles=buildTiles(),pickTile=(color,value,copy=0)=>tiles.filter(t=>t.color===color&&t.value===value)[copy];
+const run=(color,from,to,copy=0)=>Array.from({length:to-from+1},(_,i)=>pickTile(color,from+i,copy));
+/** A legal saved game with the given hands and table; everything else stays in the bag. */
+function saved({hand,other,board=[],opened=[true,true],mode='value-net',gameMode='ai'}){
+  const used=new Set([...hand,...(other||[]),...board.flat()].map(t=>t.id)),rest=tiles.filter(t=>!used.has(t.id));
+  const second=other||rest.splice(0,10);
+  return{version:1,gameMode,mode,game:{seed:1,bag:rest,racks:[hand,second],board,opened,active:0,turn:9,passes:0,finished:false,winner:null,history:[],log:[]}};
+}
+const start=async(context,state,options={})=>{
+  const page=await context.newPage();
+  if(state)await page.addInitScript(s=>{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.setItem('rummikubai-save',JSON.stringify(s));}},state);
+  await page.goto(url+(options.hash||(state?'#play':'')));await page.waitForSelector('.app-shell');
+  return page;
+};
+const ids=(page,selector)=>page.$$eval(selector+' [data-tile]',els=>els.map(e=>e.dataset.tile));
+const myTurn=page=>page.waitForSelector('.my-turn');
+const still=page=>page.waitForFunction(()=>!document.querySelector('.motion-layer')?.childElementCount&&!document.getAnimations().some(a=>a.effect.getTiming().iterations!==Infinity));
+const save=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-save')));
+const centre=async(page,selector)=>{const b=await page.locator(selector).boundingBox();return[b.x+b.width/2,b.y+b.height/2];};
+const drag=async(page,from,to)=>{await page.mouse.move(...from);await page.mouse.down();await page.mouse.move(from[0]+12,from[1]-12);await page.mouse.move(...to,{steps:4});await page.mouse.up();};
+const tile=t=>'[data-tile="'+t.id+'"]';
+
+/* ---------- checks ---------- */
+const checks={
+  async 'tap, undo, redo and commit an opening of 30 points'(browser){
+    const page=await start(await browser.newContext(DESKTOP),saved({hand:[...run('red',9,11),...run('blue',1,4)],opened:[false,false]}));
+    await myTurn(page);await page.evaluate(()=>{window.kept=[document.querySelector('.app-shell'),document.querySelector('#boardViewport'),document.querySelector('.rack')];});
+    for(const t of run('red',9,11))await page.click(tile(t));
+    assert.equal(await page.locator('.is-selected').count(),3);
+    await page.click('[data-action="newmeld"]');
+    assert.deepEqual(await ids(page,'#boardViewport'),run('red',9,11).map(t=>t.id));
+    assert.match(await page.locator('.commit small').innerText(),/30\/30/);
+    await page.keyboard.press('Control+z');assert.equal((await ids(page,'#boardViewport')).length,0);
+    await page.keyboard.press('Control+y');assert.equal((await ids(page,'#boardViewport')).length,3);
+    assert.ok(await page.evaluate(()=>window.kept.every(el=>el.isConnected)),'the page must be patched, never rebuilt');
+    await page.click('[data-action="commit"]');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('rummikubai-save')).game.turn===11);
+    assert.equal((await save(page)).game.opened[0],true);
+  },
+  async 'an opening below 30 points is refused with a reason'(browser){
+    const page=await start(await browser.newContext(DESKTOP),saved({hand:[...run('blue',1,4),...run('red',9,10)],board:[run('black',4,6)],opened:[false,true]}));
+    await myTurn(page);for(const t of run('blue',1,3))await page.click(tile(t));await page.click('[data-action="newmeld"]');
+    await page.locator('[data-action="commit"]').dispatchEvent('click');assert.match(await page.locator('.toast').innerText(),/30점/);
+    await page.locator(tile(pickTile('black',5))).dispatchEvent('click');assert.equal(await page.locator('.is-selected').count(),0,'table tiles stay locked before the opening');
+    assert.equal((await save(page)).game.turn,9);
+  },
+  async 'drag to the table, onto a meld and within the rack'(browser){
+    const hand=[pickTile('red',7),pickTile('blue',2),pickTile('black',9),pickTile('yellow',5),...run('blue',10,12)];
+    const page=await start(await browser.newContext(DESKTOP),saved({hand,board:[run('red',4,6),run('black',1,3)]}));
+    await myTurn(page);const box=await page.locator('#boardViewport').boundingBox();
+    await drag(page,await centre(page,tile(hand[0])),await centre(page,tile(pickTile('red',6))));
+    assert.equal(await page.locator('.meld:has('+tile(hand[0])+') [data-tile]').count(),4);await still(page);
+    await drag(page,await centre(page,tile(hand[1])),[box.x+box.width-60,box.y+box.height-30]);
+    assert.equal(await page.locator('.meld.invalid').count(),1);await still(page);
+    const target=await page.locator(tile(hand[2])).boundingBox();
+    await drag(page,await centre(page,tile(hand[6])),[target.x+4,target.y+target.height/2]);
+    assert.equal((await ids(page,'.rack'))[0],hand[6].id);await still(page);
+    await page.mouse.move(...await centre(page,tile(hand[4])));await page.mouse.down();await page.waitForSelector('.drag-ghost');
+    assert.equal(await page.locator('.drag-ghost .tile').count(),2,'holding collects the tiles that follow in sequence');await page.mouse.up();
+    assert.equal(await page.locator('.drag-ghost').count(),0);
+  },
+  async 'drawn tile lands at the end and the AI answers with motion'(browser){
+    const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-ai"]');await myTurn(page);
+    await page.click('[data-sort="number"]');const before=await ids(page,'.rack');
+    await page.click('[data-action="draw"]');await page.waitForSelector('.motion-layer .is-flying');
+    const after=await ids(page,'.rack');assert.equal(after.length,15);assert.deepEqual(after.slice(0,14),before);
+    await myTurn(page);assert.ok(await page.locator('.said').innerText());assert.deepEqual(await ids(page,'.rack'),after);
+    await still(page);assert.equal(await page.locator('.rack .is-back').count(),0);
+  },
+  async 'a whole game can be played to its result, tiles conserved every turn'(browser){
+    const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),page=await start(context);
+    await page.click('[data-mode="greedy"]');await page.click('[data-action="start-ai"]');
+    let turns=0;
+    for(;turns<130;turns++){
+      await page.waitForSelector('.my-turn,.dialog.result');if(await page.locator('.dialog.result').count())break;
+      const state=(await save(page))?.game;if(!state)break;
+      const all=[...state.bag,...state.racks.flat(),...state.board.flat()].map(t=>t.id);assert.equal(new Set(all).size,106);assert.equal(all.length,106);assert.ok(state.board.every(m=>validateMeld(m).valid));
+      await page.evaluate(()=>{const press=a=>document.querySelector('[data-action="'+a+'"]')?.click();press('hint');if(document.querySelector('.toast button')){press('show-hint');press('commit');}else press('draw');});
+    }
+    await page.waitForSelector('.dialog.result');assert.ok(turns>4);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('rummikubai-save')),null);
+    await page.keyboard.press('Escape');assert.equal(await page.locator('.dialog').count(),0);
+    await page.click('.float-button');await myTurn(page);assert.equal((await ids(page,'.rack')).length,14);
+  },
+  async 'a game survives a reload; damaged saves are ignored'(browser){
+    const context=await browser.newContext(DESKTOP),page=await start(context,saved({hand:run('red',1,8)}));
+    await myTurn(page);await page.goto(url);await page.click('[data-action="resume"]');await myTurn(page);assert.equal((await ids(page,'.rack')).length,8);
+    await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('rummikubai-save'));s.game.bag.pop();localStorage.setItem('rummikubai-save',JSON.stringify(s));});
+    await page.goto(url);await page.reload();assert.equal(await page.locator('[data-action="resume"]').count(),0);
+  },
+  async 'two players: the hand stays hidden until the next player is ready'(browser){
+    const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-local"]');
+    assert.equal((await ids(page,'.rack')).length,0);await page.click('[data-action="ready"]');const first=await ids(page,'.rack');
+    await page.click('[data-action="draw"]');await page.waitForSelector('.handoff');assert.equal((await ids(page,'.rack')).length,0);
+    await page.click('[data-action="ready"]');const second=await ids(page,'.rack');assert.equal(second.length,14);assert.ok(second.every(id=>!first.includes(id)));
+  },
+  async 'spectating keeps the focused select, its node and the page still'(browser){
+    const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-watch"]');
+    await page.locator('[data-watch-speed]').selectOption('8');
+    await page.evaluate(()=>{const el=document.querySelector('[data-watch-speed]');el.focus();window.kept={el,board:document.querySelector('#watchBoard')};});
+    await page.waitForSelector('.motion-layer .is-flying');
+    await page.waitForFunction(()=>document.querySelectorAll('.records li').length>=12);
+    assert.ok(await page.evaluate(()=>window.kept.el.isConnected&&window.kept.board.isConnected&&document.activeElement===window.kept.el&&scrollY===0));
+    await page.click('[data-action="watch-toggle"]');const count=await page.locator('.records li').count();
+    await page.click('[data-watch-seek="4"]');assert.match(await page.locator('.scrub output').innerText(),/^4 \//);
+    await page.keyboard.press('ArrowLeft');assert.match(await page.locator('.scrub output').innerText(),/^3 \//);
+    await page.click('[data-action="watch-step"]');assert.match(await page.locator('.scrub output').innerText(),/^4 \//);
+    assert.equal(await page.locator('.records li').count(),count,'stepping through the past keeps the record');
+    await page.click('[data-action="watch-reveal"]');assert.equal(await page.locator('.seat-tiles .face').count(),0);
+    await page.click('[data-action="watch-toggle"]');await page.click('[data-tab="home"]');await page.waitForTimeout(400);
+    await page.goBack();assert.ok(await page.locator('.spectate').count(),'browser back returns to the match');
+    assert.equal(await page.locator('[data-action="watch-toggle"]').getAttribute('aria-label'),'재생','leaving pauses the match');
+  },
+  async 'comparison runs off the main thread, finishes and can be stopped'(browser){
+    const page=await start(await browser.newContext(DESKTOP),null,{hash:'#compare'});
+    await page.locator('[data-compare-model="0"]').selectOption('exact-max');await page.locator('[data-compare-model="1"]').selectOption('greedy');
+    await page.click('[data-action="benchmark"]');
+    const lag=await page.evaluate(async()=>{let worst=0,last=performance.now();for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,10));worst=Math.max(worst,performance.now()-last);last=performance.now();}return worst;});
+    await page.waitForSelector('[data-action="benchmark"]');assert.match(await page.locator('.duel-note').innerText(),/20 \/ 20판.*95% 구간/);
+    assert.ok(lag<400,'main thread blocked for '+lag+'ms');
+    await page.locator('[data-compare-model="1"]').selectOption('strategic-plus');await page.click('[data-action="benchmark"]');await page.click('[data-tab="home"]');await page.click('[data-tab="compare"]');
+    assert.equal(await page.locator('[data-action="benchmark-stop"]').count(),0);
+  },
+  async 'every tile and control stays inside the screen at every size'(browser){
+    const wide=[run('red',1,13),run('blue',1,13),run('yellow',1,8),run('black',1,3),run('black',5,7),run('black',9,12),run('red',2,5,1),run('blue',6,9,1)];
+    const used=new Set(wide.flat().map(t=>t.id)),hand=tiles.filter(t=>!used.has(t.id)).slice(0,30);
+    for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[430,932],[390,844],[360,640],[844,390]]){
+      const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'}),page=await start(context,saved({hand,board:wide}));await myTurn(page);
+      const bad=await page.evaluate(()=>{const out=[];for(const el of document.querySelectorAll('.tile,.tools button,.turn-button,.topbar button,.opponent')){const r=el.getBoundingClientRect();if(!r.width)continue;if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)out.push((el.dataset.tile||el.className)+' '+Math.round(r.left)+','+Math.round(r.top));}const b=document.querySelector('#boardViewport');if(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1)out.push('table scrolls '+b.scrollHeight+'>'+b.clientHeight);return out;});
+      assert.deepEqual(bad,[],width+'x'+height);
+      for(const hash of ['#spectate','#compare','']){await page.goto(url+hash);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('main')].every(m=>m.scrollWidth<=m.clientWidth+1)),width+'x'+height+' '+hash+' overflows sideways');}
+      await context.close();
+    }
+  },
+  async 'touch: tap to place and finger drag'(browser){
+    const hand=[...run('red',9,12),pickTile('blue',4)],context=await browser.newContext(PHONE),page=await start(context,saved({hand,board:[run('blue',1,3)]}));
+    await myTurn(page);for(const t of hand.slice(0,3))await page.tap(tile(t));
+    const box=await page.locator('#boardViewport').boundingBox();await page.touchscreen.tap(box.x+30,box.y+box.height-20);
+    assert.equal(await page.locator('.meld').count(),2,'tapping the empty table places the selection');await still(page);
+    const cdp=await context.newCDPSession(page),touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1]}]:[]});
+    const from=await centre(page,tile(hand[4])),to=await centre(page,tile(pickTile('blue',3)));
+    await touch('touchStart',from);await touch('touchMove',[from[0],from[1]-20]);await touch('touchMove',to);await touch('touchEnd');
+    assert.equal(await page.locator('.meld:has('+tile(hand[4])+') [data-tile]').count(),4);
+  },
+  async 'dialogs trap focus, close with Escape and give focus back'(browser){
+    const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="help"]');
+    assert.ok(await page.evaluate(()=>document.querySelector('.app-shell').inert&&document.activeElement.closest('.dialog')));
+    await page.check('[data-setting="marks"]');await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'help');assert.equal(await page.locator('[data-marks]').count(),1);
+  }
+};
+
+const browser=await chromium.launch(),wanted=Object.entries(checks).filter(([name])=>name.includes(process.argv[2]||''));let failed=0;
+const one=async([name,check])=>{
+  const errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);c.setDefaultTimeout(15000);c.on('weberror',e=>errors.push(e.error().message));c.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return c;}};
+  const began=Date.now();
+  try{await check(watch);assert.deepEqual(errors,[]);console.log('ok   '+name+' ('+(Date.now()-began)+'ms)');}
+  catch(error){failed++;console.log('FAIL '+name+'\n'+String(error.stack).split('\n').slice(0,9).join('\n'));}
+};
+const queue=wanted.slice();
+await Promise.all(Array.from({length:3},async()=>{while(queue.length)await one(queue.shift());}));
+await browser.close();server.close();process.exit(failed||!wanted.length?1:0);

@@ -27,13 +27,15 @@ jobs:
           node --check tile-layout.js
           node --check spectator.js
           node --check matchup.js
+          for file in ui/*.js; do node --check "$file"; done
           npm test
       - uses: actions/configure-pages@v5
       - name: Prepare publish directory
         run: |
           mkdir -p site
-          cp index.html app.js engine.js draft.js hold.js tile-layout.js spectator.js matchup.js sound.js styles.css site/
-          mkdir -p site/research
+          cp index.html app.js engine.js draft.js hold.js tile-layout.js spectator.js matchup.js sound.js styles.css icon.svg icon.png manifest.webmanifest site/
+          mkdir -p site/research site/ui
+          cp ui/*.js site/ui/
           cp research/*.js site/research/
           node scripts/check-site.mjs site
       - uses: actions/upload-pages-artifact@v3

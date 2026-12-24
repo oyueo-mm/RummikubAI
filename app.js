@@ -1,81 +1,484 @@
-import {createGame,validateMeld,verifyHumanMove,solveRack,applyAiTurn,drawFor,endTurn,rackPenalty,simulateMatch,LABELS,AI_MODELS} from './engine.js';
+import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,applyAiTurn,drawFor,endTurn,AI_MODELS} from './engine.js';
+import {CORE_MODELS,corePlan,coreReady} from './research/rummi-core.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
-import {matchupPlayers,matchupSeed,matchupWinner} from './matchup.js';
+import {pairedBootstrapCI} from './matchup.js';
 import {startDraft,copyDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
 import {collectHold} from './hold.js';
 import {createSoundSystem} from './sound.js';
+import {patch} from './ui/dom.js';
+import {anchor,capture,replay,settle} from './ui/motion.js';
+import {fitBoard,fitRack,stableBoard} from './ui/layout.js';
+import {compareView,handoffView,helpView,homeView,newGameView,opponentName,playView,resultView,shellView,spectateView,toastView} from './ui/views.js';
+import {isSavedGame} from './ui/save.js';
 
 const root=document.getElementById('app');
-let game=createGame(),draft=sortDraftRack(startDraft(game)),history=makeHistory(draft),selection=[],suggested=new Set(),recent=new Set(),notice='',noticeError=false,tab='home',mode='value-net',gameMode='ai',hasStarted=false,handoff=false,modal=false,busy=false,zoom=1,sortMode='color',experiment=null,experimentBusy=false;
-let gesture=null,drag=null,pan=null,pinch=null,highlight=null,suppressClick=0,nextAiTimer=null,holdTimer=null,noticeTimer=null;const audio=createSoundSystem({AudioContextCtor:window.AudioContext||window.webkitAudioContext,storage:(()=>{try{return window.localStorage;}catch{return null;}})()});const fingers=new Map();
-let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123,compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0;
-const modelInfo=id=>AI_MODELS.find(x=>x.id===id)||AI_MODELS[0];
-const modelOptions=selected=>AI_MODELS.map(m=>'<option value="'+m.id+'"'+(selected===m.id?' selected':'')+'>'+m.name+'</option>').join('');
-function pauseWatch(){watchRunning=false;if(watchTimer!==null){clearTimeout(watchTimer);watchTimer=null;}}
-function newWatch(nextSeed=watchSeed){pauseWatch();watchSeed=nextSeed;watch=createSpectator(watchSeed,watch.models);watchReveal=true;render();}
-function watchNext(){if(spectatorFinished(watch)){pauseWatch();render();return;}try{stepSpectator(watch);if(watch.last?.used)audio.play('drop');}catch(e){pauseWatch();inform('관전 중 오류: '+e.message,true);return;}if(spectatorFinished(watch))pauseWatch();render(true);}
-function scheduleWatch(){if(!watchRunning||tab!=='spectate')return;if(watchTimer!==null)clearTimeout(watchTimer);watchTimer=setTimeout(()=>{watchTimer=null;if(!watchRunning||tab!=='spectate')return;watchNext();scheduleWatch();},Math.max(45,Math.round(760/watchSpeed)));}
-function toggleWatch(){if(watchRunning){pauseWatch();render();return;}if(spectatorFinished(watch))newWatch(watchSeed+1);watchRunning=true;render();scheduleWatch();}
-function stopBenchmark(){compareRun++;experimentBusy=false;}
+const storage=(()=>{try{return window.localStorage;}catch{return null;}})();
+const readStore=key=>{try{return JSON.parse(storage?.getItem(key)||'null');}catch{return null;}};
+const writeStore=(key,value)=>{try{if(value===null)storage?.removeItem(key);else storage?.setItem(key,JSON.stringify(value));}catch{}};
+const audio=createSoundSystem({AudioContextCtor:window.AudioContext||window.webkitAudioContext,storage});
+const isModel=id=>AI_MODELS.some(m=>m.id===id);
+const TABS=['home','play','spectate','compare'];
 
-const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const canPlay=()=>tab==='play'&&!modal&&!busy&&!handoff&&!game.finished&&(gameMode==='local'||game.active===0);const playerIndex=()=>gameMode==='local'?game.active:0;const rackColumns=()=>Math.max(7,Math.ceil(draft.rack.length/2));
+/* ---------- state ---------- */
+const prefs={marks:false,choice:'value-net',...readStore('rummikubai-prefs')};
+if(!isModel(prefs.choice))prefs.choice='value-net';
+let tab='home',mode='value-net',gameMode='ai',game=createGame(),hasStarted=false,handoff=false,busy=false;
+let draft=startDraft(game),history=makeHistory(draft),selection=[],suggested=new Set(),hintPlan=null,recent=new Set(),said='',rackCols=7,zoom=1;
+let modal=null,pending='ai',resultOpen=false,resultTimer=null,notice=null,noticeTimer=null,nextAiTimer=null,returnFocus=null;
+let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123;
+let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0,experiment=null,experimentBusy=false;
+let demo=null,demoTimer=null;
+
+const playerIndex=()=>gameMode==='local'?game.active:0;
+const canPlay=()=>tab==='play'&&hasStarted&&!modal&&!busy&&!handoff&&!game.finished&&(gameMode==='local'||game.active===0);
+const rackColumns=()=>rackCols;
 const lockedIds=()=>game.board.flat().map(t=>t.id);
 const draftBoard=()=>draft.board.map(g=>g.tiles);
-const tilesInDraft=()=>[...draft.rack,...draft.board.flatMap(g=>g.tiles)];
-const tileById=id=>tilesInDraft().find(t=>t.id===id);
-const hasChanges=()=>draft.board.length!==game.board.length||draft.board.some((g,i)=>!game.board[i]||g.tiles.length!==game.board[i].length||g.tiles.some((t,j)=>t.id!==game.board[i][j].id));
-function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];suggested.clear();recent.clear();}
-function clearNotice(){if(noticeTimer){clearTimeout(noticeTimer);noticeTimer=null;}notice='';noticeError=false;}
-function inform(text='',error=false){clearNotice();notice=text;noticeError=error;if(error)audio.play('error');render();if(text)noticeTimer=setTimeout(()=>{if(notice===text){notice='';noticeError=false;const toast=document.querySelector('.feedback');if(toast)toast.remove();}},2400);}
-function applyDraft(next,ids=[]){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];suggested.clear();recent=new Set(ids);clearNotice();audio.play('drop');render();}
-function freshGame(){pauseWatch();if(nextAiTimer)clearTimeout(nextAiTimer);game=createGame();game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0},sortMode).rack);handoff=false;resetDraft();busy=false;modal=false;hasStarted=true;tab='play';clearNotice();render();}
-function startGame(which){gameMode=which;freshGame();}
+const tileById=id=>[...draft.rack,...draftBoard().flat()].find(t=>t.id===id);
+const isLocked=id=>!game.opened[playerIndex()]&&lockedIds().includes(id);
+const hasChanges=()=>draft.board.length!==game.board.length||draft.board.some((g,i)=>g.tiles.length!==game.board[i].length||g.tiles.some((t,j)=>t.id!==game.board[i][j].id));
+const openingPoints=()=>{const old=new Set(lockedIds());return draftBoard().filter(m=>!m.some(t=>old.has(t.id))).reduce((sum,m)=>{const v=validateMeld(m);return sum+(v.valid?v.score:0);},0);};
+
+/* ---------- rendering ---------- */
+function mainView(){
+  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
+  if(tab==='spectate')return spectateView({watch,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:spectatorFinished(watch)});
+  if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
+  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo:demo.game.board});
+}
+function overlayView(){
+  if(modal==='new')return newGameView({mode:prefs.choice,gameMode:pending,inProgress:inProgress()});
+  if(modal==='help')return helpView({marks:prefs.marks});
+  if(tab!=='play')return '';
+  if(handoff)return handoffView(game.active);
+  if(game.finished&&resultOpen)return resultView({game,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
+  return '';
+}
+/** Patch the page, size the tiles, then replay tile motion. Returns the motion length in ms. */
+function render(motion=null){
+  const before=motion?motion.before||capture(root):null,focused=document.activeElement?.dataset?.tile,hadOverlay=!!root.querySelector('[aria-modal]');
+  const overlay=overlayView();
+  if(overlay&&!hadOverlay)returnFocus=document.activeElement;
+  if(!motion)settle();
+  patch(root,shellView({tab,hasStarted,sound:audio.isEnabled()},mainView(),overlay,notice?toastView(notice):''));
+  document.documentElement.toggleAttribute('data-marks',prefs.marks);
+  layout();
+  if(focused&&document.activeElement===document.body)root.querySelector('[data-tile="'+focused+'"]')?.focus({preventScroll:true});
+  if(overlay&&!hadOverlay)root.querySelector('[aria-modal] footer .is-main,[aria-modal]>.is-main')?.focus({preventScroll:true});
+  else if(!overlay&&hadOverlay&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
+  return motion?replay(root,before,{...motion,origin:motion.from?anchor(root,motion.from):motion.origin||null}):0;
+}
+/** Tiles are sized from the free space so that neither the rack nor the table needs scrolling. */
+function layout(){
+  const set=(name,value)=>root.style.setProperty(name,value);
+  const inner=el=>{const c=getComputedStyle(el);return{width:el.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight),height:el.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)};};
+  const tall=window.innerHeight,wide=window.innerWidth;
+  const board=(selector,melds,max,name='--board-w',scale=1)=>{const el=root.querySelector(selector);if(!el)return;const box=inner(el);if(box.width>0)set(name,Math.round(fitBoard(melds,box.width,box.height,{max})*scale)+'px');};
+  if(tab==='play'){
+    const rack=root.querySelector('.rack');if(!rack)return;
+    const max=Math.max(26,Math.min(58,Math.floor(tall*.074)));
+    const fit=fitRack(Math.max(draft.rack.length,game.racks[playerIndex()].length),inner(rack).width,{max,min:Math.min(36,max),maxRows:tall<520?2:4});
+    rackCols=fit.cols;set('--rack-w',fit.w+'px');set('--rack-cols',fit.cols);set('--rack-rows',fit.rows);
+    board('#boardViewport',[...draft.board.map(g=>g.tiles.length),2],Math.max(fit.w,Math.min(60,max+2)),'--board-w',zoom);
+  }else if(tab==='spectate'){
+    const seat=root.querySelector('.seat-tiles');if(!seat)return;
+    const max=Math.max(20,Math.min(46,Math.floor(tall*.056))),fit=fitRack(Math.max(...watch.game.racks.map(r=>r.length)),inner(seat).width,{max,min:Math.min(26,max),rows:1,maxRows:3,gap:3,bucket:4,floor:16});
+    set('--seat-w',fit.w+'px');set('--seat-rows',fit.rows);
+    board('#watchBoard',watch.game.board.map(m=>m.length),Math.min(56,Math.floor(tall*.07)));
+    const list=root.querySelector('.records ol'),current=list?.querySelector('[aria-current]');
+    if(current){const top=current.offsetTop-list.offsetTop;if(top<list.scrollTop||top+current.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=top-list.clientHeight/2;}
+  }else if(tab==='home')board('#homeTable',demo.game.board.map(m=>m.length),wide<700?36:54);
+}
+function clearNotice(){clearTimeout(noticeTimer);noticeTimer=null;notice=null;}
+function inform(text='',error=false,action=null){clearNotice();if(error)audio.play('error');if(text){notice={text,error,action};noticeTimer=setTimeout(()=>{notice=null;root.querySelector('.toast')?.remove();},action?6000:3000);}render({});}
+
+/* ---------- navigation ---------- */
+const hashFor=id=>id==='home'?'':'#'+id;
+function goTab(next,push=true){
+  if(next==='play'&&!hasStarted)next='home';
+  if(tab!==next){
+    clearHoldTimer();destroyDrag();selection=[];clearNotice();modal=null;
+    if(tab==='spectate'&&next!=='spectate')pauseWatch();
+    if(tab==='compare'&&next!=='compare')stopBenchmark();
+    if(tab==='home'&&next!=='home')stopDemo();
+    tab=next;
+    if(next==='home')startDemo();
+    if(push&&location.hash!==hashFor(next))window.history.pushState(null,'',location.pathname+location.search+hashFor(next));
+  }
+  if(tab==='play')wakeGame();
+  render();
+}
+window.addEventListener('popstate',()=>{const id=location.hash.slice(1)||'home';goTab(TABS.includes(id)?id:'home',false);});
+
+/* ---------- playing ---------- */
+const inProgress=()=>hasStarted&&!game.finished;
+const saveGame=()=>writeStore('rummikubai-save',game.finished?null:{version:1,game,gameMode,mode});
+function restoreGame(){
+  const saved=readStore('rummikubai-save');
+  if(!isSavedGame(saved)||!isModel(saved.mode))return;
+  ({game,gameMode,mode}=saved);hasStarted=true;handoff=gameMode==='local';resetDraft();
+}
+/** A saved or backgrounded game may still owe the AI its move. */
+function wakeGame(){if(gameMode==='ai'&&game.active===1&&!game.finished&&!busy)aiTurn();}
+function clearHint(){suggested=new Set();hintPlan=null;}
+function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
+function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];clearHint();recent=new Set();clearNotice();audio.play('drop');render(motion);}
+function freshGame(){
+  clearTimeout(nextAiTimer);clearTimeout(resultTimer);gameMode=pending;mode=prefs.choice;
+  game=createGame();game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
+  handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';zoom=1;resetDraft();clearNotice();saveGame();
+  if(tab==='play')render();else goTab('play');
+}
+function requestGame(which){pending=which;if(inProgress()&&game.turn>2){modal='new';render();}else freshGame();}
 function advanceHuman(){handoff=false;resetDraft();audio.play('pick');render();}
-function afterHumanTurn(){endTurn(game);clearNotice();if(gameMode==='local'){handoff=true;selection=[];render();}else{resetDraft();aiTurn();}}
-function htmlTile(t,zone,key,index){const label=LABELS[t.color]+' '+(t.color==='joker'?'조커':t.value),selected=selection.includes(t.id),orig=!game.opened[playerIndex()]&&zone==='board'&&lockedIds().includes(t.id);return '<button type="button" class="tile '+t.color+(selected?' is-selected':'')+(suggested.has(t.id)?' is-hint':'')+(recent.has(t.id)?' tile-enter':'')+'" data-tile="'+t.id+'" data-zone="'+zone+'" data-key="'+escapeHTML(key||'')+'" data-index="'+index+'" title="'+escapeHTML(label)+(orig?' · 첫 등록 후 사용 가능':'')+'" aria-label="'+escapeHTML(label)+'" aria-pressed="'+selected+'" '+(!canPlay()||orig?'disabled':'')+'><span>'+(t.color==='joker'?'★':t.value)+'</span>'+(t.color==='joker'?'<small>JOKER</small>':'')+'</button>';}
-function validCount(){return draft.board.filter(g=>validateMeld(g.tiles).valid).length;}
-function htmlBoard(){const groups=draft.board.map(g=>{const valid=validateMeld(g.tiles).valid;return '<div class="meld '+(valid?'valid':'invalid')+'" data-zone="meld" data-key="'+g.key+'" tabindex="0" aria-label="조합 '+(valid?'유효':'미완성')+'">'+g.tiles.map((t,i)=>htmlTile(t,'board',g.key,i)).join('')+(!valid?'<span class="meld-warning" title="미완성 조합">!</span>':'')+'</div>';}).join('');return '<div class="board-content" id="boardContent" style="zoom:'+zoom+'"><div class="meld-grid">'+groups+'</div></div>';}
-function htmlRack(){const cols=rackColumns();return '<div class="rack-scroller" data-zone="rack"><div class="rack-tiles" data-zone="rack" style="--rack-columns:'+cols+'">'+(handoff?'':draft.rack.map((t,i)=>htmlTile(t,'rack','',i)).join(''))+'</div></div>';}
-function htmlToolbar(){return '<div class="command-bar"><button data-action="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" '+(history.cursor===0||!canPlay()?'disabled':'')+'>↶</button><button data-action="redo" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행" '+(history.cursor===history.snapshots.length-1||!canPlay()?'disabled':'')+'>↷</button><button data-action="hint" title="힌트" aria-label="힌트" '+(!canPlay()?'disabled':'')+'>♢</button><button data-action="reset" title="전체 되돌리기" aria-label="전체 되돌리기" '+(history.cursor===0||!canPlay()?'disabled':'')+'>⟲</button>'+(selection.length?'<button class="selection-tool" data-action="newmeld">조합 만들기</button><button class="selection-tool" data-action="backrack">손패로</button>':'')+'</div>';}
-function htmlGame(){const local=gameMode==='local',second=local?'플레이어 2':modelInfo(mode).name;const human=local?'플레이어 1':'나';return '<div class="game-layout"><div class="tabletop-stage"><aside class="players-rail" aria-label="참가자"><div class="player-card '+(game.active===1?'on-turn':'')+'" title="'+second+'"><div class="player-avatar ai-avatar">'+(local?'2':'AI')+'</div><div class="player-copy"><b>'+second+'</b></div></div><div class="player-card '+(game.active===0?'on-turn':'')+'" title="'+human+'"><div class="player-avatar human-avatar">'+(local?'1':'나')+'</div><div class="player-copy"><b>'+human+'</b></div></div></aside><section class="board-section" aria-label="테이블"><div class="board-viewport" id="boardViewport" data-zone="board">'+htmlBoard()+'</div></section><aside class="turn-rail" aria-label="턴 조작"><button class="turn-action draw-turn" data-action="draw" aria-label="타일 뽑기" title="타일 뽑기" '+(!canPlay()?'disabled':'')+'><span class="turn-action-icon">＋</span><small>뽑기</small></button><button class="turn-action undo-turn" data-action="undo" aria-label="되돌리기" title="되돌리기" '+(history.cursor===0||!canPlay()?'disabled':'')+'><span class="turn-action-icon">↶</span><small>취소</small></button><button class="turn-action commit-turn" data-action="commit" aria-label="턴 완료" title="턴 완료" '+(!canPlay()?'disabled':'')+'><span class="turn-action-icon">✓</span><small>완료</small></button></aside><section class="rack-section" aria-label="내 타일"><div class="rack-heading"><div class="rack-sort"><button data-sort="color" class="'+(sortMode==='color'?'chosen':'')+'" title="색상순" aria-label="색상순" '+(!canPlay()?'disabled':'')+'>◫</button><button data-sort="number" class="'+(sortMode==='number'?'chosen':'')+'" title="숫자순" aria-label="숫자순" '+(!canPlay()?'disabled':'')+'>123</button></div></div>'+htmlRack()+htmlToolbar()+'</section></div></div>'+(notice?'<div class="feedback '+(noticeError?'feedback-error':'')+'" role="status">'+escapeHTML(notice)+'</div>':'');}
-function htmlHome(){return '<div class="home-page"><div class="home-content"><div class="home-heading"><div class="home-overline">RUMMIKUB AI</div><h1>루미큐브</h1><p>어떻게 플레이할까요?</p></div><div class="home-choices"><button class="home-choice" data-action="start-ai"><span class="choice-symbol">◈</span><span class="choice-title">AI와 플레이</span><span class="choice-meta">혼자 플레이</span><span class="choice-arrow">↗</span></button><button class="home-choice" data-action="start-local"><span class="choice-symbol">◉</span><span class="choice-title">사람과 플레이</span><span class="choice-meta">같은 기기 · 2인</span><span class="choice-arrow">↗</span></button><button class="home-choice" data-action="start-watch"><span class="choice-symbol">▷</span><span class="choice-title">AI 대국 관전</span><span class="choice-meta">모델끼리 자동 대국</span><span class="choice-arrow">↗</span></button></div>'+(hasStarted?'<button class="home-resume" data-action="resume">이전 대국 이어하기</button>':'')+'</div><div class="home-board-art" aria-hidden="true"><div class="art-meld"><span>4</span><span>5</span><span>6</span></div><div class="art-meld second"><span>9</span><span>9</span><span>9</span></div></div></div>';}
-function htmlHandoff(){return '<div class="handoff-overlay" role="dialog" aria-modal="true" aria-label="다음 플레이어 차례"><div class="handoff-panel"><div class="handoff-avatar">'+(game.active+1)+'</div><h2>플레이어 '+(game.active+1)+'</h2><button data-action="ready" class="commit-button">시작하기</button></div></div>';}
-function htmlSpectate(){const g=watch.game,active=g.active,finished=spectatorFinished(watch),winner=g.winner,last=watch.last,events=watch.history,placed=new Set(last?.placed||[]),formatTile=t=>'<span data-watch-tile="'+t.id+'" class="watch-tile tile '+t.color+(placed.has(t.id)?' watch-new':'')+'" title="'+escapeHTML(LABELS[t.color]+' '+(t.value||'조커'))+'">'+(t.color==='joker'?'★':t.value)+'</span>',melds=g.board.map(m=>'<div class="watch-meld">'+m.map(formatTile).join('')+'</div>').join('');return '<div class="spectate-page"><div class="spectate-controls"><div class="spectate-heading"><h1>AI 대국 관전</h1><span>'+(finished?(g.winner===null?'무승부':modelInfo(watch.models[g.winner]).name+' 승리'):watch.history.length?'진행 중':'대국 준비')+'</span></div><div class="spectate-options"><label>AI 1 <select data-watch-model="0" '+(watchRunning?'disabled':'')+'>'+modelOptions(watch.models[0])+'</select></label><label>AI 2 <select data-watch-model="1" '+(watchRunning?'disabled':'')+'>'+modelOptions(watch.models[1])+'</select></label><label>속도 <select data-watch-speed><option value="0.5"'+(watchSpeed===.5?' selected':'')+'>0.5×</option><option value="1"'+(watchSpeed===1?' selected':'')+'>1×</option><option value="2"'+(watchSpeed===2?' selected':'')+'>2×</option><option value="4"'+(watchSpeed===4?' selected':'')+'>4×</option><option value="8"'+(watchSpeed===8?' selected':'')+'>8×</option></select></label></div><div class="spectate-actions"><button data-action="watch-toggle" class="spectate-primary">'+(watchRunning?'일시정지':finished?'새 대국 재생':'재생')+'</button><button data-action="watch-step" '+(watchRunning||finished?'disabled':'')+'>한 턴씩</button><button data-action="watch-replay">다시 보기</button><button data-action="watch-new">새 시드</button><button data-action="watch-reveal" class="'+(watchReveal?'is-active':'')+'">'+(watchReveal?'손패 숨기기':'손패 보기')+'</button></div></div><div class="spectate-board"><div class="spectate-player '+(active===0&&!finished?'spectate-active':'')+'"><span class="spectate-avatar">1</span><div><b>'+modelInfo(watch.models[0]).name+'</b><small>'+g.racks[0].length+'개</small></div></div><div class="spectate-player spectate-player-right '+(active===1&&!finished?'spectate-active':'')+'"><span class="spectate-avatar">2</span><div><b>'+modelInfo(watch.models[1]).name+'</b><small>'+g.racks[1].length+'개</small></div></div><div class="spectate-table"><div class="spectate-meld-grid">'+melds+'</div></div><div class="spectate-bottom"><span>'+g.turn+'턴</span><span>'+(last?modelInfo(last.model).name+' · '+(last.action==='meld'?last.used+'개 배치':last.action==='draw'?'1개 뽑기':last.action==='pass'?'패스':'대국 종료'):'재생 버튼으로 시작')+'</span><span>더미 '+g.bag.length+'</span></div></div>'+(watchReveal?'<div class="spectate-racks">'+g.racks.map((rack,i)=>'<div><b>AI '+(i+1)+'</b><div class="spectate-mini-tiles">'+rack.map(t=>'<span data-watch-tile="'+t.id+'" class="spectate-mini '+t.color+'">'+(t.color==='joker'?'★':t.value)+'</span>').join('')+'</div></div>').join('')+'</div>':'')+'<div class="spectate-feed"><span>대국 기록</span><div>'+events.map(e=>'<button type="button" data-watch-seek="'+e.index+'" class="'+(e===last?'is-current':'')+'" aria-label="'+e.turn+'턴으로 이동">'+e.turn+'턴 · '+modelInfo(e.model).name+' · '+(e.action==='meld'?e.used+'개 배치':e.action==='draw'?'뽑기':'패스')+'</button>').join('')+'</div><small>시드 '+watch.seed+' · 동일한 설정으로 다시 보기 가능</small></div></div>';}
-function htmlCompare(){const total=experiment?.done||0,a=experiment?.a||0,b=experiment?.b||0,draw=experiment?.draw||0,results=experiment?.outcomes||[],dots=Array.from({length:experiment?.total||compareCount},(_,i)=>'<span class="outcome-dot '+(results[i]||'pending')+'" title="'+(i+1)+'판"></span>').join('');return '<div class="compare-page"><header class="compare-title"><h1>AI 성능 비교</h1><p>동일 시드 · 시작 자리 교환</p></header><div class="compare-toolbar"><label>모델 A <select data-compare-model="0" '+(experimentBusy?'disabled':'')+'>'+modelOptions(compareModels[0])+'</select></label><label>모델 B <select data-compare-model="1" '+(experimentBusy?'disabled':'')+'>'+modelOptions(compareModels[1])+'</select></label><label>대국 수 <select data-compare-count '+(experimentBusy?'disabled':'')+'>'+[20,40,100].map(n=>'<option value="'+n+'"'+(compareCount===n?' selected':'')+'>'+n+'판</option>').join('')+'</select></label><label>시드 <input type="number" data-compare-seed value="'+compareSeed+'" '+(experimentBusy?'disabled':'')+'></label></div><div class="arena"><div class="duel-topline"><span>승률 비교</span><span>'+total+' / '+(experiment?.total||compareCount)+'판</span></div><div class="duel"><div class="duelist"><div class="duelist-mark greedy">A</div><strong>'+modelInfo(compareModels[0]).name+'</strong><small>'+modelInfo(compareModels[0]).family+'</small><span class="duelist-score">'+(total?a:'—')+'</span></div><div class="duel-center"><span class="versus">VS</span></div><div class="duelist"><div class="duelist-mark random">B</div><strong>'+modelInfo(compareModels[1]).name+'</strong><small>'+modelInfo(compareModels[1]).family+'</small><span class="duelist-score">'+(total?b:'—')+'</span></div></div><div class="comparison-meter"><div class="meter-greedy" style="width:'+(total?100*a/total:0)+'%"></div><div class="meter-random" style="width:'+(total?100*b/total:0)+'%"></div></div><div class="meter-labels"><span>A '+(total?Math.round((a+.5*draw)/total*100)+'%':'—')+'</span><span>무승부 '+draw+'</span><span>B '+(total?Math.round((b+.5*draw)/total*100)+'%':'—')+'</span></div><div class="outcomes">'+dots+'</div><div class="arena-bottom"><button class="commit-button" data-action="benchmark" '+(experimentBusy?'disabled':'')+'>'+(experimentBusy?'대국 진행 중':'대국 비교 시작')+'</button>'+(experimentBusy?'<button data-action="benchmark-stop">중지</button>':'')+'<span>'+(total?'실행 완료 '+total+'판'+(experiment?.capped?' · 턴 제한 '+experiment.capped+'판':''):'선후공 교환 · 재현 가능한 시드')+'</span></div></div><div class="ai-model-catalog"><h2>현재 모델</h2><div class="ai-model-grid">'+AI_MODELS.map(m=>'<div class="ai-model-card"><b>'+m.name+'</b><small>'+m.family+'</small><span>'+m.description+'</span></div>').join('')+'</div></div><p class="compare-disclaimer">실험은 이 프로젝트의 게임 규칙과 AI 구현을 기준으로 합니다. 작은 표본만으로 SOTA를 주장할 수 없으며, Global Cover는 노드·후보 제한 탐색이며 최적성 증명은 아닙니다. Belief 모델은 루트 수준의 실험 탐색으로, 완전한 ISMCTS·반복 자기대국 학습은 아직 미구현입니다.</p></div>';}
-function htmlSettings(){return '<div class="modal-backdrop" data-action="close" role="presentation"><section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title"><div class="modal-heading"><h2 id="settings-title">새 게임</h2><button data-action="close" aria-label="닫기">✕</button></div>'+(gameMode==='ai'?'<label>상대 AI</label><div class="ai-options">'+AI_MODELS.map(m=>'<button data-mode="'+m.id+'" class="'+(mode===m.id?'chosen':'')+'"><strong>'+m.name+'</strong><span>'+m.description+'</span></button>').join('')+'</div>':'<p>같은 기기에서 플레이어 두 명이 번갈아 대국합니다.</p>')+'<div class="modal-footer"><button data-action="close">취소</button><button class="commit-button" data-action="restart">새 대국 시작</button></div></section></div>';}
-function htmlResult(){const title=game.winner===null?'무승부':gameMode==='local'?'플레이어 '+(game.winner+1)+' 승리':game.winner===0?'승리했어요!':'AI가 승리했습니다';return '<div class="modal-backdrop"><section class="result-modal" role="dialog" aria-modal="true"><div class="result-symbol">★</div><h2>'+title+'</h2><p>플레이어 1 잔여 '+rackPenalty(game.racks[0])+' · 플레이어 2 잔여 '+rackPenalty(game.racks[1])+'</p><button class="commit-button" data-action="restart">다시 플레이</button><button data-action="home" class="home-after">홈으로</button></section></div>';}
-function updateSpectate(animate=false){const page=root.querySelector('.spectate-page');if(!page)return false;const positions=new Map([...page.querySelectorAll('[data-watch-tile]')].map(el=>[el.dataset.watchTile,el.getBoundingClientRect()]));const template=document.createElement('template');template.innerHTML=htmlSpectate();const next=template.content.querySelector('.spectate-page');const content=selector=>{const old=page.querySelector(selector),fresh=next.querySelector(selector);if(old&&fresh)old.innerHTML=fresh.innerHTML;};const label=selector=>{const old=page.querySelector(selector),fresh=next.querySelector(selector);if(old&&fresh)old.textContent=fresh.textContent;};label('.spectate-heading>span');label('.spectate-player b');label('.spectate-player-right b');for(const selector of ['.spectate-player','.spectate-player-right']){const old=page.querySelector(selector),fresh=next.querySelector(selector);if(old&&fresh){old.className=fresh.className;const oldSmall=old.querySelector('small'),freshSmall=fresh.querySelector('small');if(oldSmall&&freshSmall)oldSmall.textContent=freshSmall.textContent;}}for(const action of ['watch-toggle','watch-step','watch-replay','watch-new','watch-reveal']){const old=page.querySelector('[data-action="'+action+'"]'),fresh=next.querySelector('[data-action="'+action+'"]');if(old&&fresh){old.textContent=fresh.textContent;old.disabled=fresh.disabled;old.className=fresh.className;}}page.querySelectorAll('[data-watch-model]').forEach((el,i)=>{el.disabled=watchRunning;if(el.value!==watch.models[i])el.value=watch.models[i];});content('.spectate-meld-grid');content('.spectate-bottom');const oldRacks=page.querySelector('.spectate-racks'),newRacks=next.querySelector('.spectate-racks');if(oldRacks&&newRacks)oldRacks.innerHTML=newRacks.innerHTML;else if(oldRacks&&!newRacks)oldRacks.remove();else if(!oldRacks&&newRacks)page.querySelector('.spectate-board').after(newRacks.cloneNode(true));content('.spectate-feed>div');label('.spectate-feed small');const sound=root.querySelector('.sound-toggle');if(sound){sound.title=audio.isEnabled()?'효과음 끄기':'효과음 켜기';sound.setAttribute('aria-label',sound.title);sound.setAttribute('aria-pressed',String(audio.isEnabled()));sound.textContent=audio.isEnabled()?'♪':'♪̸';}if(animate&&!(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)){const origin=page.querySelector('.spectate-bottom span:last-child')?.getBoundingClientRect();for(const el of page.querySelectorAll('[data-watch-tile]')){const now=el.getBoundingClientRect(),from=positions.get(el.dataset.watchTile)||(watch.last?.drawn?.includes(el.dataset.watchTile)?origin:null);if(!from||!el.animate)continue;const dx=from.left+from.width/2-now.left-now.width/2,dy=from.top+from.height/2-now.top-now.height/2;if(Math.abs(dx)+Math.abs(dy)<2)continue;el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale(.92)',opacity:.72},{transform:'translate(0,0) scale(1)',opacity:1}],{duration:Math.max(90,Math.min(520,500/watchSpeed)),easing:'cubic-bezier(.2,.8,.2,1)'});}}return true;}
-function render(animateWatch=false){if(tab==='spectate'&&updateSpectate(animateWatch))return;const current=document.querySelector('.spectate-table'),savedScroll=current?[current.scrollTop,current.scrollLeft]:null;root.innerHTML='<div class="app-shell"><header class="topbar"><button class="wordmark brand-button" data-action="home">Rummikub<span>AI</span></button><nav class="main-nav" aria-label="메뉴"><button data-tab="home" class="'+(tab==='home'?'active':'')+'">홈</button>'+(hasStarted?'<button data-tab="play" class="'+(tab==='play'?'active':'')+'">플레이</button>':'')+'<button data-tab="spectate" class="'+(tab==='spectate'?'active':'')+'"><span class="nav-long">AI 대국 관전</span><span class="nav-short">관전</span></button><button data-tab="compare" class="'+(tab==='compare'?'active':'')+'"><span class="nav-long">AI 비교</span><span class="nav-short">비교</span></button></nav><div class="header-tools"><button class="sound-toggle" data-action="sound" title="'+(audio.isEnabled()?'효과음 끄기':'효과음 켜기')+'" aria-label="'+(audio.isEnabled()?'효과음 끄기':'효과음 켜기')+'" aria-pressed="'+audio.isEnabled()+'">'+(audio.isEnabled()?'♪':'♪̸')+'</button><a class="source-link" href="https://github.com/oyueo-mm/RummikubAI" target="_blank" rel="noopener noreferrer" title="GitHub">GitHub</a>'+(tab==='play'&&hasStarted?'<button data-action="settings" class="settings-button">새 게임</button>':'')+'</div></header><main class="'+(tab==='play'?'main-game':tab==='home'?'main-home':tab==='spectate'?'main-spectate':'main-research')+'">'+(tab==='play'?htmlGame():tab==='home'?htmlHome():tab==='spectate'?htmlSpectate():htmlCompare())+'</main></div>'+(modal?htmlSettings():tab==='play'&&handoff?htmlHandoff():game.finished&&tab==='play'?htmlResult():'');if(savedScroll&&tab==='spectate'){const node=document.querySelector('.spectate-table');if(node){node.scrollTop=savedScroll[0];node.scrollLeft=savedScroll[1];}}}
-function dropAt(clientX,clientY){const el=document.elementFromPoint(clientX,clientY);if(!el||!root.contains(el))return null;const btn=el.closest('[data-tile]');if(btn){const rect=btn.getBoundingClientRect(),after=clientX>rect.left+rect.width/2,isRack=btn.dataset.zone==='rack';return{target:isRack?{kind:'rack',index:Number(btn.dataset.index)+(after?1:0)}:{kind:'meld',key:btn.dataset.key,index:draft.board.find(g=>g.key===btn.dataset.key)?.tiles.length||0},element:btn,edge:isRack?(after?'after':'before'):null};}const meld=el.closest('[data-zone="meld"]');if(meld)return{target:{kind:'meld',key:meld.dataset.key,index:draft.board.find(g=>g.key===meld.dataset.key)?.tiles.length||0},element:meld,edge:null};const rack=el.closest('[data-zone="rack"]');if(rack)return{target:{kind:'rack',index:draft.rack.length},element:rack,edge:null};const board=el.closest('[data-zone="board"]');if(board)return{target:{kind:'board'},element:board,edge:null};return null;}
-function clearHighlight(){if(highlight){highlight.element.classList.remove('drop-over','drop-before','drop-after');highlight=null;}}
-function showHighlight(hit){clearHighlight();if(!hit)return;hit.element.classList.add('drop-over');if(hit.edge)hit.element.classList.add('drop-'+hit.edge);highlight=hit;}
-function commitMove(ids,target){if(!canPlay())return;const locked=lockedIds();if(!game.opened[playerIndex()]&&ids.some(id=>locked.includes(id)))return inform('첫 등록 전에는 기존 타일을 움직일 수 없습니다.',true);const result=moveTiles(draft,ids,target,locked);if(!result.ok)return inform(result.reason,true);const unchanged=JSON.stringify(result.state.board)===JSON.stringify(draft.board)&&JSON.stringify(result.state.rack)===JSON.stringify(draft.rack);if(unchanged)return;applyDraft(result.state,ids);}
-function createNewMeld(){if(selection.length)commitMove(selection,{kind:'board'});else inform('타일을 선택하세요.',true);}
-function moveBack(){if(selection.length)commitMove(selection,{kind:'rack',index:draft.rack.length});else inform('타일을 선택하세요.',true);}
-function useHistory(kind){if(!canPlay())return;const result=kind==='undo'?undoHistory(history):redoHistory(history);if(!result.changed)return;history=result.history;draft=result.state;selection=[];suggested.clear();recent.clear();clearNotice();audio.play('undo');render();}
-function hint(){const answer=solveRack(draft.rack,game.opened[playerIndex()]);suggested=new Set(answer.melds.flat().map(t=>t.id));inform(answer.used?'힌트: 손패 '+answer.used+'개 · '+answer.points+'점':'현재 손패에서 완성된 조합이 없습니다.');}
-function aiTurn(){const ref=game;busy=true;render();nextAiTimer=setTimeout(()=>{if(ref!==game||gameMode!=='ai')return;try{const before=new Set(game.board.flat().map(t=>t.id));applyAiTurn(game,mode);resetDraft();recent=new Set(game.board.flat().filter(t=>!before.has(t.id)).map(t=>t.id));clearNotice();audio.play('ai');}catch(e){notice='AI 오류: '+e.message;noticeError=true;}busy=false;render();},320);}
-function submitTurn(){const p=playerIndex(),result=verifyHumanMove(game,draftBoard(),draft.rack,p);if(!result.valid)return inform(result.reason,true);game.board=draftBoard().map(m=>m.slice());game.racks[p]=draft.rack.slice();game.opened[p]=true;game.passes=0;game.log.unshift('플레이어 '+(p+1)+' · '+result.added+'개 배치');audio.play('commit');if(!game.racks[p].length){game.finished=true;game.winner=p;handoff=false;resetDraft();audio.play('win');render();return;}afterHumanTurn();}
-function drawTile(){if(hasChanges())return inform('배치를 되돌리거나 턴을 완료한 뒤 뽑으세요.',true);const p=playerIndex(),hadTile=game.bag.length>0;game.racks[p]=draft.rack.slice();drawFor(game,p);game.log.unshift('플레이어 '+(p+1)+' · '+(hadTile?'타일 뽑기':'패스'));resetDraft();audio.play('draw');if(game.finished){handoff=false;render();return;}afterHumanTurn();}
-function setZoom(value){zoom=Math.max(.7,Math.min(1.65,Math.round(value*20)/20));const board=document.querySelector('#boardContent'),label=document.querySelector('#zoomValue');if(board)board.style.zoom=zoom;if(label)label.textContent=Math.round(zoom*100)+'%';}
-function runBenchmark(){if(experimentBusy)return;const input=root.querySelector('[data-compare-seed]'),seed=Number(input?.value);if(!Number.isSafeInteger(seed)||seed<0)return inform('시드는 0 이상의 정수여야 합니다.',true);compareSeed=seed;const run=++compareRun,total=compareCount;experiment={a:0,b:0,draw:0,done:0,total,capped:0,outcomes:[],seed,models:compareModels.slice()};experimentBusy=true;render();let i=0;const step=()=>{if(run!==compareRun)return;if(i>=total){experimentBusy=false;render();return;}try{const models=matchupPlayers(compareModels[0],compareModels[1],i),outcome=simulateMatch(matchupSeed(seed,i),models,180),result=matchupWinner(outcome.winner,i);experiment[result]++;experiment.outcomes.push(result);experiment.done++;if(outcome.capped)experiment.capped++;i++;render();setTimeout(step,0);}catch(e){stopBenchmark();inform('비교 중 오류: '+e.message,true);}};setTimeout(step,0);}
-function onAction(action){if(action==='start-watch'){pauseWatch();tab='spectate';newWatch(watchSeed);toggleWatch();return;}if(action==='watch-toggle'){toggleWatch();return;}if(action==='watch-step'){if(!watchRunning)watchNext();return;}if(action==='watch-new'){newWatch(watchSeed+1);toggleWatch();return;}if(action==='watch-replay'){newWatch(watchSeed);toggleWatch();return;}if(action==='watch-reveal'){watchReveal=!watchReveal;render();return;}if(action==='benchmark-stop'){stopBenchmark();render();return;}if(action==='start-ai'){startGame('ai');return;}if(action==='start-local'){startGame('local');return;}if(action==='ready'){advanceHuman();return;}if(action==='home'){pauseWatch();stopBenchmark();tab='home';modal=false;clearHoldTimer();destroyDrag();render();return;}if(action==='resume'){tab='play';render();return;}if(action==='sound'){audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render();return;}if(action==='settings'){modal=true;render();return;}if(action==='close'){modal=false;render();return;}if(action==='restart'){freshGame();return;}if(action==='fullscreen'){const doc=document;try{if(doc.fullscreenElement)doc.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){inform('전체 화면을 지원하지 않습니다.',true);}return;}if(action==='benchmark'){runBenchmark();return;}if(action==='zoomin'){setZoom(zoom+.1);return;}if(action==='zoomout'){setZoom(zoom-.1);return;}if(action==='zoomreset'){setZoom(1);return;}if(!canPlay())return;if(action==='undo')useHistory('undo');else if(action==='redo')useHistory('redo');else if(action==='reset'){resetDraft();clearNotice();audio.play('undo');render();}else if(action==='hint')hint();else if(action==='newmeld')createNewMeld();else if(action==='backrack')moveBack();else if(action==='commit')submitTurn();else if(action==='draw')drawTile();}
-root.addEventListener('click',event=>{const act=event.target.closest('[data-action]');if(act){if(act.dataset.action==='close'&&event.target.closest('.settings-modal')&&event.target!==act)return;onAction(act.dataset.action);return;}const seek=event.target.closest('[data-watch-seek]');if(seek&&tab==='spectate'){pauseWatch();seekSpectator(watch,Number(seek.dataset.watchSeek));render();return;}const tabButton=event.target.closest('[data-tab]');if(tabButton){clearHoldTimer();if(tab==='spectate'&&tabButton.dataset.tab!=='spectate')pauseWatch();if(tab==='compare'&&tabButton.dataset.tab!=='compare')stopBenchmark();tab=tabButton.dataset.tab;selection=[];render();return;}const ai=event.target.closest('[data-mode]');if(ai&&modal){mode=ai.dataset.mode;render();return;}const sort=event.target.closest('[data-sort]');if(sort&&canPlay()){sortMode=sort.dataset.sort;applyDraft(sortDraftRack(draft,sortMode));return;}if(Date.now()<suppressClick)return;if(event.detail===0&&canPlay()){const tile=event.target.closest('[data-tile]');if(tile){toggleSelection(tile.dataset.tile);return;}}if(!canPlay()||!selection.length)return;const target=event.target.closest('.meld[data-zone="meld"]');if(target){commitMove(selection,{kind:'meld',key:target.dataset.key,index:draft.board.find(g=>g.key===target.dataset.key).tiles.length});return;}if(event.target.closest('#boardViewport')&&!event.target.closest('.tile')){createNewMeld();return;}});
-root.addEventListener('change',ev=>{const el=ev.target;if(el.matches('[data-watch-model]')){if(watchRunning)return;const id=el.value;if(!AI_MODELS.some(m=>m.id===id))return;const selected=watch.models.slice();selected[Number(el.dataset.watchModel)]=id;watch=createSpectator(watchSeed,selected);watchReveal=true;render();return;}if(el.matches('[data-watch-speed]')){watchSpeed=Number(el.value)||1;render();if(watchRunning)scheduleWatch();return;}if(el.matches('[data-compare-model]')){if(experimentBusy)return;compareModels[Number(el.dataset.compareModel)]=el.value;experiment=null;render();return;}if(el.matches('[data-compare-count]')){if(experimentBusy)return;compareCount=Number(el.value)||20;experiment=null;render();return;}if(el.matches('[data-compare-seed]')){const value=Number(el.value);if(Number.isSafeInteger(value)&&value>=0){compareSeed=value;experiment=null;}}});
-function toggleSelection(id){if(!canPlay()||!tileById(id))return;if(!game.opened[playerIndex()]&&lockedIds().includes(id))return;selection=selection.includes(id)?selection.filter(x=>x!==id):[...selection,id];suggested.clear();audio.play('pick');render();}
-function clearHoldTimer(){if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}}
-function showHeldTiles(ids){const set=new Set(ids);document.querySelectorAll('.tile').forEach(el=>el.classList.toggle('hold-picked',set.has(el.dataset.tile)));}
-function ghostMarkup(ids){return ids.map(id=>{const t=tileById(id);return t?'<span class="ghost-tile '+t.color+'">'+(t.color==='joker'?'★':t.value)+'</span>':'';}).join('');}
-function positionGhost(x,y){if(!drag)return;drag.ghost.style.left=Math.max(7,Math.min(window.innerWidth-drag.ghost.offsetWidth-8,x+13))+'px';drag.ghost.style.top=Math.max(7,Math.min(window.innerHeight-drag.ghost.offsetHeight-8,y+13))+'px';}
-function beginDrag(ev,ids,held=false){clearHoldTimer();if(!ids?.length)return;const chosen=ids.filter(id=>!!tileById(id));if(!chosen.length)return;const ghost=document.createElement('div');ghost.className='drag-ghost';ghost.innerHTML=ghostMarkup(chosen);document.body.appendChild(ghost);drag={ids:chosen,ghost,pointerId:ev.pointerId,held,x:ev.clientX,y:ev.clientY,moved:false};positionGhost(ev.clientX,ev.clientY);document.body.classList.add('is-dragging');showHeldTiles(chosen);gesture=null;}
-function destroyDrag(){if(drag){drag.ghost.remove();drag=null;}clearHighlight();document.body.classList.remove('is-dragging');document.querySelectorAll('.hold-picked').forEach(el=>el.classList.remove('hold-picked'));}
-function activateHold(pointerId){holdTimer=null;const current=gesture;if(!current||current.pointerId!==pointerId||!canPlay()||pinch)return;const ids=collectHold(draft,current.id,current.zone,rackColumns());if(!ids.length)return;audio.play('pick');beginDrag({pointerId,clientX:current.x,clientY:current.y},ids,true);}
-root.addEventListener('pointerdown',ev=>{if(!canPlay())return;const board=ev.target.closest('#boardViewport');if(board&&ev.pointerType==='touch'){fingers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(fingers.size===2){const points=[...fingers.values()];pinch={distance:Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y),zoom};clearHoldTimer();gesture=null;destroyDrag();pan=null;return;}}const tile=ev.target.closest('[data-tile]');if(tile&&ev.button===0&&!tile.disabled){audio.unlock();clearHoldTimer();gesture={id:tile.dataset.tile,zone:tile.dataset.zone,x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId};holdTimer=setTimeout(()=>activateHold(ev.pointerId),330);return;}if(board&&(ev.button===2||(ev.pointerType==='touch'&&!tile))){clearHoldTimer();pan={pointerId:ev.pointerId,x:ev.clientX,y:ev.clientY,left:board.scrollLeft,top:board.scrollTop,element:board};}});
-document.addEventListener('pointermove',ev=>{if(fingers.has(ev.pointerId))fingers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(pinch&&fingers.size>=2){const points=[...fingers.values()],distance=Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);if(pinch.distance>0)setZoom(pinch.zoom*distance/pinch.distance);return;}if(pan&&pan.pointerId===ev.pointerId){pan.element.scrollLeft=pan.left+pan.x-ev.clientX;pan.element.scrollTop=pan.top+pan.y-ev.clientY;return;}if(gesture&&gesture.pointerId===ev.pointerId&&Math.hypot(ev.clientX-gesture.x,ev.clientY-gesture.y)>9){const current=gesture;beginDrag(ev,selection.includes(current.id)?selection.slice():[current.id],false);}if(drag&&drag.pointerId===ev.pointerId){ev.preventDefault();if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)>9)drag.moved=true;positionGhost(ev.clientX,ev.clientY);showHighlight(dropAt(ev.clientX,ev.clientY));}});
-document.addEventListener('pointerup',ev=>{fingers.delete(ev.pointerId);if(fingers.size<2)pinch=null;if(pan&&pan.pointerId===ev.pointerId){pan=null;suppressClick=Date.now()+150;return;}if(drag&&drag.pointerId===ev.pointerId){const ids=drag.ids.slice(),moved=drag.moved,hit=moved?dropAt(ev.clientX,ev.clientY):null;destroyDrag();clearHoldTimer();suppressClick=Date.now()+220;if(hit)commitMove(ids,hit.target);else{selection=ids;render();}return;}if(gesture&&gesture.pointerId===ev.pointerId){const id=gesture.id;gesture=null;clearHoldTimer();suppressClick=Date.now()+160;toggleSelection(id);}});
-document.addEventListener('pointercancel',ev=>{fingers.delete(ev.pointerId);if(fingers.size<2)pinch=null;clearHoldTimer();if(gesture?.pointerId===ev.pointerId)gesture=null;if(drag?.pointerId===ev.pointerId)destroyDrag();if(pan?.pointerId===ev.pointerId)pan=null;});
-document.addEventListener('contextmenu',ev=>{if(ev.target.closest('#boardViewport')||ev.target.closest('[data-tile]'))ev.preventDefault();});
+function finishGame(){
+  handoff=false;saveGame();
+  if(gameMode==='ai'){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
+  const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();},900);
+}
+function afterHumanTurn(motion){
+  endTurn(game);clearNotice();said='';
+  if(gameMode==='local'){handoff=true;selection=[];saveGame();render();}
+  else{resetDraft();saveGame();aiTurn(motion);}
+}
+function aiTurn(motion={}){
+  const ref=game;busy=true;const wait=render(motion);clearTimeout(nextAiTimer);
+  nextAiTimer=setTimeout(()=>{
+    if(ref!==game||gameMode!=='ai')return;
+    let show={};
+    try{
+      const before=game.board,known=new Set(lockedIds()),held=game.racks[1].length,start=capture(root);
+      const result=applyAiTurn(game,mode);
+      game.board=stableBoard(before,game.board);resetDraft();
+      const order=game.board.flat().filter(t=>!known.has(t.id)).map(t=>t.id);recent=new Set(order);
+      said=result.action==='meld'?(held-game.racks[1].length)+'개 냈어요':result.action==='draw'?'뽑았어요':'패스';
+      show={before:start,order,from:'opponent',staged:true,back:result.action==='draw',onLand:()=>audio.play(result.action==='draw'?'draw':'ai')};
+    }catch(e){notice={text:'AI 오류: '+e.message,error:true};}
+    busy=false;if(game.finished)finishGame();else saveGame();
+    if(show.back){const from=anchor(root,'bag'),to=anchor(root,'opponent');show.back=from&&to?{from,to}:null;}
+    render(show);
+  },Math.max(430,wait+120));
+}
+function submitTurn(){
+  const p=playerIndex(),result=verifyHumanMove(game,draftBoard(),draft.rack,p);
+  if(!result.valid)return inform(hasChanges()?result.reason:'낼 타일을 테이블에 놓거나, 하나 뽑으세요.',true);
+  game.board=draftBoard().map(m=>m.slice());game.racks[p]=draft.rack.slice();game.opened[p]=true;game.passes=0;
+  game.log.unshift('플레이어 '+(p+1)+' · '+result.added+'개 배치');audio.play('commit');
+  if(!game.racks[p].length){game.finished=true;game.winner=p;resetDraft();finishGame();render();return;}
+  afterHumanTurn();
+}
+function drawTile(){
+  if(hasChanges())return inform('테이블에 놓은 타일이 있습니다.',true,{id:'reset-draw',label:'되돌리고 뽑기'});
+  const p=playerIndex(),hadTile=game.bag.length>0;
+  game.racks[p]=draft.rack.slice();drawFor(game,p);game.log.unshift('플레이어 '+(p+1)+' · '+(hadTile?'타일 뽑기':'패스'));
+  const drawn=hadTile?game.racks[p].at(-1).id:null;
+  resetDraft();audio.play('draw');
+  if(game.finished){finishGame();render();return;}
+  const motion=drawn&&gameMode==='ai'?{order:[drawn],from:'bag'}:{};
+  afterHumanTurn(motion);
+}
+function commitMove(ids,target,motion){
+  if(!canPlay())return;
+  const locked=lockedIds(),opened=game.opened[playerIndex()];
+  if(!opened&&(ids.some(id=>locked.includes(id))||(target.kind==='meld'&&target.key.startsWith('original-'))))return inform('첫 등록(30점) 뒤에 테이블 조합을 바꿀 수 있습니다.',true);
+  const result=moveTiles(draft,ids,target,locked);
+  if(!result.ok)return inform(result.reason,true);
+  const same=s=>JSON.stringify([s.board.map(g=>g.tiles.map(t=>t.id)),s.rack.map(t=>t.id)]);
+  if(same(result.state)===same(draft)){render(motion||{});return;}
+  applyDraft(result.state,motion);
+}
+function createNewMeld(){if(selection.length)commitMove(selection,{kind:'board'});else inform('먼저 타일을 고르세요.');}
+function moveBack(){if(selection.length)commitMove(selection,{kind:'rack',index:draft.rack.length});}
+function useHistory(kind){
+  if(!canPlay())return;
+  const result=kind==='undo'?undoHistory(history):redoHistory(history);if(!result.changed)return;
+  history=result.history;draft=result.state;selection=[];clearHint();recent=new Set();clearNotice();audio.play('undo');render({});
+}
+function resetTurn(){resetDraft();clearNotice();audio.play('undo');render({});}
+/** First press marks playable hand tiles; the player may then ask to see the whole move. */
+function hint(){
+  const p=playerIndex(),rack=game.racks[p];let plan=null;
+  if(coreReady()){try{plan=corePlan(playerObservation({...game,racks:game.racks.map((r,i)=>i===p?rack:r)},p),CORE_MODELS['exact-max']).plan;}catch{plan=null;}}
+  else{const own=solveRack(rack,game.opened[p]);if(own.used)plan={board:[...game.board,...own.melds],remaining:rack.filter(t=>!own.melds.flat().includes(t)),used:own.used};}
+  selection=[];
+  if(!plan){clearHint();return inform('지금 낼 수 있는 타일이 없습니다. 하나 뽑으세요.');}
+  const left=new Set(plan.remaining.map(t=>t.id));
+  hintPlan=plan;suggested=new Set(rack.filter(t=>!left.has(t.id)).map(t=>t.id));
+  inform('최대 '+plan.used+'개 낼 수 있습니다.',false,{id:'show-hint',label:'놓아 보기'});
+}
+function showHint(){
+  if(!hintPlan||!canPlay())return;
+  const order=new Map(draft.rack.map((t,i)=>[t.id,i])),board=stableBoard(game.board,hintPlan.board);
+  const same=(a,b)=>a.length===b.length&&a.every((t,i)=>t.id===b[i].id);
+  const groups=board.map((tiles,i)=>{const k=game.board.findIndex(m=>same(m,tiles));return{key:k>=0?'original-'+k:'hint-'+draft.serial+'-'+i,tiles:tiles.slice()};});
+  const next={board:groups,rack:hintPlan.remaining.slice().sort((a,b)=>(order.get(a.id)??99)-(order.get(b.id)??99)),serial:draft.serial+1};
+  applyDraft(copyDraft(next),{order:[...suggested],staged:true});
+}
+function toggleSelection(id){selection=selection.includes(id)?selection.filter(x=>x!==id):[...selection,id];audio.play('pick');render({});}
+/** Tap: select, or drop an already selected hand group onto the tapped table meld. */
+function tapTile(id){
+  if(!canPlay()||!tileById(id))return;
+  const meld=draft.board.find(g=>g.tiles.some(t=>t.id===id)),fromRack=selection.length&&selection.every(x=>draft.rack.some(t=>t.id===x));
+  if(meld&&fromRack){commitMove(selection,{kind:'meld',key:meld.key,index:meld.tiles.length});return;}
+  if(isLocked(id)){inform('첫 등록(30점) 뒤에 테이블 조합을 바꿀 수 있습니다.');return;}
+  toggleSelection(id);
+}
+function setZoom(value){zoom=Math.max(.7,Math.min(2,Math.round(value*20)/20));layout();}
+
+/* ---------- spectating ---------- */
+function pauseWatch(){watchRunning=false;clearTimeout(watchTimer);watchTimer=null;}
+function newWatch(seed=watchSeed,models=watch.models){pauseWatch();watchSeed=seed;watch=createSpectator(seed,models);render();}
+function showWatch(before,forward=true){
+  const last=watch.last;
+  if(!forward||!last)return render({before});
+  const drew=last.action==='draw';
+  return render({before,order:drew?last.drawn:last.placed,from:'bag',staged:!drew,speed:watchSpeed,onLand:()=>audio.play(drew?'draw':'drop')});
+}
+/** Recorded turns are replayed from the record; new turns are only computed at the end of it. */
+function watchNext(){
+  if(spectatorFinished(watch)){pauseWatch();render();return 0;}
+  const before=capture(root);
+  try{if(watch.cursor<watch.records.length)seekSpectator(watch,watch.cursor+1);else stepSpectator(watch);}
+  catch(e){pauseWatch();inform('관전 중 오류: '+e.message,true);return 0;}
+  if(spectatorFinished(watch))pauseWatch();
+  return showWatch(before);
+}
+function watchSeek(index){pauseWatch();const forward=index===watch.cursor+1,before=capture(root);seekSpectator(watch,index);showWatch(before,forward);}
+function scheduleWatch(delay=250){
+  clearTimeout(watchTimer);if(!watchRunning||tab!=='spectate')return;
+  watchTimer=setTimeout(()=>{watchTimer=null;if(!watchRunning||tab!=='spectate')return;const played=watchNext();scheduleWatch(played+Math.max(40,650/watchSpeed));},delay);
+}
+function toggleWatch(){
+  if(watchRunning){pauseWatch();render({});return;}
+  if(spectatorFinished(watch))newWatch(watchSeed+1);
+  watchRunning=true;render({});scheduleWatch();
+}
+
+/* ---------- home table: the engine playing itself ---------- */
+function newDemo(seed){demo=createSpectator(seed,['exact-max','exact-max']);while(!spectatorFinished(demo)&&demo.game.board.length<5)stepSpectator(demo);}
+function stopDemo(){clearTimeout(demoTimer);demoTimer=null;}
+function startDemo(){
+  stopDemo();if(!demo)newDemo(7);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  demoTimer=setTimeout(()=>{
+    if(tab!=='home')return;
+    if(!document.hidden&&!modal){
+      const table=root.querySelector('#homeTable'),before=capture(root);
+      if(spectatorFinished(demo)||demo.game.board.flat().length>44)newDemo(demo.seed+1);
+      else do stepSpectator(demo);while(demo.last.action!=='meld'&&!spectatorFinished(demo));
+      demo.game.board=stableBoard(demo.frames.at(-2)?.board||[],demo.game.board);
+      const box=table?.getBoundingClientRect();
+      if(box?.width)render({before,order:demo.last?.placed||[],origin:{left:box.left+box.width/2-14,top:box.bottom-44,width:28,area:'hand'},staged:true});
+    }
+    startDemo();
+  },2600);
+}
+
+/* ---------- comparing ---------- */
+let workers=[];
+function stopBenchmark(){compareRun++;experimentBusy=false;workers.forEach(w=>w.terminate());workers=[];}
+function experimentInterval(){
+  const done=experiment?.outcomes||[],pairs=[],score={a:1,b:0,draw:.5};
+  for(let i=0;i+1<done.length;i+=2)if(done[i]&&done[i+1])pairs.push((score[done[i]]+score[done[i+1]])/2);
+  return pairs.length>=10?pairedBootstrapCI(pairs):null;
+}
+function runBenchmark(){
+  if(experimentBusy)return;
+  const seed=Number(root.querySelector('[data-compare-seed]')?.value);
+  if(!Number.isSafeInteger(seed)||seed<0)return inform('시드는 0 이상의 정수여야 합니다.',true);
+  compareSeed=seed;const run=++compareRun,total=compareCount;
+  experiment={a:0,b:0,draw:0,done:0,total,capped:0,outcomes:[]};experimentBusy=true;render();
+  let next=0;
+  const fail=message=>{if(run!==compareRun)return;stopBenchmark();inform('비교 중 오류: '+message,true);};
+  const send=worker=>{if(next<total)worker.postMessage({index:next++,seed,models:compareModels.slice()});};
+  const count=Math.min(4,total,Math.max(1,(navigator.hardwareConcurrency||2)-1));
+  for(let k=0;k<count;k++){
+    const worker=new Worker(new URL('./ui/compare-worker.js',import.meta.url),{type:'module'});workers.push(worker);
+    worker.onerror=event=>fail(event.message||'작업을 시작하지 못했습니다.');
+    worker.onmessage=({data})=>{
+      if(run!==compareRun)return;
+      if(data.ready)return send(worker);
+      if(data.error)return fail(data.error);
+      experiment[data.result]++;experiment.outcomes[data.index]=data.result;experiment.done++;if(data.capped)experiment.capped++;
+      if(experiment.done===total)stopBenchmark();else send(worker);
+      render();
+    };
+  }
+}
+
+/* ---------- commands ---------- */
+const savePrefs=()=>writeStore('rummikubai-prefs',prefs);
+const ACTIONS={
+  'start-ai':()=>requestGame('ai'),
+  'start-local':()=>requestGame('local'),
+  'start-watch':()=>{goTab('spectate');if(!watchRunning)toggleWatch();},
+  resume:()=>goTab('play'),
+  home:()=>goTab('home'),
+  ready:advanceHuman,
+  restart:()=>{if(!modal)pending=gameMode;freshGame();},
+  settings:()=>{pending=gameMode;modal='new';render();},
+  help:()=>{modal='help';render();},
+  close:()=>{if(modal)modal=null;else resultOpen=false;render();},
+  sound:()=>{audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render({});},
+  'watch-toggle':toggleWatch,
+  'watch-step':()=>{if(!watchRunning)watchNext();},
+  'watch-back':()=>{if(!watchRunning&&watch.cursor)watchSeek(watch.cursor-1);},
+  'watch-new':()=>{newWatch(watchSeed+1);toggleWatch();},
+  'watch-replay':()=>{watchSeek(0);toggleWatch();},
+  'watch-reveal':()=>{watchReveal=!watchReveal;render();},
+  benchmark:runBenchmark,
+  'benchmark-stop':()=>{stopBenchmark();render();}
+};
+const TURN_ACTIONS={undo:()=>useHistory('undo'),redo:()=>useHistory('redo'),reset:resetTurn,hint,newmeld:createNewMeld,backrack:moveBack,commit:submitTurn,draw:drawTile,'show-hint':showHint,'reset-draw':()=>{resetDraft();drawTile();}};
+function onAction(action){if(ACTIONS[action])ACTIONS[action]();else if(TURN_ACTIONS[action]&&canPlay())TURN_ACTIONS[action]();}
+
+root.addEventListener('click',event=>{
+  if(suppressClick&&event.detail){suppressClick=false;return;}
+  const act=event.target.closest('[data-action]');
+  if(act){
+    if(act.classList.contains('backdrop')&&event.target!==act)return;
+    onAction(act.dataset.action);return;
+  }
+  const seek=event.target.closest('[data-watch-seek]');if(seek){watchSeek(Number(seek.dataset.watchSeek));return;}
+  const tabButton=event.target.closest('[data-tab]');if(tabButton){goTab(tabButton.dataset.tab);return;}
+  const ai=event.target.closest('[data-mode]');if(ai){prefs.choice=ai.dataset.mode;savePrefs();render({});return;}
+  const sort=event.target.closest('[data-sort]');if(sort&&canPlay()){applyDraft(sortDraftRack(draft,sort.dataset.sort));return;}
+  if(!canPlay())return;
+  const tile=event.target.closest('[data-tile]');if(tile){tapTile(tile.dataset.tile);return;}
+  if(!selection.length)return;
+  const meld=event.target.closest('.meld');
+  if(meld)commitMove(selection,{kind:'meld',key:meld.dataset.key,index:draft.board.find(g=>g.key===meld.dataset.key).tiles.length});
+  else if(event.target.closest('#boardViewport'))createNewMeld();
+  else if(event.target.closest('.rack'))moveBack();
+});
+root.addEventListener('change',({target:el})=>{
+  if(el.matches('[data-watch-model]')&&!watchRunning&&isModel(el.value)){const models=watch.models.slice();models[Number(el.dataset.watchModel)]=el.value;newWatch(watchSeed,models);}
+  else if(el.matches('[data-watch-speed]')){watchSpeed=Number(el.value)||1;render({});if(watchRunning)scheduleWatch();}
+  else if(el.matches('[data-compare-model]')&&!experimentBusy){compareModels[Number(el.dataset.compareModel)]=el.value;experiment=null;render();}
+  else if(el.matches('[data-compare-count]')&&!experimentBusy){compareCount=Number(el.value)||20;experiment=null;render();}
+  else if(el.matches('[data-compare-seed]')){const value=Number(el.value);if(Number.isSafeInteger(value)&&value>=0){compareSeed=value;experiment=null;render();}}
+  else if(el.matches('[data-setting="marks"]')){prefs.marks=el.checked;savePrefs();render();}
+});
+root.addEventListener('input',({target:el})=>{if(el.matches('[data-watch-scrub]'))watchSeek(Math.min(Number(el.value),watch.records.length));});
+
+/* ---------- pointer: tap, drag, hold, pan, pinch ---------- */
+let gesture=null,drag=null,pan=null,pinch=null,highlight=null,suppressClick=false,holdTimer=null;
+const fingers=new Map();
+function clearHoldTimer(){clearTimeout(holdTimer);holdTimer=null;}
+function beginDrag(ev,ids,held=false){
+  clearHoldTimer();const grabbed=gesture;gesture=null;
+  const nodes=ids.map(id=>root.querySelector('[data-tile="'+id+'"]')).filter(Boolean);if(!nodes.length)return;
+  settle();
+  const ghost=document.createElement('div');ghost.className='drag-ghost';ghost.style.setProperty('--tile-w',nodes[0].offsetWidth+'px');
+  for(const node of nodes){const copy=node.cloneNode(true);copy.removeAttribute('data-k');copy.removeAttribute('data-tile');copy.dataset.ghost=node.dataset.tile;copy.classList.remove('is-selected','is-new','is-hint');ghost.append(copy);node.classList.add('is-lifted');}
+  document.body.append(ghost);document.body.classList.add('is-dragging');
+  drag={ids:nodes.map(n=>n.dataset.tile),ghost,pointerId:ev.pointerId,held,x:ev.clientX,y:ev.clientY,moved:false,grab:Math.max(0,ids.indexOf(grabbed?.id)),touch:ev.pointerType==='touch'};
+  positionGhost(ev.clientX,ev.clientY);
+}
+function positionGhost(x,y){
+  const {ghost,grab,touch}=drag,w=ghost.firstChild.offsetWidth,h=ghost.firstChild.offsetHeight;
+  const left=Math.max(4,Math.min(window.innerWidth-ghost.offsetWidth-4,x-(grab+.5)*w)),top=Math.max(4,y-h*(touch?1.15:.5));
+  ghost.style.transform='translate('+left+'px,'+top+'px)';
+}
+function destroyDrag(){
+  if(!drag)return;
+  drag.ghost.remove();drag=null;clearHighlight();document.body.classList.remove('is-dragging');
+  root.querySelectorAll('.is-lifted').forEach(el=>el.classList.remove('is-lifted'));
+}
+function dropAt(x,y){
+  const el=document.elementFromPoint(x,y);if(!el||!root.contains(el))return null;
+  const rackZone=el.closest('.rack');
+  if(rackZone){
+    const tile=el.closest('[data-tile]');if(!tile)return{target:{kind:'rack',index:draft.rack.length},element:rackZone,edge:null};
+    const box=tile.getBoundingClientRect(),after=x>box.left+box.width/2;
+    return{target:{kind:'rack',index:Number(tile.dataset.index)+(after?1:0)},element:tile,edge:after?'after':'before'};
+  }
+  if(!el.closest('[data-zone="board"],.meld'))return null;
+  let near=null,best=11;
+  for(const node of root.querySelectorAll('#boardViewport .meld')){const r=node.getBoundingClientRect(),d=Math.max(r.left-x,x-r.right,r.top-y,y-r.bottom,0);if(d<best){best=d;near=node;}}
+  if(!near){const slot=root.querySelector('.new-meld');return{target:{kind:'board'},element:slot,edge:null};}
+  let index=0,element=near,edge=null;
+  for(const node of near.querySelectorAll('[data-tile]')){const r=node.getBoundingClientRect();if(x>r.left+r.width/2){index=Number(node.dataset.index)+1;element=node;edge='after';}else{if(!index){element=node;edge='before';}break;}}
+  return{target:{kind:'meld',key:near.dataset.key,index},element,edge};
+}
+function clearHighlight(){highlight?.classList.remove('drop-over','drop-before','drop-after');highlight=null;}
+function showHighlight(hit){clearHighlight();if(!hit?.element)return;highlight=hit.element;highlight.classList.add(hit.edge?'drop-'+hit.edge:'drop-over');}
+
+/** A finished gesture has already been handled, so only the click it produces is ignored. */
+document.addEventListener('pointerdown',()=>{suppressClick=false;},true);
+root.addEventListener('pointerdown',ev=>{
+  if(!canPlay())return;
+  const board=ev.target.closest('#boardViewport'),tile=ev.target.closest('[data-tile]');
+  if(board&&ev.pointerType==='touch'){
+    fingers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+    if(fingers.size===2){const [a,b]=[...fingers.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom};clearHoldTimer();gesture=null;destroyDrag();pan=null;return;}
+  }
+  audio.unlock();
+  if(tile&&ev.button===0&&!isLocked(tile.dataset.tile)){
+    if(drag||gesture)return;
+    clearHoldTimer();gesture={id:tile.dataset.tile,zone:tile.dataset.zone,x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId,pointerType:ev.pointerType};
+    holdTimer=setTimeout(()=>activateHold(ev.pointerId),330);return;
+  }
+  if(board&&(ev.button===2||ev.pointerType==='touch'))pan={pointerId:ev.pointerId,x:ev.clientX,y:ev.clientY,left:board.scrollLeft,top:board.scrollTop,element:board,moved:false};
+});
+function activateHold(pointerId){
+  holdTimer=null;const current=gesture;if(!current||current.pointerId!==pointerId||!canPlay()||pinch)return;
+  const ids=collectHold(draft,current.id,current.zone,rackColumns());if(!ids.length)return;
+  audio.play('pick');beginDrag({pointerId,clientX:current.x,clientY:current.y,pointerType:current.pointerType},ids,true);
+}
+document.addEventListener('pointermove',ev=>{
+  if(fingers.has(ev.pointerId))fingers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pinch&&fingers.size>=2){const [a,b]=[...fingers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(pinch.distance>0)setZoom(pinch.zoom*distance/pinch.distance);return;}
+  if(pan?.pointerId===ev.pointerId){if(Math.hypot(ev.clientX-pan.x,ev.clientY-pan.y)>6)pan.moved=true;pan.element.scrollLeft=pan.left+pan.x-ev.clientX;pan.element.scrollTop=pan.top+pan.y-ev.clientY;return;}
+  if(gesture?.pointerId===ev.pointerId&&Math.hypot(ev.clientX-gesture.x,ev.clientY-gesture.y)>7){beginDrag(ev,selection.includes(gesture.id)?selection.slice():[gesture.id]);if(drag)drag.moved=true;}
+  if(drag?.pointerId===ev.pointerId){ev.preventDefault();if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)>7)drag.moved=true;positionGhost(ev.clientX,ev.clientY);if(drag.moved)showHighlight(dropAt(ev.clientX,ev.clientY));}
+});
+document.addEventListener('pointerup',ev=>{
+  fingers.delete(ev.pointerId);if(fingers.size<2&&pinch){pinch=null;suppressClick=true;}
+  if(pan?.pointerId===ev.pointerId){if(pan.moved)suppressClick=true;pan=null;return;}
+  if(drag?.pointerId===ev.pointerId){
+    const {ids,moved,ghost}=drag,hit=moved?dropAt(ev.clientX,ev.clientY):null,before=capture(root);
+    for(const node of ghost.children){const r=node.getBoundingClientRect();before.set(node.dataset.ghost,{left:r.left,top:r.top,width:r.width,height:r.height,area:'ghost'});}
+    destroyDrag();clearHoldTimer();suppressClick=true;
+    if(hit)commitMove(ids,hit.target,{before});else{selection=moved?selection:ids;render({before});}
+    return;
+  }
+  if(gesture?.pointerId===ev.pointerId){const {id}=gesture;gesture=null;clearHoldTimer();suppressClick=true;tapTile(id);}
+});
+document.addEventListener('pointercancel',ev=>{
+  fingers.delete(ev.pointerId);if(fingers.size<2)pinch=null;clearHoldTimer();
+  if(gesture?.pointerId===ev.pointerId)gesture=null;if(drag?.pointerId===ev.pointerId)destroyDrag();if(pan?.pointerId===ev.pointerId)pan=null;
+});
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest?.('#boardViewport,[data-tile]'))ev.preventDefault();});
 root.addEventListener('wheel',ev=>{if(ev.target.closest('#boardViewport')&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();setZoom(zoom+(ev.deltaY>0?-.05:.05));}},{passive:false});
-document.addEventListener('keydown',ev=>{if(tab==='spectate'&&!['INPUT','SELECT','TEXTAREA'].includes(ev.target?.tagName)){if(ev.code==='Space'){ev.preventDefault();toggleWatch();return;}if(ev.key==='ArrowRight'&&!watchRunning){ev.preventDefault();watchNext();return;}}if(modal&&ev.key==='Escape'){modal=false;render();return;}if(ev.key==='Escape'&&selection.length){selection=[];render();return;}if(!canPlay())return;const mod=ev.ctrlKey||ev.metaKey;if(mod&&(ev.key.toLowerCase()==='z'||ev.key.toLowerCase()==='y')){ev.preventDefault();useHistory(ev.key.toLowerCase()==='y'||ev.shiftKey?'redo':'undo');}else if(ev.key.toLowerCase()==='h'&&!mod){ev.preventDefault();hint();}});
-render();
+
+/* ---------- keyboard ---------- */
+function focusNeighbour(tile,key){
+  const all=[...tile.closest('[data-area]').querySelectorAll('[data-tile]')],step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-rackCols,ArrowDown:rackCols}[key];
+  all[all.indexOf(tile)+step]?.focus();
+}
+document.addEventListener('keydown',ev=>{
+  const target=ev.target instanceof Element?ev.target:document.body,typing=/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName),key=ev.key.toLowerCase(),mod=ev.ctrlKey||ev.metaKey;
+  if(ev.key==='Escape'){if(drag){destroyDrag();gesture=null;}else if(modal||resultOpen)ACTIONS.close();else if(selection.length){selection=[];render({});}return;}
+  if(root.querySelector('[aria-modal]')||typing||ev.repeat&&!key.startsWith('arrow'))return;
+  if(tab==='spectate'&&!mod){
+    if(ev.code==='Space'&&target.tagName!=='BUTTON'){ev.preventDefault();toggleWatch();}
+    else if(ev.key==='ArrowRight'){ev.preventDefault();ACTIONS['watch-step']();}
+    else if(ev.key==='ArrowLeft'){ev.preventDefault();ACTIONS['watch-back']();}
+    return;
+  }
+  if(!canPlay())return;
+  const tile=target.closest('[data-tile]');
+  if(mod){if(key==='z'||key==='y'){ev.preventDefault();useHistory(key==='y'||ev.shiftKey?'redo':'undo');}return;}
+  if(tile&&key.startsWith('arrow')){ev.preventDefault();focusNeighbour(tile,ev.key);}
+  else if(key==='enter'&&(tile||target.tagName!=='BUTTON')){ev.preventDefault();submitTurn();}
+  else if(key==='h')hint();
+  else if(key==='d')drawTile();
+});
+
+/* ---------- start ---------- */
+let resizeFrame=0;
+window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{settle();layout();});});
+restoreGame();
+startDemo();
+{const id=location.hash.slice(1);if(TABS.includes(id)&&id!=='home')goTab(id,false);else render();}
