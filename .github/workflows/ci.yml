@@ -3,7 +3,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Hunting a check that fails now and then: run only it, many times.
   workflow_dispatch:
+    inputs:
+      only:
+        description: Part of the name of the browser checks to run
+        default: ''
+      repeat:
+        description: How many times
+        default: '1'
 permissions:
   contents: read
 jobs:
@@ -44,6 +52,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.engine }}
-      - run: npm run test:browser
+      - run: npm run test:browser -- "$ONLY"
         env:
+          ONLY: ${{ inputs.only }}
+          REPEAT: ${{ inputs.repeat }}
           BROWSER: ${{ matrix.engine }}
