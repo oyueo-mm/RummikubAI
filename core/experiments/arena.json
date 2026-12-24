@@ -1,0 +1,13 @@
+{
+  "matches": [
+    {"a": "search:weights/value.bin:64:6:12:1:8:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:12:0:8:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:250:1:8:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:250:0:8:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:4:1:8:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:30:1:8:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:250:1:24:0.06", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:64:6:250:1:8:0.15", "b": "net:weights/value.bin", "pairs": 600, "seed": 41000000},
+    {"a": "search:weights/value.bin:192:6:250:1:8:0.06", "b": "net:weights/value.bin", "pairs": 200, "seed": 41000000}
+  ]
+}
