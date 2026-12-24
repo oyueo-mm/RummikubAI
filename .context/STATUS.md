@@ -6,6 +6,7 @@
 - 끝난 판은 결과 창과 홈의 지난 대국에서 다시 본다. 최근 30판을 기기에 저장하고 파일로 저장·열기를 한다.
 - 기보(`ui/record.js`)는 한 판을 규칙대로 다시 두어 검증한다. 모은 파일은 `scripts/harness/games.mjs`로 검사한 뒤에만 쓴다.
 - 끝난 판과 6턴 이상 둔 뒤 그만둔 판은 Firebase Realtime Database(`rummikub-games`, 싱가포르, 무료 요금제)로 자동 전송된다. 공개 사이트에서만 보내고, 홈에서 끌 수 있다. 오프라인이면 기기에 두었다가 다시 보낸다.
+- 실제 사이트에서 한 판(81턴, 5.2KB)을 끝까지 두어 저장되는 것을 확인했다. 이때 만든 시험 기록 2개는 `games.mjs`가 걸러 낸다.
 - 규칙은 `database.rules.json`과 같다. 새 기보 추가만 되고 읽기·고치기·지우기·다른 위치 쓰기는 401로 거절됨을 실제 데이터베이스에서 15가지 요청으로 확인했다.
 - 기보 받기: Firebase 콘솔 → Realtime Database → 데이터 → 메뉴(⋮) → JSON 내보내기. 그다음 `node scripts/harness/games.mjs <파일> games.jsonl`.
 

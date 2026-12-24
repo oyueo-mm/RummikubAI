@@ -10,9 +10,11 @@ function cells(text){
   if(text.trimStart().startsWith('{'))return text.split('\n');
   const found=[];for(const match of text.matchAll(/"((?:[^"]|"")*)"|[^,\r\n]+/g))found.push(match[1]===undefined?match[0]:match[1].replaceAll('""','"'));return found;
 }
+/** Two games played by a script while the collection was set up (2026-12-24), not by people. */
+const TESTS=new Set(['00000000-0000-4000-8000-000000000001','151770d6-7428-4be2-8eea-7e282e713b99']);
 const good=new Map(),refused={};let repeated=0;
 for(const cell of cells(fs.readFileSync(input,'utf8')))if(cell.trimStart().startsWith('{')){
-  try{const record=JSON.parse(cell);replayRecord(record);if(good.has(record.id))repeated++;else good.set(record.id,record);}
+  try{const record=JSON.parse(cell);if(TESTS.has(record.id))continue;replayRecord(record);if(good.has(record.id))repeated++;else good.set(record.id,record);}
   catch(error){const why=error.message.replace(/\d+번째/,'N번째');refused[why]=(refused[why]||0)+1;}
 }
 const list=[...good.values()],tally=key=>list.reduce((all,r)=>{const k=key(r);all[k]=(all[k]||0)+1;return all;},{});
