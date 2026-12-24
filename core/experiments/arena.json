@@ -1,9 +1,6 @@
 {
-  "note": "Release candidate, seeds written before the run: r6pool (58.1% against the default over 3000 fresh games) with the look-ahead for the empty bag, against the default weights without it. The release takes the look-ahead only if its own screening (run 51672287706) shows a gain.",
-  "weights_run": "51619751973",
-  "export": "value-r6pool",
+  "note": "Release: r6pool with the bounded look-ahead for the empty bag (EXACT 3, WORK 120000), against the shipped weights without it. Seeds written before the run. Replaces run 51672521037, which measured the unbounded look-ahead. patient, hoarder and greedy: local, seeds 56800000, 56900000, 57000000, 1000 pairs each.",
   "matches": [
-    {"a": "safe:trained/value-r6pool/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8", "pairs": 1000, "seed": 56500000},
-    {"a": "safe:trained/value-r6pool/value.bin:64:8:8", "b": "patient", "pairs": 1000, "seed": 56600000}
+    {"a": "safe:weights/value.bin:64:8:8", "b": "safe:weights/shipped.bin:64:8", "pairs": 1500, "seed": 56700000}
   ]
 }

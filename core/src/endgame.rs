@@ -11,17 +11,24 @@ fn turned(a: &Obs, hand: Counts) -> Obs {
         passes: a.passes, streak: a.opp_streak, opp_streak: a.streak }
 }
 
+/// How many replies get the exact inputs of the network.
+const EXACT: usize = 3;
+/// Solver work after which no further move is followed (two always are). Two jokers in a large hand cost the most.
+const WORK: usize = 120_000;
+
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
 pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option<Counts>, f32) {
-    let mut v = ag.evaluate(net, o);
+    let mut v = if keep.is_empty() { ag.evaluate_best(net, o, EXACT) } else { ag.evaluate_best(net, o, 4 * EXACT) };
     let cands = ag.cands.clone();
     let b = argmax(&v);
     if v[0] >= 2.0 || keep.is_empty() || v.len() == 1 && ends_by_passing(o) { return (cands.get(b).copied(), v[b].min(1.0)); }
     let mut order: Vec<usize> = (0..v.len()).collect();
     order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
-    for &i in order.iter().skip(keep[0]) { v[i] = -1.0; }
-    for &i in order.iter().take(keep[0]) {
+    let start = ag.solver.work;
+    for (rank, &i) in order.iter().enumerate() {
+        if v[i] < 0.0 { continue; }
+        if rank >= keep[0] || rank >= 2 && ag.solver.work - start > WORK { v[i] = -1.0; continue; }
         let a = match cands.get(i) {
             Some(m) => after_play(o, m),
             None if ends_by_passing(o) => continue, // already exact

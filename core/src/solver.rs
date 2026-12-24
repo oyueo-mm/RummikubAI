@@ -324,6 +324,8 @@ pub struct Solver {
     best: u32,
     /// `solve` may ignore everything worth less than this; set it to the value of a known play.
     pub floor: i32,
+    /// Grows with the states that `solve_many` visits: a clock that runs alike on every machine.
+    pub work: usize,
     avail: Counts,
     mand: Counts,
 }
@@ -356,6 +358,7 @@ impl Solver {
             layer2: Vec::new(),
             best: 0,
             floor: NO_FLOOR,
+            work: 0,
             avail: [0; NT],
             mand: [0; NT],
         }
@@ -600,6 +603,7 @@ impl Solver {
             // Gains per number of hand tiles placed of each colour.
             let mut gains = [[NO; L]; 81];
             let mut known = [false; 81];
+            self.work += cur.st.len();
             for (ni, (&(st, j), src)) in cur.st.iter().zip(&cur.val).enumerate() {
                 let l: [&[(Opt, u8)]; 4] = self.lay[(jmax - j) as usize].get(t, &st);
                 let index = &mut self.index;

@@ -93,7 +93,10 @@ impl Agent {
     }
 
     /// Fills `self.cands`; returns values for each candidate followed by the draw value.
-    pub fn evaluate(&mut self, net: &Net, o: &Obs) -> Vec<f32> {
+    pub fn evaluate(&mut self, net: &Net, o: &Obs) -> Vec<f32> { self.evaluate_best(net, o, usize::MAX) }
+    /// Like `evaluate`, but only the `exact` most promising candidates get their real value and the
+    /// others -1. What can be added to the table alone, the slowest input, is first taken from the table before the play.
+    pub fn evaluate_best(&mut self, net: &Net, o: &Obs, exact: usize) -> Vec<f32> {
         let mut c = std::mem::take(&mut self.cands);
         candidates(&mut self.solver, o, &mut c);
         let (hand, most) = (total(&o.hand), c.first().map_or(0, |m| total(m)));
@@ -114,12 +117,21 @@ impl Agent {
                 *l = hand - found.next().unwrap().as_ref().map(|x| total(&x.1)).unwrap();
             }
         }
+        let mut skip = vec![false; c.len()];
+        if c.len() > exact && c.first().map_or(false, |m| total(m) < hand) {
+            let singles = self.solver.playable_singles(&o.table);
+            let rough: Vec<f32> = c.iter().zip(&left).map(|(m, &l)| self.eval_with(net, &after_play(o, m), singles, l)).collect();
+            let mut order: Vec<usize> = (0..c.len()).collect();
+            order.sort_by(|&a, &b| rough[b].total_cmp(&rough[a]));
+            for &i in &order[exact..] { skip[i] = true; }
+        }
         // One shared pass pays when the plays have much in common: without jokers.
         let mut after = vec![];
-        let shared = o.hand[JOKER] + o.table[JOKER] == 0;
+        let shared = c.len() <= exact && o.hand[JOKER] + o.table[JOKER] == 0;
         if shared { self.solver.singles_after(&o.table, &c, &mut after); }
         let mut v: Vec<f32> = c.iter().zip(left).enumerate().map(|(i, (m, left))| {
             if total(m) == hand { return 2.0; }
+            if skip[i] { return -1.0; }
             let a = after_play(o, m);
             let singles = if shared { after[i] } else { self.solver.playable_singles(&a.table) };
             self.eval_with(net, &a, singles, left)

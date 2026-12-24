@@ -47,7 +47,9 @@ pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, margi
         s.value = v[i].min(1.0);
         s.ag.cands.get(i).copied()
     } else if horizon == 0 {
-        let (mv, v) = s.ag.choose_safe(&s.net, &o, worlds as usize, keep as usize, &mut Rng::new(seed as u64));
+        let (mv, v) = if o.bag_n == 0 { crate::endgame::look_ahead(&mut s.ag, &s.net, &o, &[keep as usize]) } else {
+            s.ag.choose_safe(&s.net, &o, worlds as usize, keep as usize, &mut Rng::new(seed as u64))
+        };
         s.value = v;
         mv
     } else {
