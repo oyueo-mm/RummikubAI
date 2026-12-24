@@ -1,0 +1,65 @@
+//! Paired-seat native arena. Usage: arena A B PAIRS SEED   (agent = greedy | net:PATH |
+//! search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR)
+use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::Instant;
+
+enum P { Greedy, Net(Net), Search(Net, Cfg) }
+fn parse(s: &str) -> P {
+    let x: Vec<&str> = s.split(':').collect();
+    match x[0] {
+        "net" => P::Net(Net::load(x[1])),
+        "search" => P::Search(Net::load(x[1]), Cfg { worlds: x[2].parse().unwrap(), keep: x[3].parse().unwrap(),
+            horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap() }),
+        "greedy" => P::Greedy,
+        _ => panic!("unknown agent {s}"),
+    }
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let ps = [parse(&a[1]), parse(&a[2])];
+    let (pairs, seed): (u64, u64) = (a[3].parse().unwrap(), a[4].parse().unwrap());
+    let next = AtomicU64::new(0);
+    let threads = std::thread::available_parallelism().unwrap().get();
+    let r: Vec<(Vec<f64>, [f64; 2], [u64; 2], u64, u64)> = std::thread::scope(|s| {
+        let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
+            let mut ag = Agent::new();
+            let (mut sc, mut t, mut d, mut turns, mut hold) = (vec![], [0f64; 2], [0u64; 2], 0u64, 0u64);
+            loop {
+                let k = next.fetch_add(1, Relaxed);
+                if k >= pairs { break; }
+                let mut pair = 0.0;
+                for seat in 0..2usize {
+                    let mut g = Game::new(seed + k);
+                    let mut ev: [Vec<Draw>; 2] = Default::default();
+                    let mut r = Rng::new((seed + k) * 2 + seat as u64 + 77);
+                    while !g.finished && g.turn <= 250 {
+                        let who = g.active ^ seat;
+                        let o = g.obs();
+                        let t0 = Instant::now();
+                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o),
+                            P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0 };
+                        t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;
+                        if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy) && !ag.cands.is_empty() { hold += 1; }
+                        record(&mut ev[g.active], &g, mv.as_ref());
+                        g.play(mv.as_ref());
+                    }
+                    turns += g.turn as u64;
+                    pair += if g.finished { g.score(seat) as f64 } else { 0.5 } / 2.0;
+                }
+                sc.push(pair);
+            }
+            (sc, t, d, turns, hold)
+        })).collect();
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let sc: Vec<f64> = r.iter().flat_map(|x| x.0.clone()).collect();
+    let n = sc.len() as f64;
+    let m = sc.iter().sum::<f64>() / n;
+    let se = (sc.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+    let ms = |i: usize| r.iter().map(|x| x.1[i]).sum::<f64>() * 1e3 / r.iter().map(|x| x.2[i]).sum::<u64>() as f64;
+    println!("{} vs {}: games {} score {:.2}% 95% CI [{:.2},{:.2}] (pairs) ms/move {:.3} / {:.3} turns {:.1} A-holds/game {:.2}",
+        a[1], a[2], 2.0 * n, 100.0 * m, 100.0 * (m - 1.96 * se), 100.0 * (m + 1.96 * se), ms(0), ms(1),
+        r.iter().map(|x| x.3).sum::<u64>() as f64 / 2.0 / n, r.iter().map(|x| x.4).sum::<u64>() as f64 / 2.0 / n);
+}

@@ -1,0 +1,147 @@
+//! Two-player game on count vectors. After opening, rearrangement is unrestricted, so only the
+//! *counts* on the table matter, never how they are currently partitioned into melds.
+use crate::rng::Rng;
+use crate::solver::{meld_score, Counts, Solver, JOKER, NT};
+
+pub fn value_of(t: usize) -> u32 { if t == JOKER { 30 } else { (t % 13 + 1) as u32 } }
+pub fn penalty(h: &Counts) -> u32 { (0..NT).map(|t| h[t] as u32 * value_of(t)).sum() }
+pub fn total(h: &Counts) -> usize { h.iter().map(|&x| x as usize).sum() }
+
+/// Public record of a draw: what the table was, and what the player has placed since.
+#[derive(Clone)]
+pub struct DrawEvent {
+    pub player: u8,
+    pub table: Counts,
+    pub opened: bool,
+}
+
+#[derive(Clone)]
+pub struct Game {
+    pub table: Counts,
+    pub hand: [Counts; 2],
+    pub n: [u8; 2],
+    pub opened: [bool; 2],
+    pub bag: Vec<u8>,
+    pub active: usize,
+    pub passes: u8,
+    pub streak: [u8; 2],
+    pub turn: u32,
+    pub finished: bool,
+    pub winner: Option<usize>,
+}
+
+/// What the player to move is allowed to know.
+#[derive(Clone)]
+pub struct Obs {
+    pub hand: Counts,
+    pub table: Counts,
+    pub opp_n: u8,
+    pub bag_n: u8,
+    pub opened: bool,
+    pub opp_opened: bool,
+    pub passes: u8,
+    pub streak: u8,
+    pub opp_streak: u8,
+}
+
+impl Obs {
+    pub fn unseen(&self) -> Counts {
+        std::array::from_fn(|t| 2 - self.hand[t] - self.table[t])
+    }
+}
+
+pub fn full_set() -> Vec<u8> { (0..NT as u8).flat_map(|t| [t, t]).collect() }
+
+impl Game {
+    pub fn new(seed: u64) -> Self {
+        let mut bag = full_set();
+        Rng::new(seed).shuffle(&mut bag);
+        let mut hand = [[0u8; NT]; 2];
+        for h in hand.iter_mut() {
+            for t in bag.split_off(bag.len() - 14) { h[t as usize] += 1; }
+        }
+        Game { table: [0; NT], hand, n: [14, 14], opened: [false; 2], bag, active: 0, passes: 0,
+            streak: [0; 2], turn: 1, finished: false, winner: None }
+    }
+    pub fn obs(&self) -> Obs {
+        let p = self.active;
+        Obs { hand: self.hand[p], table: self.table, opp_n: self.n[1 - p], bag_n: self.bag.len() as u8,
+            opened: self.opened[p], opp_opened: self.opened[1 - p], passes: self.passes,
+            streak: self.streak[p], opp_streak: self.streak[1 - p] }
+    }
+    /// `None` draws (or passes on an empty pool).
+    pub fn play(&mut self, mv: Option<&Counts>) {
+        let p = self.active;
+        match mv {
+            Some(m) => {
+                for t in 0..NT { self.hand[p][t] -= m[t]; self.table[t] += m[t]; }
+                self.n[p] -= total(m) as u8;
+                self.opened[p] = true;
+                self.passes = 0;
+                self.streak[p] = 0;
+                if self.n[p] == 0 { self.finished = true; self.winner = Some(p); return; }
+            }
+            None => {
+                if let Some(t) = self.bag.pop() {
+                    self.hand[p][t as usize] += 1;
+                    self.n[p] += 1;
+                    self.passes = 0;
+                } else { self.passes += 1; }
+                self.streak[p] = self.streak[p].saturating_add(1);
+                if self.bag.is_empty() && self.passes >= 2 {
+                    self.finished = true;
+                    let (a, b) = (penalty(&self.hand[0]), penalty(&self.hand[1]));
+                    self.winner = if a == b { None } else { Some((a > b) as usize) };
+                    return;
+                }
+            }
+        }
+        self.active = 1 - p;
+        self.turn += 1;
+    }
+    pub fn score(&self, p: usize) -> f32 { match self.winner { None => 0.5, Some(w) => (w == p) as u8 as f32 } }
+}
+
+/// Legal placement maximising `w`; `None` if nothing (positive) can be placed.
+pub fn best_play(s: &mut Solver, o: &Obs, w: &[i32; NT]) -> Option<Counts> {
+    let mut hand = o.hand;
+    loop {
+        let r = s.solve(&o.table, &hand, w, !o.opened)?;
+        if total(&r.placed) == 0 { return None; }
+        if o.opened { return Some(r.placed); }
+        // The web engine scores "tile + 2 jokers" as a group; make sure it also sees 30 points.
+        let pts: u32 = s.melds().iter().map(|m| meld_score(m).unwrap()).sum();
+        if pts >= 30 { return Some(r.placed); }
+        if hand[JOKER] == 0 { return None; }
+        hand[JOKER] -= 1;
+    }
+}
+
+pub fn max_tiles_weights() -> [i32; NT] {
+    std::array::from_fn(|t| if t == JOKER { 1000 } else { 1000 + value_of(t) as i32 })
+}
+
+/// Exact "place as many tiles as possible" policy.
+pub fn greedy(s: &mut Solver, o: &Obs) -> Option<Counts> { best_play(s, o, &max_tiles_weights()) }
+
+/// Diverse legal placements: the maximum play, maximal plays that avoid one tile type, and the
+/// smallest plays that contain one tile type.
+pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
+    out.clear();
+    let base = max_tiles_weights();
+    let Some(b) = best_play(s, o, &base) else { return };
+    out.push(b);
+    if total(&b) == total(&o.hand) { return; } // immediate win
+    let mut add = |m: Option<Counts>| if let Some(m) = m { if !out.contains(&m) { out.push(m); } };
+    for t in 0..NT {
+        if o.hand[t] == 0 { continue; }
+        if b[t] > 0 {
+            let mut w = base;
+            w[t] = -20_000;
+            add(best_play(s, o, &w));
+        }
+        let mut w: [i32; NT] = std::array::from_fn(|k| if k == JOKER { -300 } else { -100 + value_of(k) as i32 });
+        w[t] = 10_000;
+        add(best_play(s, o, &w));
+    }
+}
