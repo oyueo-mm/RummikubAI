@@ -40,7 +40,7 @@
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. rummi-online 상대 96.3%, filiphalys02 상대 95.5%, tactician 상대 92.8%, m5 상대 60.6%, tactician99 상대 51.8%, hoarder99 상대 50.4%, Strategic+ 상대 100.0%, Exact Max 상대 99.6%, Hoarder 상대 94.0%, Patient 상대 80.0%">
+  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. rummi-online 상대 96.3%, filiphalys02 상대 95.5%, tactician 상대 92.8%, m5 상대 60.6%, tactician99 상대 51.8%, hoarder99 상대 50.4%, Strategic+ 상대 100.0%, Exact Max 상대 99.7%, Hoarder 상대 94.7%, Patient 상대 94.2%">
 </picture>
 
 <details>
@@ -64,11 +64,11 @@
 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
 | --- | ---: | ---: | ---: | ---: |
 | Strategic+ | 100.0% | 99.1–100.0% | 400판 | 34ms / 12ms |
-| Exact Max | 99.6% | 99.4–99.9% | 3,000판 | 15.4ms / 0.01ms |
-| Hoarder | 94.0% | 93.1–94.8% | 3,000판 | 15.3ms / 0.1ms |
-| Patient | 80.0% | 78.5–81.4% | 3,000판 | 12.8ms / 0.3ms |
+| Exact Max | 99.7% | 99.5–99.9% | 2,000판 | 13.7ms / 0.01ms |
+| Hoarder | 94.7% | 93.7–95.7% | 2,000판 | 12.9ms / 0.1ms |
+| Patient | 94.2% | 93.2–95.2% | 2,000판 | 11.2ms / 0.3ms |
 
-Strategic+는 웹 엔진, 시드 66000000·66000100·66000200·66000300부터 각 100판이고, 전승이라 구간은 Wilson 방식입니다. 나머지는 끝내기 확률 계산을 뺀 신경망만의 결과이며 네이티브(ARM), 시드 54100000·54200000·54300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51641053802)입니다. Hoarder는 학습 때도 만난 상대입니다.
+Strategic+는 웹 엔진, 시드 66000000·66000100·66000200·66000300부터 각 100판이고, 전승이라 구간은 Wilson 방식입니다. 나머지는 네이티브(ARM), 시드 55100000·55200000·55300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51653807180)입니다. Hoarder는 학습 때도 만난 상대입니다.
 
 기록 갱신일: 2026-12-25
 
