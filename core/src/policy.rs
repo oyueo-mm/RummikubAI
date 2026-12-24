@@ -1,6 +1,7 @@
 //! One-ply policy: evaluate every candidate afterstate with the value network.
 use crate::game::{candidates, greedy, joins_meld, total, Obs, MOST};
 use crate::net::{features, Net};
+use crate::rng::Rng;
 use crate::solver::{Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
 
 pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>> }
@@ -123,6 +124,37 @@ impl Agent {
         let v = self.evaluate(net, o);
         let i = argmax(&v);
         self.cands.get(i).copied()
+    }
+}
+impl Agent {
+    /// Like `choose`, but the `keep` best moves are weighed by the chance that the opponent goes out
+    /// at once, counted over `worlds` random hands from the unseen tiles.
+    pub fn choose_safe(&mut self, net: &Net, o: &Obs, worlds: usize, keep: usize, r: &mut Rng) -> Option<Counts> {
+        let v = self.evaluate(net, o);
+        if v[0] >= 2.0 || v.len() == 1 { return self.cands.get(argmax(&v)).copied(); }
+        let mut order: Vec<usize> = (0..v.len()).collect();
+        order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+        order.truncate(keep);
+        let u = o.unseen();
+        let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();
+        let n = o.opp_n as usize;
+        let mut out = vec![0usize; order.len()];
+        for _ in 0..worlds {
+            for i in 0..n { let k = i + r.below(tiles.len() - i); tiles.swap(i, k); }
+            for (x, &i) in out.iter_mut().zip(&order) {
+                let mut all = match self.cands.get(i) { Some(m) if o.opp_opened => after_play(o, m).table, None if o.opp_opened => o.table, _ => [0; NT] };
+                for &t in &tiles[..n] { all[t] += 1; }
+                let done = if o.opp_opened { self.solver.solve(&all, &[0; NT], &[1; NT], false).is_some() } else {
+                    self.solver.solve(&[0; NT], &all, &[1; NT], true).map_or(false, |s| s.value as usize == n)
+                };
+                *x += done as usize;
+            }
+        }
+        let best = (0..order.len()).max_by(|&a, &b| {
+            let f = |k: usize| v[order[k]] * (1.0 - out[k] as f32 / worlds as f32);
+            f(a).total_cmp(&f(b)).then(b.cmp(&a))
+        }).unwrap();
+        self.cands.get(order[best]).copied()
     }
 }
 pub fn argmax(v: &[f32]) -> usize { (0..v.len()).fold(0, |b, i| if v[i] > v[b] { i } else { b }) }

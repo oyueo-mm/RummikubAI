@@ -50,6 +50,7 @@ jobs:
           INIT: ${{ matrix.v.init || '-' }}
           OPP: ${{ matrix.v.opp || '-' }}
           MIX: ${{ matrix.v.mix || 0 }}
+          TEACH: ${{ matrix.v.teach || 0 }}
           MINUTES: ${{ fromJSON(needs.plan.outputs.config).minutes }}
           GAMES: ${{ matrix.v.games || fromJSON(needs.plan.outputs.config).games }}
           REPLAY: ${{ matrix.v.replay || 6 }}
@@ -58,6 +59,8 @@ jobs:
         run: ./core/target/release/arena net:value.bin greedy 4000 30000000
       - name: Evaluate against the bot that draws until it can finish
         run: ./core/target/release/arena net:value.bin hoarder 2000 32000000
+      - name: Evaluate against the bot that also waits when the bag is empty
+        run: ./core/target/release/arena net:value.bin patient 2000 32100000
       - name: Evaluate against the starting weights
         if: matrix.v.init
         env:

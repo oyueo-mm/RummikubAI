@@ -130,6 +130,13 @@ pub fn hoarder(s: &mut Solver, o: &Obs) -> Option<Counts> {
     greedy(s, o).filter(|m| !o.opened || o.bag_n == 0 || total(m) == total(&o.hand))
 }
 
+/// `hoarder` that also waits when the bag is empty: it breaks its hand up only when the opponent has
+/// just passed and would win the count of remaining tiles.
+pub fn patient(s: &mut Solver, o: &Obs) -> Option<Counts> {
+    greedy(s, o).filter(|m| !o.opened || total(m) == total(&o.hand)
+        || o.bag_n == 0 && o.passes > 0 && penalty(&o.hand) >= penalty(&o.unseen()))
+}
+
 /// Whether tile `t` could possibly be placed if it were in hand (the opening uses hand tiles only).
 pub fn joins_meld(o: &Obs, t: usize) -> bool {
     let near = |k: usize| o.hand[k] + if o.opened { o.table[k] } else { 0 };

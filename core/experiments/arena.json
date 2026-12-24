@@ -1,9 +1,10 @@
 {
-  "note": "Confirmation of r2l60 (round 2 screening winner, 93.15% vs greedy) on fresh seeds, chosen before the run.",
-  "weights_run": 51568443173,
-  "export": "value-r2l60",
+  "note": "Confirmation on fresh seeds, chosen before the run: r2l60 with the check of whether the opponent can go out next (64 hands, 8 moves), and plain r2l60 against patient.",
   "matches": [
-    {"a": "net:trained/value-r2l60/value.bin", "b": "net:weights/value.bin", "pairs": 3000, "seed": 52000000},
-    {"a": "net:trained/value-r2l60/value.bin", "b": "greedy", "pairs": 3000, "seed": 52100000}
+    {"a": "safe:weights/value.bin:64:8", "b": "net:weights/value.bin", "pairs": 1500, "seed": 53000000},
+    {"a": "safe:weights/value.bin:64:8", "b": "hoarder", "pairs": 1500, "seed": 53100000},
+    {"a": "safe:weights/value.bin:64:8", "b": "patient", "pairs": 1500, "seed": 53200000},
+    {"a": "safe:weights/value.bin:64:8", "b": "greedy", "pairs": 1500, "seed": 53300000},
+    {"a": "net:weights/value.bin", "b": "patient", "pairs": 1500, "seed": 53200000}
   ]
 }
