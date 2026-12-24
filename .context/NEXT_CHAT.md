@@ -27,14 +27,19 @@
 | **safe**(r2l60 + 끝내기 확률) vs r2l60 | 53000000~ | 3000 | **58.4% [56.8, 60.0]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886) |
 | **safe** vs hoarder / patient / greedy | 53100000~ / 53200000~ / 53300000~ | 각 3000 | **51.8% [50.0, 53.6] / 50.2% [48.5, 52.0] / 96.8% [96.2, 97.4]** | 확정. r2l60만으로는 patient 상대 24.7% |
 | **safe** vs strategic-plus (웹 엔진) | 65000000~, +100, +200, +300 | 400 | **97.8% [96.3, 99.2]** | 확정, 수당 약 19ms vs 17ms |
+| **r5half** vs safe(r2l60) (직전 기본 AI) | 54000000~ | 3000 | **70.0% [68.4, 71.7]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51641053802) |
+| **r5half** vs patient / hoarder / greedy | 54100000~ / 54200000~ / 54300000~ | 각 3000 | **80.0% / 94.0% / 99.6%** | 확정, 같은 실행 |
+| r5half vs r5all | 54400000~ | 3000 | 77.7% [76.2, 79.1] | 같은 실행 |
+| **safe(r5half)** vs r5half | 54500000~ | 3000 | **63.6% [62.3, 65.0]** | 확정. 끝내기 확률 계산은 새 가중치에서도 도움이 된다 |
+| **safe(r5half)** vs strategic-plus (웹 엔진) | 66000000~, +100, +200, +300 | 400 | **100% (400승)** | 확정, 수당 약 34ms vs 12ms |
 
 - 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)다.
-- `core/weights/value.bin`은 2차 학습의 `r2l60`이다(l80 18만 판 + λ 0.6으로 5만 2천 판). 이전 `l60`은 커밋 b09c231에 있다. 외부 AI 6종 중 4종을 이기고 2종과는 우열 불분명([bench/external](../bench/external/README.md)). SOTA는 주장하지 않는다.
+- `core/weights/value.bin`은 5차 학습의 `r5half`다(r2l60에서 시작해 절반은 자기 자신, 절반은 hoarder와 6만 1천 판). 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 ceb4e8f에 있다.
 
 ### 진행 중·다음 단계
 
-1. 5차 학습([1부](https://github.com/oyueo-mm/RummikubAI/actions/runs/51604099214): r5half·r5all, 2부: `run.json`의 r5half40·r5self, 모두 r2l60에서 시작, 150분) 결과를 `runs.mjs`로 확인하고 exact-max, hoarder, r2l60 상대로 새 시드에서 확정. 4차는 75분 만에 취소(모두 l60 출발이라 hoarder를 만나지 못함. 배포가 밀린 주원인은 중복 실행이었음).
-   6차([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751973)): greedy·hoarder·patient를 절반 섞음, r6teach는 처음에 patient의 수로 배움. 5차 2부는 취소했지만 가중치는 아티팩트로 남아 있음.
+1. 7차 학습(`run.json`: r7league, r7low, r7self, 모두 r5half에서 시작, 250분) 결과를 `runs.mjs`로 확인. 5차는 끝날 때까지 판당 턴 수가 계속 늘고 있어서 더 배울 여지가 있다. 6차 r6teach는 patient 87.2%, hoarder 87.1%, r2l60 77.6%로 r5half보다 약하다.
+   신경망 크기 비교(`research/net_size`, 코랩 T4): 작은 망(10만)과 비교해 63만은 -0.0001 ± 0.0006, 891만은 0.0005 ± 0.0006으로 차이 없음. 축 방향 Transformer는 측정 중.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
 4. PR 10을 구현하지 않은 검증자가 확인했다(4f272495, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.

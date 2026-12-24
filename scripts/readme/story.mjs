@@ -18,11 +18,11 @@ hands[1].push([turn,racks[1].length]);
 
 const story=`낼 수 있는데도 ${held.length}번 뽑았고, ${turn}턴에 남은 ${last}개를 한 번에 내려놓고 이겼습니다.`;
 const chart=save('story',`한 대국에서 두 AI의 손패 수. Value Net은 ${Math.max(...hands[0].map(h=>h[1]))}개까지 모은 뒤 ${turn}턴에 0개가 된다.`,c=>{
-  const left=28,right=590,top=58,bottom=250,max=30,x=t=>left+(right-left)*t/turn,y=n=>bottom-(bottom-top)*n/max;
+  const left=28,right=590,top=58,bottom=250,max=Math.ceil(Math.max(...hands.flat().map(h=>h[1]))/10)*10,x=t=>left+(right-left)*t/turn,y=n=>bottom-(bottom-top)*n/max;
   const path=points=>points.map(([t,n],i)=>(i?'L':'M')+x(t).toFixed(1)+' '+y(n).toFixed(1)).join(' ');
   let body=text(0,16,'손패 수',{fill:c.ink,size:15,weight:600});
   body+=`<circle cx="6" cy="34" r="4" fill="${c.mark}"/>`+text(18,39,'낼 수 있는데 뽑은 차례',{fill:c.sub,size:13});
-  for(const n of [0,10,20,30])body+=line(left,y(n),right,y(n),c.grid)+text(left-8,y(n)+4,n,{fill:c.sub,size:13,anchor:'end'});
+  for(let n=0;n<=max;n+=10)body+=line(left,y(n),right,y(n),c.grid)+text(left-8,y(n)+4,n,{fill:c.sub,size:13,anchor:'end'});
   for(let t=10;t<turn-3;t+=10)body+=text(x(t),bottom+20,t,{fill:c.sub,size:13,anchor:'middle'});
   body+=text(right,bottom+20,turn+'턴',{fill:c.sub,size:13,anchor:'end'});
   body+=`<path d="${path(hands[1])}" fill="none" stroke="${c.muted}" stroke-width="2" stroke-linejoin="round"/><path d="${path(hands[0])}" fill="none" stroke="${c.mark}" stroke-width="2.5" stroke-linejoin="round"/>`;
