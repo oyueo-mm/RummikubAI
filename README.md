@@ -209,7 +209,8 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 | [`research/`](research) | WebAssembly 연결부와 이전 연구 모델 |
 | [`bench/`](bench) | 모델끼리의 대국, 외부 AI와의 대국 |
 | [`tests/`](tests), [`e2e/`](e2e) | 규칙과 AI 시험, 실제 브라우저 시험 |
-| [`.context/`](.context) | 연구 기록과 개발 인수인계 |
+| [`docs/research/`](docs/research/README.md) | 시도한 기법과 실험 결과, 실패한 것 포함 |
+| [`.context/`](.context) | 연구 노트와 개발 인수인계 |
 
 ## 한계
 
@@ -217,7 +218,7 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 - 조커 회수처럼 판본마다 다른 규칙은 구현하지 않았습니다.
 - 솔버는 한 색에서 같은 숫자를 지나는 연속 조합이 세 개 겹치는 드문 경우를 다루지 않습니다.
 
-앞으로의 연구 계획은 [2인전 로드맵](.context/ROADMAP_2P_SOTA.md), 지금까지의 변경은 [버전 기록](CHANGELOG.md)에 있습니다.
+무엇을 시도했고 무엇이 실패했는지는 [연구 기록](docs/research/README.md), 앞으로의 연구 계획은 [2인전 로드맵](.context/ROADMAP_2P_SOTA.md), 지금까지의 변경은 [버전 기록](CHANGELOG.md)에 있습니다.
 
 ## 참고한 것
 
