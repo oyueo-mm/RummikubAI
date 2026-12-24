@@ -25,7 +25,11 @@ export const tileName=t=>t.color==='joker'?'조커':LABELS[t.color]+' '+t.value;
 const face=t=>'<span class="face">'+(t.color==='joker'?'★':t.value)+'</span>';
 const iconButton=(action,label,icon,extra='')=>'<button type="button" class="icon-button" data-action="'+action+'" title="'+label+'" aria-label="'+label+'"'+extra+'>'+icon+'</button>';
 const levelPicker=selected=>'<div class="levels" role="group" aria-label="AI 난이도">'+LEVELS.map(level=>'<button type="button" data-mode="'+level.id+'" aria-pressed="'+(selected===level.id)+'">'+level.label+'</button>').join('')+'</div>';
-const modelOptions=selected=>AI_MODELS.map(m=>'<option value="'+m.id+'"'+(selected===m.id?' selected':'')+'>'+m.name+(levelOf(m.id)?' ('+levelOf(m.id)+')':'')+'</option>').join('');
+/** The four levels first; the nine study models form their own group. */
+const modelOptions=selected=>{
+  const option=(id,name)=>'<option value="'+id+'"'+(selected===id?' selected':'')+'>'+name+'</option>';
+  return '<optgroup label="난이도">'+LEVELS.slice().reverse().map(l=>option(l.id,l.label+' · '+modelInfo(l.id).name)).join('')+'</optgroup><optgroup label="연구 모델">'+AI_MODELS.filter(m=>!levelOf(m.id)).map(m=>option(m.id,m.name)).join('')+'</optgroup>';
+};
 
 /* ---------- play ---------- */
 function playTile(t,zone,key,index,s){
@@ -33,18 +37,20 @@ function playTile(t,zone,key,index,s){
   const state=(selected?' is-selected':'')+(s.suggested.has(t.id)?' is-hint':'')+(s.recent.has(t.id)?' is-new':'');
   return '<button type="button" class="tile '+t.color+state+'" data-k="'+t.id+'" data-tile="'+t.id+'" data-zone="'+zone+'" data-key="'+escapeHTML(key)+'" data-index="'+index+'" aria-label="'+tileName(t)+'" aria-pressed="'+selected+'"'+muted(locked||!s.interactive)+'>'+face(t)+'</button>';
 }
+/** Room kept for melds that are about to be laid. */
+export const roomFor=sizes=>(sizes||[]).map((n,i)=>'<div class="meld is-room" data-k="room-'+i+'" style="--n:'+n+'"></div>').join('');
 function playBoard(s){
   const melds=s.draft.board.map(g=>{
     const valid=s.thinking||validateMeld(g.tiles).valid;
     return '<div class="meld'+(valid?'':' invalid')+'" data-k="'+g.key+'" data-zone="meld" data-key="'+g.key+'" role="group" aria-label="'+(valid?'조합':'미완성 조합')+'">'+g.tiles.map((t,i)=>playTile(t,'board',g.key,i,s)).join('')+'</div>';
   }).join('');
   const slot='<button type="button" class="new-meld'+(s.draft.board.length||!s.interactive?'':' is-only')+(s.selection.length&&s.interactive?' is-ready':'')+'" data-k="slot" data-action="newmeld" data-zone="board" aria-label="새 조합으로 놓기"'+off(!s.interactive)+'>'+ICONS.plus+'</button>';
-  return '<div class="meld-grid">'+melds+slot+'</div>';
+  return '<div class="meld-grid">'+melds+roomFor(s.coming)+slot+'</div>';
 }
 function opponent(s){
   const count=s.game.racks[s.other].length-s.laid,backs='<i></i>'.repeat(count);
   const said=s.thinking?'<span class="said is-thinking" role="status" aria-label="생각하는 중"><i></i><i></i><i></i></span>':s.said?'<span class="said" role="status">'+escapeHTML(s.said)+'</span>':'';
-  return '<div class="opponent'+(s.thinking?' on-turn':'')+'"><span class="avatar">'+(s.local?s.other+1:ICONS.robot)+'</span><b>'+escapeHTML(s.local?'플레이어 '+(s.other+1):opponentName(s.mode))+'</b><span class="backs" aria-hidden="true" data-anchor="opponent">'+backs+'</span><span class="count" data-anchor="opponent" aria-label="손패 '+count+'개">'+count+'</span></div>'+said;
+  return '<div class="opponent'+(s.thinking?' on-turn':'')+'"><span class="avatar">'+(s.local?s.other+1:ICONS.robot)+'</span><b>'+escapeHTML(s.local?'플레이어 '+(s.other+1):opponentName(s.mode))+'</b><span class="backs" aria-hidden="true" data-anchor="opponent">'+backs+'</span><span class="count" data-anchor="opponent" aria-label="손패 '+count+'개">'+count+'</span></div>'+(s.long?'<button type="button" class="skip" data-action="skip">건너뛰기</button>':said);
 }
 const tool=(target,name,label,icon,disabled)=>'<button type="button" class="icon-button" '+target+' title="'+label+'" aria-label="'+label+'"'+off(disabled)+'>'+icon+'<small>'+name+'</small></button>';
 export function playView(s){
@@ -85,8 +91,9 @@ export function homeView(s){
     '<p class="hero-lead">'+(proven?'직접 붙여 본 공개 AI '+rows.length+'종을 모두 이겼어요.':'29만 판을 두며 배웠어요.')+' 참았다가 한 번에 끝내요.</p>'+
     (s.canResume?'<button type="button" class="home-resume" data-k="resume" data-action="resume"><span>이어하기</span><small>'+s.resumeLabel+'</small></button>':'')+
     '<div class="home-ai" data-k="ai">'+levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p>'+
-    '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button></div></div>'+
-    '<div class="showcase" aria-hidden="true"><div class="home-table" data-area="board" id="homeTable"><div class="meld-grid">'+s.demo.board.map(m=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+'</div></div>'+
+    '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button>'+
+    (s.collects?'<label class="share" data-k="share"><input type="checkbox" data-setting="share"'+(s.share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>':'')+'</div></div>'+
+    '<div class="showcase" aria-hidden="true"><div class="home-table" data-area="board" id="homeTable"><div class="meld-grid">'+s.demo.board.map(m=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+roomFor(s.demo.coming)+'</div></div>'+
     '<div class="showcase-rack"><p><b>'+(held?'AI의 손패 '+held+'개':s.demo.total+'개를 한 번에 냈어요')+'</b><span>실제로 둔 판의 '+s.demo.turn+'턴</span></p><div class="showcase-tiles" data-area="rack">'+s.demo.rack.map(showTile).join('')+'</div></div></div></section>'+
     '<div class="home-more"><section class="home-modes" data-k="modes">'+
     choice('start-watch',ICONS.watch,'AI 대국 관전','두 AI의 패를 모두 보며')+
@@ -95,9 +102,7 @@ export function homeView(s){
     (rows.length?'<section class="strength" data-k="strength"><header><h2>얼마나 강한가요?</h2><p>다른 사람들이 만들어 공개한 루미큐브 AI '+rows.length+'종과 직접 붙여 봤어요.'+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+
       rows.map(row=>'<li><span><b>'+escapeHTML(row.name)+'</b><small>'+escapeHTML(row.about)+'</small></span><i class="score-bar" aria-hidden="true"><i style="width:'+row.score+'%"></i></i><strong>'+row.score.toFixed(1)+'%</strong><small>'+row.games.toLocaleString('ko-KR')+'판</small></li>').join('')+
       '</ul><p class="strength-note">같은 패로 자리를 바꿔 두 번씩 둔 점수율이에요. 가운데 선이 50%예요. <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md" target="_blank" rel="noopener noreferrer">자세히 보기</a></p></section>':'')+
-    '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button></div>'+
-    (s.collects?'<label class="share" data-k="share"><input type="checkbox" data-setting="share"'+(s.share?' checked':'')+'><span>둔 판을 AI 학습용으로 보내기<small>이름 같은 개인 정보는 보내지 않아요</small></span></label>':'')+
-    '</div></div></div>';
+    '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button></div></div></div></div>';
 }
 const showTile=t=>'<span class="tile '+t.color+'" data-k="'+t.id+'" data-tile="'+t.id+'">'+face(t)+'</span>';
 
@@ -109,7 +114,7 @@ export function spectateView(s){
   const seat=p=>'<section class="seat seat-'+p+(g.active===p&&!finished?' on-turn':'')+(finished&&g.winner===p?' is-winner':'')+'" aria-label="'+escapeHTML(names[p])+'"><header><span class="avatar">'+(review&&watch.record.mode==='ai'&&p?ICONS.robot:p+1)+'</span>'+(review?'<b class="seat-name">'+escapeHTML(names[p])+'</b>':'<label class="model-select"><span class="sr">AI '+(p+1)+' 모델</span><select data-watch-model="'+p+'"'+off(running)+'>'+modelOptions(watch.models[p])+'</select></label>')+'<span class="count" aria-label="손패 '+g.racks[p].length+'개">'+g.racks[p].length+'</span>'+(last&&last.player===p?'<span class="said">'+ACTION(last)+'</span>':'')+(finished&&g.winner===p?'<span class="said is-win">승리</span>':'')+'</header><div class="seat-tiles" data-area="seat-'+p+'">'+g.racks[p].map(t=>tile(t,!reveal)).join('')+'</div></section>';
   const total=watch.records.length;
   return '<div class="spectate"><h1 class="sr">'+(review?'지난 대국 다시 보기':'AI 대국 관전')+'</h1><div class="arena-table">'+seat(1)+
-    '<section class="watch-board" id="watchBoard" data-area="board" aria-label="테이블"><div class="meld-grid">'+g.board.map((m,i)=>'<div class="meld">'+m.map(t=>tile(t,false)).join('')+'</div>').join('')+'</div><span class="bag" data-anchor="bag">더미 '+g.bag.length+'</span>'+(ended&&g.winner===null?'<span class="bag is-draw">'+(review&&watch.record.result==='quit'?'여기서 그만뒀어요':'무승부')+'</span>':'')+'</section>'+seat(0)+'</div>'+
+    '<section class="watch-board" id="watchBoard" data-area="board" aria-label="테이블"><div class="meld-grid">'+g.board.map((m,i)=>'<div class="meld">'+m.map(t=>tile(t,false)).join('')+'</div>').join('')+roomFor(s.coming)+'</div><span class="bag" data-anchor="bag">더미 '+g.bag.length+'</span>'+(ended&&g.winner===null?'<span class="bag is-draw">'+(review&&watch.record.result==='quit'?'여기서 그만뒀어요':'무승부')+'</span>':'')+'</section>'+seat(0)+'</div>'+
     '<div class="transport"><div class="transport-buttons">'+
       iconButton('watch-replay','처음부터 다시 보기',ICONS.first)+
       iconButton('watch-back','이전 턴 (←)',ICONS.prev,off(running||watch.cursor===0))+
@@ -165,8 +170,9 @@ export function helpView(s){
 }
 export function resultView(s){
   const {game,local,record}=s,won=game.winner===0,title=game.winner===null?'무승부':local?'플레이어 '+(game.winner+1)+' 승리':won?'승리했어요!':'AI가 이겼어요';
+  const left=game.racks[0].length,near=!local&&game.winner===1&&left<=5?'<p>'+left+'개만 더 냈으면 이겼어요.</p>':'';
   const row=p=>'<div class="result-row'+(game.winner===p?' is-winner':'')+'"><b>'+(local?'플레이어 '+(p+1):p?opponentName(s.mode):'나')+'</b><small>남은 점수 '+rackPenalty(game.racks[p])+'</small><div class="result-tiles">'+(game.racks[p].map(t=>'<span class="tile '+t.color+'">'+face(t)+'</span>').join('')||'<em>모두 냈어요</em>')+'</div></div>';
-  return dialog(title,row(0)+row(1)+(s.summary?'<p class="result-facts"><span>'+s.summary.turns+'턴</span><span>한 번에 가장 많이 낸 타일 '+(local?'1번 ':'나 ')+s.summary.most[0]+'개, '+(local?'2번 ':'AI ')+s.summary.most[1]+'개</span></p>':'')+(record?'<p>'+opponentName(s.mode)+' 상대 전적 '+record.w+'승 '+record.l+'패'+(record.d?' '+record.d+'무':'')+'</p><h3>다음 상대</h3>'+levelPicker(s.choice):'')+(s.rival?'<p class="result-facts"><span>같은 패의 지난 판: '+escapeHTML(s.rival)+'</span></p>':'')+(s.reviewable?'<button type="button" class="button send-game" data-action="share-game">'+ICONS.share+(!s.local&&game.winner===0?'친구에게 자랑하기':'이 판 보내기')+'</button>':''),'<button type="button" class="button" data-action="home">홈으로</button>'+(s.reviewable?'<button type="button" class="button" data-action="review">다시 보기</button>':'')+'<button type="button" class="button is-main" data-action="restart">다시 플레이</button>','result');
+  return dialog(title,near+row(0)+row(1)+(s.summary?'<p class="result-facts"><span>'+s.summary.turns+'턴</span><span>한 번에 가장 많이 낸 타일 '+(local?'1번 ':'나 ')+s.summary.most[0]+'개, '+(local?'2번 ':'AI ')+s.summary.most[1]+'개</span></p>':'')+(record?'<p>'+opponentName(s.mode)+' 상대 전적 '+record.w+'승 '+record.l+'패'+(record.d?' '+record.d+'무':'')+'</p><h3>다음 상대</h3>'+levelPicker(s.choice):'')+(s.rival?'<p class="result-facts"><span>같은 패의 지난 판: '+escapeHTML(s.rival)+'</span></p>':'')+(s.reviewable?'<button type="button" class="button send-game" data-action="share-game">'+ICONS.share+(!s.local&&game.winner===0?'친구에게 자랑하기':'이 판 보내기')+'</button>':''),(s.reviewable?'<button type="button" class="button" data-action="review">다시 보기</button>':'')+'<button type="button" class="button is-main" data-action="restart">다시 플레이</button>','result');
 }
 export function gamesView(s){
   const row=(r,i)=>'<li data-k="'+escapeHTML(r.id)+'"><button type="button" data-game="'+i+'"><b>'+escapeHTML(recordOutcome(r))+'</b><span>'+escapeHTML(r.mode==='ai'?recordNames(r)[1]:'사람과 플레이')+'</span><small>'+timeLabel(r.at)+' · '+r.turns.length+'턴</small></button></li>';

@@ -40,24 +40,24 @@
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. rummi-online 상대 96.3%, filiphalys02 상대 95.5%, tactician 상대 92.8%, m5 상대 60.6%, tactician99 상대 51.8%, hoarder99 상대 50.4%, Strategic+ 상대 100.0%, Exact Max 상대 99.7%, Hoarder 상대 94.7%, Patient 상대 94.2%">
+  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. tactician 상대 100.0%, rummi-online 상대 99.8%, filiphalys02 상대 99.5%, hoarder99 상대 95.4%, tactician99 상대 93.8%, m5 상대 90.9%, Strategic+ 상대 100.0%, Exact Max 상대 99.7%, Hoarder 상대 94.7%, Patient 상대 94.2%">
 </picture>
 
 <details>
 <summary>대국 수, 계산 시간, 시드 보기</summary>
 
-**다른 사람이 만든 AI (직전 버전의 결과, 다시 재는 중)**
+**다른 사람이 만든 AI**
 
 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
 | --- | ---: | ---: | ---: | ---: |
-| rummi-online | 96.3% | 94.4–98.1% | 400판 | 17ms / 45ms |
-| filiphalys02 | 95.5% | 93.5–97.5% | 400판 | 17ms / 88ms |
-| tactician | 92.8% | 90.7–95.0% | 600판 | 13ms / 1ms |
-| m5 | 60.6% | 57.1–64.1% | 800판 | 59ms / 121ms |
-| tactician99 | 51.8% | 49.6–54.0% | 2,000판 | 17ms / 15ms |
-| hoarder99 | 50.4% | 48.3–52.5% | 2,000판 | 18ms / 7ms |
+| tactician | 100.0% | 99.4–100.0% | 600판 | 19ms / 0.4ms |
+| rummi-online | 99.8% | 99.3–100.0% | 400판 | 23ms / 20ms |
+| filiphalys02 | 99.5% | 98.8–100.0% | 400판 | 22ms / 38ms |
+| hoarder99 | 95.4% | 94.5–96.3% | 2,000판 | 26ms / 3ms |
+| tactician99 | 93.8% | 92.8–94.8% | 2,000판 | 21ms / 4ms |
+| m5 | 90.9% | 88.9–93.0% | 800판 | 50ms / 12ms |
 
-직전 버전(r2l60)의 결과입니다. 지금 버전은 다시 대결하는 중입니다. 네이티브, 시드 73000000부터. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
+네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 생각하는 시간은 똑같이 맞추지 않았습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
 
 **이 저장소의 AI**
 
@@ -75,7 +75,7 @@ Strategic+는 웹 엔진, 시드 66000000·66000100·66000200·66000300부터 �
 </details>
 <!-- results:end -->
 
-- **직전 버전으로 다른 사람이 만든 AI 6종 중 4종을 이겼습니다.** 나머지 2종은 한 번에 다 낼 수 있을 때까지 참는 봇이며, 어느 쪽이 강한지 가려지지 않았습니다.
+- **다른 사람이 만든 AI 6종을 모두 이겼습니다.** 가장 어려운 상대는 신경망 AI인 m5였습니다. 생각하는 시간을 똑같이 맞춘 대결은 아닙니다.
 - **가장 강한 AI라고 말할 근거는 아직 없습니다.** 공개된 모든 AI와 붙어 본 것이 아니고, 사람을 상대로 한 실력도 재지 않았습니다.
 
 Node.js 20 이상이 있으면 Strategic+와의 첫 100판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 100승이 나옵니다.
@@ -209,7 +209,8 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 | [`research/`](research) | WebAssembly 연결부와 이전 연구 모델 |
 | [`bench/`](bench) | 모델끼리의 대국, 외부 AI와의 대국 |
 | [`tests/`](tests), [`e2e/`](e2e) | 규칙과 AI 시험, 실제 브라우저 시험 |
-| [`.context/`](.context) | 연구 기록과 개발 인수인계 |
+| [`docs/research/`](docs/research/README.md) | 시도한 기법과 실험 결과, 실패한 것 포함 |
+| [`.context/`](.context) | 연구 노트와 개발 인수인계 |
 
 ## 한계
 
@@ -217,7 +218,7 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 - 조커 회수처럼 판본마다 다른 규칙은 구현하지 않았습니다.
 - 솔버는 한 색에서 같은 숫자를 지나는 연속 조합이 세 개 겹치는 드문 경우를 다루지 않습니다.
 
-앞으로의 연구 계획은 [2인전 로드맵](.context/ROADMAP_2P_SOTA.md), 지금까지의 변경은 [버전 기록](CHANGELOG.md)에 있습니다.
+무엇을 시도했고 무엇이 실패했는지는 [연구 기록](docs/research/README.md), 앞으로의 연구 계획은 [2인전 로드맵](.context/ROADMAP_2P_SOTA.md), 지금까지의 변경은 [버전 기록](CHANGELOG.md)에 있습니다.
 
 ## 참고한 것
 

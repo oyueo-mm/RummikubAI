@@ -33,6 +33,7 @@
 | **safe(r5half)** vs r5half | 54500000~ | 3000 | **63.6% [62.3, 65.0]** | 확정. 끝내기 확률 계산은 새 가중치에서도 도움이 된다 |
 | **safe(r5half)** (배포판) vs patient / hoarder / greedy | 55100000~ / 55200000~ / 55300000~ | 각 2000 | **94.2% [93.2, 95.2] / 94.7% [93.7, 95.7] / 99.7%** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51653807180) |
 | **safe(r5half)** vs strategic-plus (웹 엔진) | 66000000~, +100, +200, +300 | 400 | **100% (400승)** | 확정, 수당 약 34ms vs 12ms |
+| **safe(r5half)** vs 외부 AI 6종 | 74000000~ | 6200 | **m5 90.9% / tactician99 93.8% / hoarder99 95.4% / 나머지 99.5~100%** | 확정, [표](../bench/external/README.md) |
 
 - 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)다.
 - `core/weights/value.bin`은 5차 학습의 `r5half`다(r2l60에서 시작해 절반은 자기 자신, 절반은 hoarder와 6만 1천 판). 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 ceb4e8f에 있다.
