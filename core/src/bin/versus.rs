@@ -1,4 +1,7 @@
 //! Our engine as referee against programs written by other people, seats swapped on every deal.
+//! With LOG, a run that was cut off goes on after the pairs it already holds; the times printed
+//! are then those of the new games only.
+//!
 //! Usage: versus A B PAIRS SEED [LOG]   (agent = greedy | hoarder | patient | net:PATH |
 //! safe:PATH:WORLDS:KEEP | held-mixed | held-late | held-big | ext:COMMAND)
 //!
@@ -13,6 +16,7 @@
 //! - held-late: only draws until 10 tiles are left in the bag, then puts down all it can every turn
 //! - held-big: puts down all it can whenever that is at least 8 tiles, with an empty bag always
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::*};
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Mutex};
@@ -79,7 +83,13 @@ fn in_order(m: &[u8]) -> Option<(u32, Meld)> {
             run.push(t);
         }
         run.resize(m.len(), j);
-        best = best.max(meld_score(&run).map(|p| (p, run)));
+        let mut p = meld_score(&run);
+        // `meld_score` reads one tile with two jokers as a group. Its owner may mean the run.
+        if let [t] = nat[..] {
+            let (s, n) = ((t % 13) as i32 + 1 - front as i32, m.len() as i32);
+            if s >= 1 && s + n - 1 <= 13 { p = p.max(Some((n * (2 * s + n - 1) / 2) as u32)); }
+        }
+        best = best.max(p.map(|p| (p, run)));
     }
     best
 }
@@ -114,11 +124,39 @@ fn referee(o: &Obs, table: &[Meld], mut ans: Vec<Meld>) -> Result<(Counts, Vec<M
     Ok((mv, ms))
 }
 
+const ENDS: [&str; 3] = ["out", "count", "cap"];
+/// One line of a log: the game of `a_seat`.
+struct Played { score: f64, end: usize, line: String }
+
+/// Pairs of a log whose two games are both there, by seed.
+fn finished(log: &str) -> BTreeMap<u64, [Option<Played>; 2]> {
+    let field = |l: &str, name: &str| -> Option<String> {
+        let rest = l.split_once(&format!("\"{name}\":"))?.1;
+        Some(rest.split([',', '}']).next()?.trim_matches('"').to_string())
+    };
+    let mut all: BTreeMap<u64, [Option<Played>; 2]> = BTreeMap::new();
+    for l in log.lines().filter(|l| l.ends_with('}')) {
+        let game = || Some((field(l, "seed")?.parse().ok()?, field(l, "a_seat")?.parse::<usize>().ok()?,
+            field(l, "a_score")?.parse().ok()?, ENDS.iter().position(|e| field(l, "end").as_deref() == Some(*e))?));
+        if let Some((seed, seat, score, end)) = game() {
+            all.entry(seed).or_default()[seat] = Some(Played { score, end, line: l.to_string() });
+        }
+    }
+    all.retain(|_, p| p.iter().all(Option::is_some));
+    all
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let ps = [parse(&a[1]), parse(&a[2])];
     let (pairs, seed): (u64, u64) = (a[3].parse().unwrap(), a[4].parse().unwrap());
-    let log = a.get(5).map(|p| Mutex::new(std::fs::File::create(p).unwrap()));
+    let done = a.get(5).map_or_else(Default::default, |p| finished(&std::fs::read_to_string(p).unwrap_or_default()));
+    let log = a.get(5).map(|p| {
+        // Keep whole pairs only: a cut-off line or a single game is played again.
+        let mut f = std::fs::File::create(p).unwrap();
+        for g in done.values().flatten().flatten() { writeln!(f, "{}", g.line).unwrap(); }
+        Mutex::new(f)
+    });
     let next = AtomicU64::new(0);
     let threads = std::thread::available_parallelism().unwrap().get();
     let r: Vec<(Vec<f64>, [f64; 2], [f64; 2], [u64; 2], [u64; 3])> = std::thread::scope(|s| {
@@ -129,6 +167,7 @@ fn main() {
             loop {
                 let k = next.fetch_add(1, Relaxed);
                 if k >= pairs { break; }
+                if done.contains_key(&(seed + k)) { continue; }
                 let mut pair = 0.0;
                 for seat in 0..2usize {
                     let mut g = Game::new(seed + k);
@@ -186,7 +225,7 @@ fn main() {
                     ends[end] += 1;
                     if let Some(l) = &log {
                         writeln!(l.lock().unwrap(), "{{\"seed\":{},\"a_seat\":{seat},\"a_score\":{score},\"turns\":{},\"end\":\"{}\",\"left\":[{},{}]}}",
-                            seed + k, g.turn, ["out", "count", "cap"][end], g.n[seat], g.n[1 - seat]).unwrap();
+                            seed + k, g.turn, ENDS[end], g.n[seat], g.n[1 - seat]).unwrap();
                     }
                     pair += score / 2.0;
                 }
@@ -196,13 +235,15 @@ fn main() {
         })).collect();
         hs.into_iter().map(|h| h.join().unwrap()).collect()
     });
-    let sc: Vec<f64> = r.iter().flat_map(|x| x.0.clone()).collect();
+    let old = || done.iter().filter(|x| (seed..seed + pairs).contains(x.0)).map(|x| x.1);
+    let mut sc: Vec<f64> = r.iter().flat_map(|x| x.0.clone()).collect();
+    sc.extend(old().map(|p| p.iter().flatten().map(|g| g.score / 2.0).sum::<f64>()));
     let n = sc.len() as f64;
     let m = sc.iter().sum::<f64>() / n;
     let se = (sc.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
     let ms = |i: usize| r.iter().map(|x| x.1[i]).sum::<f64>() * 1e3 / r.iter().map(|x| x.3[i]).sum::<u64>() as f64;
     let mx = |i: usize| r.iter().map(|x| x.2[i]).fold(0.0, f64::max) * 1e3;
-    let e = |i: usize| r.iter().map(|x| x.4[i]).sum::<u64>();
+    let e = |i: usize| r.iter().map(|x| x.4[i]).sum::<u64>() + old().flatten().flatten().filter(|g| g.end == i).count() as u64;
     println!("{} vs {}: games {} score {:.2}% 95% CI [{:.2},{:.2}] (pairs) ms/move {:.1} / {:.1} max {:.0} / {:.0} ends out {} count {} cap {}",
         a[1], a[2], 2.0 * n, 100.0 * m, 100.0 * (m - 1.96 * se), 100.0 * (m + 1.96 * se), ms(0), ms(1), mx(0), mx(1), e(0), e(1), e(2));
 }
@@ -220,9 +261,21 @@ mod tests {
         assert_eq!(score_any_order(&[2, 4, j, j]), Some(18)); // 3 J 5 J, the best place for the joker
         assert_eq!(score_any_order(&[11, 12, j]), Some(36)); // J 12 13
         assert_eq!(score_any_order(&[12, 25, j]), Some(39));
+        assert_eq!(score_any_order(&[34, j, j]), Some(30)); // 9 10 11, not 9 9 9
+        assert_eq!(score_any_order(&[12, j, j]), Some(39)); // 13 13 13
         assert_eq!(score_any_order(&[12, 25, 12]), None);
         assert_eq!(score_any_order(&[12, 13, 14]), None); // 13 of one colour, 1 2 of the next
         assert_eq!(score_any_order(&[11, 12, 0]), None); // no wrap-around
         assert_eq!(score_any_order(&[2, 6, j]), None);
+    }
+    #[test]
+    fn a_log_gives_back_its_whole_pairs() {
+        let g = |seed, seat, score: f64, end: &str| format!("{{\"seed\":{seed},\"a_seat\":{seat},\"a_score\":{score},\"turns\":85,\"end\":\"{end}\",\"left\":[0,4]}}\n");
+        let log = g(7, 1, 0.5, "count") + &g(8, 0, 1.0, "out") + &g(7, 0, 1.0, "out") + "{\"seed\":8,\"a_seat\":1,\"a_sc";
+        let d = finished(&log);
+        assert_eq!(d.keys().copied().collect::<Vec<_>>(), vec![7]);
+        let [a, b] = &d[&7];
+        let (a, b) = (a.as_ref().unwrap(), b.as_ref().unwrap());
+        assert_eq!((a.score, a.end, b.score, b.end), (1.0, 0, 0.5, 1));
     }
 }

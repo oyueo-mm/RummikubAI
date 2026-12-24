@@ -60,7 +60,7 @@
           "time": "50ms / 12ms"
         }
       ],
-      "source": "네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 생각하는 시간은 똑같이 맞추지 않았습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
+      "source": "네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 87.2%, rummi-online 상대 99.8%였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
       "title": "이 저장소의 AI",

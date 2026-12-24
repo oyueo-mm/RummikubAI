@@ -12,16 +12,21 @@ on:
       repeat:
         description: How many times
         default: '1'
+      engine:
+        description: One browser to run alone (chromium, firefox or webkit); empty runs everything
+        default: ''
 permissions:
   contents: read
 jobs:
   core:
+    if: ${{ !inputs.engine }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: cd core && cargo test --release
   test:
+    if: ${{ !inputs.engine }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -45,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, firefox, webkit]
+        engine: ${{ fromJSON(inputs.engine && format('["{0}"]', inputs.engine) || '["chromium","firefox","webkit"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

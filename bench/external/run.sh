@@ -18,6 +18,7 @@ OUT=$OUT/round${ROUND:-3}; mkdir -p "$OUT"
 # m5 multiplies matrices with numpy, whose threads fight with the games running side by side.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
+failed=
 for name; do
   case $name in  # pairs of round 1, pairs of later rounds, seed offset
     hoarder99)   b="$master hoarder99";                          n="1500 1000 0" ;;
@@ -37,5 +38,13 @@ for name; do
   esac
   set -- $n
   [ "${ROUND:-3}" = 1 ] && pairs=$1 || pairs=$2
-  target/release/versus "$agent" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" | tee "$OUT/$name.txt"
+  # A run that was cut off goes on after the games in its log. Two more tries, then the next name.
+  try=1
+  until target/release/versus "$agent" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" > "$OUT/$name.part"; do
+    echo "$name stopped, try $try" >&2
+    [ $try -lt 3 ] || { failed="$failed $name"; continue 2; }
+    try=$((try + 1))
+  done
+  mv "$OUT/$name.part" "$OUT/$name.txt"; cat "$OUT/$name.txt"
 done
+[ -z "$failed" ] || { echo "not finished:$failed" >&2; exit 1; }
