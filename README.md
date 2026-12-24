@@ -12,17 +12,17 @@
 [할 수 있는 것](#할-수-있는-것) · [얼마나 강한가](#얼마나-강한가) · [수를 고르는 방법](#수를-고르는-방법) · [조작법](#조작법) · [직접 실행하기](#직접-실행하기)
 
 <!-- story:start -->
-![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 59턴에 27개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 63턴에 41개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
 
-아래쪽이 이 저장소의 기본 AI인 Value Net입니다. 낼 수 있는데도 22번 뽑았고, 59턴에 남은 27개를 한 번에 내려놓고 이겼습니다.
+아래쪽이 이 저장소의 기본 AI인 Value Net입니다. 낼 수 있는데도 28번 뽑았고, 63턴에 남은 41개를 한 번에 내려놓고 이겼습니다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
-  <img src="docs/readme/story-light.svg" width="600" alt="한 대국에서 두 AI의 손패 수. Value Net은 29개까지 모은 뒤 59턴에 0개가 된다.">
+  <img src="docs/readme/story-light.svg" width="600" alt="한 대국에서 두 AI의 손패 수. Value Net은 41개까지 모은 뒤 63턴에 0개가 된다.">
 </picture>
 <!-- story:end -->
 
-루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신과 약 23만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
+루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신, 그리고 끝까지 참는 규칙 봇과 약 29만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
 
 ## 할 수 있는 것
 
@@ -40,7 +40,7 @@
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. rummi-online 상대 96.3%, filiphalys02 상대 95.5%, tactician 상대 92.8%, m5 상대 60.6%, tactician99 상대 51.8%, hoarder99 상대 50.4%, Strategic+ 상대 97.8%, Exact Max 상대 96.8%, Hoarder 상대 51.8%, Patient 상대 50.2%">
+  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. rummi-online 상대 96.3%, filiphalys02 상대 95.5%, tactician 상대 92.8%, m5 상대 60.6%, tactician99 상대 51.8%, hoarder99 상대 50.4%, Strategic+ 상대 100.0%, Exact Max 상대 99.6%, Hoarder 상대 94.0%, Patient 상대 80.0%">
 </picture>
 
 <details>
@@ -57,28 +57,28 @@
 | tactician99 | 51.8% | 49.6–54.0% | 2,000판 | 17ms / 15ms |
 | hoarder99 | 50.4% | 48.3–52.5% | 2,000판 | 18ms / 7ms |
 
-네이티브, 시드 73000000부터. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
+직전 버전(r2l60)의 결과입니다. 지금 버전은 다시 대결하는 중입니다. 네이티브, 시드 73000000부터. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
 
 **이 저장소의 AI**
 
 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
 | --- | ---: | ---: | ---: | ---: |
-| Strategic+ | 97.8% | 96.3–99.2% | 400판 | 19ms / 17ms |
-| Exact Max | 96.8% | 96.2–97.4% | 3,000판 | 10.6ms / 0.01ms |
-| Hoarder | 51.8% | 50.0–53.6% | 3,000판 | 9.0ms / 0.4ms |
-| Patient | 50.2% | 48.5–52.0% | 3,000판 | 12.2ms / 0.5ms |
+| Strategic+ | 100.0% | 99.1–100.0% | 400판 | 34ms / 12ms |
+| Exact Max | 99.6% | 99.4–99.9% | 3,000판 | 15.4ms / 0.01ms |
+| Hoarder | 94.0% | 93.1–94.8% | 3,000판 | 15.3ms / 0.1ms |
+| Patient | 80.0% | 78.5–81.4% | 3,000판 | 12.8ms / 0.3ms |
 
-Strategic+는 웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판. 나머지는 네이티브(ARM), 시드 53100000·53200000·53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886).
+Strategic+는 웹 엔진, 시드 66000000·66000100·66000200·66000300부터 각 100판이고, 전승이라 구간은 Wilson 방식입니다. 나머지는 끝내기 확률 계산을 뺀 신경망만의 결과이며 네이티브(ARM), 시드 54100000·54200000·54300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51641053802)입니다.
 
 기록 갱신일: 2026-12-25
 
 </details>
 <!-- results:end -->
 
-- **다른 사람이 만든 AI 6종 중 4종을 이겼습니다.** 나머지 2종은 한 번에 다 낼 수 있을 때까지 참는 봇이며, 어느 쪽이 강한지 가려지지 않았습니다.
+- **직전 버전으로 다른 사람이 만든 AI 6종 중 4종을 이겼습니다.** 나머지 2종은 한 번에 다 낼 수 있을 때까지 참는 봇이며, 어느 쪽이 강한지 가려지지 않았습니다.
 - **가장 강한 AI라고 말할 근거는 아직 없습니다.** 공개된 모든 AI와 붙어 본 것이 아니고, 사람을 상대로 한 실력도 재지 않았습니다.
 
-Node.js 20 이상이 있으면 Strategic+와의 첫 100판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 98승 2패가 나옵니다.
+Node.js 20 이상이 있으면 Strategic+와의 첫 100판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 100승이 나옵니다.
 
 ```bash
 node bench/matchup.mjs 100 65000000 value-net strategic-plus
