@@ -1,5 +1,11 @@
 # RummikubAI — 최신 구현·연구 상태 (2026-11-24)
 
+## 2026-12-24 가치망 (최신)
+
+- AI 13종. 기본 상대와 관전·비교 기본값은 `value-net`이다.
+- Node 시험과 Rust 솔버 시험을 CI에서 돌린다. Chromium에서 AI 대국 30턴과 관전 1판을 오류 없이 확인했다. CPU를 4배 느리게 했을 때 가장 긴 작업은 86ms였다. 실기기는 미확인이다.
+- 수치와 다음 단계는 [NEXT_CHAT.md](NEXT_CHAT.md)에 있다.
+
 ## 2026-11-24 연구 PR #9 병합·배포 완료
 
 - [PR #9](https://github.com/oyueo-mm/RummikubAI/pull/9) **main 병합** (`008ef7a1`), [Pages 배포 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45230449969).

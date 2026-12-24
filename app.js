@@ -6,9 +6,9 @@ import {collectHold} from './hold.js';
 import {createSoundSystem} from './sound.js';
 
 const root=document.getElementById('app');
-let game=createGame(),draft=sortDraftRack(startDraft(game)),history=makeHistory(draft),selection=[],suggested=new Set(),recent=new Set(),notice='',noticeError=false,tab='home',mode='strategic',gameMode='ai',hasStarted=false,handoff=false,modal=false,busy=false,zoom=1,sortMode='color',experiment=null,experimentBusy=false;
+let game=createGame(),draft=sortDraftRack(startDraft(game)),history=makeHistory(draft),selection=[],suggested=new Set(),recent=new Set(),notice='',noticeError=false,tab='home',mode='value-net',gameMode='ai',hasStarted=false,handoff=false,modal=false,busy=false,zoom=1,sortMode='color',experiment=null,experimentBusy=false;
 let gesture=null,drag=null,pan=null,pinch=null,highlight=null,suppressClick=0,nextAiTimer=null,holdTimer=null,noticeTimer=null;const audio=createSoundSystem({AudioContextCtor:window.AudioContext||window.webkitAudioContext,storage:(()=>{try{return window.localStorage;}catch{return null;}})()});const fingers=new Map();
-let watch=createSpectator(20261123,['strategic-plus','strategic']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123,compareModels=['strategic-plus','strategic'],compareCount=20,compareSeed=6000,compareRun=0;
+let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123,compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0;
 const modelInfo=id=>AI_MODELS.find(x=>x.id===id)||AI_MODELS[0];
 const modelOptions=selected=>AI_MODELS.map(m=>'<option value="'+m.id+'"'+(selected===m.id?' selected':'')+'>'+m.name+'</option>').join('');
 function pauseWatch(){watchRunning=false;if(watchTimer!==null){clearTimeout(watchTimer);watchTimer=null;}}
