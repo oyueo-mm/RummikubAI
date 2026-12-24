@@ -5,7 +5,9 @@
 - AI가 잠깐 생각한 뒤 조합을 하나씩 완성한다(`ui/steps.js`). 플레이, 관전, 다시 보기가 같은 코드를 쓴다. 누르거나 Enter·Space로 바로 끝낸다.
 - 끝난 판은 결과 창과 홈의 지난 대국에서 다시 본다. 최근 30판을 기기에 저장하고 파일로 저장·열기를 한다.
 - 기보(`ui/record.js`)는 한 판을 규칙대로 다시 두어 검증한다. 모은 파일은 `scripts/harness/games.mjs`로 검사한 뒤에만 쓴다.
-- **자동 수집은 꺼져 있다.** 보내는 코드(`ui/collect.js`)는 있지만 `DATABASE` 주소가 비어 있어 안내 문구도 나오지 않는다. 받을 곳은 Firebase로 정했고 프로젝트를 만드는 중이다.
+- 끝난 판과 6턴 이상 둔 뒤 그만둔 판은 Firebase Realtime Database(`rummikub-games`, 싱가포르, 무료 요금제)로 자동 전송된다. 공개 사이트에서만 보내고, 홈에서 끌 수 있다. 오프라인이면 기기에 두었다가 다시 보낸다.
+- 규칙은 `database.rules.json`과 같다. 새 기보 추가만 되고 읽기·고치기·지우기·다른 위치 쓰기는 401로 거절됨을 실제 데이터베이스에서 15가지 요청으로 확인했다.
+- 기보 받기: Firebase 콘솔 → Realtime Database → 데이터 → 메뉴(⋮) → JSON 내보내기. 그다음 `node scripts/harness/games.mjs <파일> games.jsonl`.
 
 ## 2026-12-24 웹 화면 전면 개선
 

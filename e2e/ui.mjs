@@ -143,6 +143,27 @@ const checks={
     await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});await page.waitForSelector('.seat-name');
     await page.click('[data-tab="play"]');await page.click('[data-k="again"]');await myTurn(page);assert.equal((await ids(page,'.rack')).length,14);
   },
+  async 'only the published site sends finished games, once, and only while the player agrees'(browser){
+    const live='https://oyueo-mm.github.io/RummikubAI/',sent=[],cors={'access-control-allow-origin':'*','access-control-allow-methods':'PUT'};
+    const open=async address=>{
+      const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'});
+      await context.route(live+'**',route=>{const name=new URL(route.request().url()).pathname.replace('/RummikubAI/','')||'index.html';route.fulfill({path:path.join(site,name),contentType:types[path.extname(name)]});});
+      await context.route('https://*.firebasedatabase.app/**',route=>{if(route.request().method()==='PUT')sent.push([route.request().url(),JSON.parse(JSON.parse(route.request().postData()))]);route.fulfill({status:204,headers:cors});});
+      const page=await context.newPage();
+      await page.goto(address);return page;
+    };
+    /** Draw and wait until the given number of turns has been played, then abandon the game for a new one. */
+    const abandon=async page=>{
+      await page.click('[data-mode="greedy"]');await page.click('[data-action="start-ai"]');
+      for(let i=0;i<4;i++){await myTurn(page);await page.click('[data-action="draw"]');await page.waitForFunction(()=>!document.querySelector('.my-turn'));await page.click('#boardViewport',{position:{x:9,y:9}});}
+      await myTurn(page);await page.click('[data-action="settings"]');await page.click('[data-action="restart"]');await myTurn(page);
+    };
+    const page=await open(live);await abandon(page);await page.waitForFunction(()=>!localStorage.getItem('rummikubai-outbox'));
+    assert.equal(sent.length,1);const [address,record]=sent[0];assert.ok(address.includes('/games/'+record.id+'.json'));assert.equal(record.result,'quit');replayRecord(record);
+    await page.click('[data-action="home"]');await page.uncheck('[data-setting="share"]');await page.reload();assert.equal(await page.locator('[data-setting="share"]').isChecked(),false);
+    await page.click('[data-action="start-ai"]');await myTurn(page);await page.click('[data-action="home"]');await abandon(page);assert.equal(sent.length,1,'nothing leaves the device after opting out');
+    const local=await open(url);await abandon(local);assert.equal(sent.length,1,'development pages never send');
+  },
   async 'a game survives a reload; damaged saves are ignored'(browser){
     const context=await browser.newContext(DESKTOP),page=await start(context,saved({hand:run('red',1,8)}));
     await myTurn(page);await page.goto(url);await page.click('[data-action="resume"]');await myTurn(page);assert.equal((await ids(page,'.rack')).length,8);

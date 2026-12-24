@@ -1,6 +1,6 @@
 /** Sends finished games to a database that only accepts new records: its rules let nobody read, change or delete them. */
 /** Public address of the database (not a secret). What it accepts is decided by database.rules.json. */
-export const DATABASE='';
+export const DATABASE='https://rummikub-games-default-rtdb.asia-southeast1.firebasedatabase.app';
 const MAX_QUEUE=40,MAX_SIZE=40000;
 
 /**
