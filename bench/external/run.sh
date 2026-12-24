@@ -1,22 +1,34 @@
 #!/bin/sh
-# Our default AI against programs written by other people. Usage: bench/external/run.sh NAME...
+# Our default AI against programs written by other people. Usage: ROUND=2 bench/external/run.sh NAME...
 # Needs: core built with `cargo build --release --bin versus`, the repositories below cloned into
 # $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild.
-# PAIRS and SEED were fixed before the confirmation run; screening used 70000000-70059999 only.
+# Every round has its own seeds and agent, committed before it ran. Never reuse a round's seeds
+# for another model; add a round. Checks and screening used 70000000-70059999.
 set -e
 cd "$(dirname "$0")/../../core"
 EXT=${EXT:-/home/claude/ext} PY=${PY:-/home/claude/venv/bin/python} ESBUILD=${ESBUILD:-/home/claude/tools/node_modules/esbuild}
-OUT=${OUT:-/tmp/versus}; mkdir -p "$OUT"
+OUT=${OUT:-/tmp/versus}
+case ${ROUND:-2} in
+  1) agent=net:weights/value.bin base=71000000 ;;        # r2l60
+  2) agent=safe:weights/value.bin:64:8 base=73000000 ;;  # r2l60 with the go-out check
+  *) echo "unknown round" >&2; exit 1 ;;
+esac
+OUT=$OUT/round${ROUND:-2}; mkdir -p "$OUT"
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
 for name; do
-  case $name in
-    hoarder99)   b="$master hoarder99";                          pairs=1500 seed=71000000 ;;
-    tactician99) b="$master tactician99";                        pairs=1500 seed=71100000 ;;
-    tactician)   b="$master tactician";                          pairs=500  seed=71200000 ;;
-    m5)          b="$master 'value:models/m5.npz?t=24&det=1'";   pairs=200  seed=71300000 ;;
-    filiphalys02) b="ext:node ../bench/external/filiphalys02.mjs $EXT/filiphalys02_Rummikub-AI"; pairs=200 seed=71400000 ;;
-    rummi-online) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD"; pairs=200 seed=71500000 ;;
+  case $name in  # pairs of round 1, pairs of later rounds, seed offset
+    hoarder99)   b="$master hoarder99";                          n="1500 1000 0" ;;
+    tactician99) b="$master tactician99";                        n="1500 1000 100000" ;;
+    tactician)   b="$master tactician";                          n="500 300 200000" ;;
+    m5)          b="$master 'value:models/m5.npz?t=24&det=1'";   n="200 400 300000" ;;
+    filiphalys02) b="ext:node ../bench/external/filiphalys02.mjs $EXT/filiphalys02_Rummikub-AI"; n="200 200 400000" ;;
+    rummi-online) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD"; n="200 200 500000" ;;
+    held-mixed)  b=held-mixed; n="1000 1000 600000" ;;
+    held-late)   b=held-late;  n="1000 1000 700000" ;;
+    held-big)    b=held-big;   n="1000 1000 800000" ;;
     *) echo "unknown: $name" >&2; exit 1 ;;
   esac
-  target/release/versus "${A:-net:weights/value.bin}" "$b" $pairs $seed "$OUT/$name.jsonl" | tee "$OUT/$name.txt"
+  set -- $n
+  [ "${ROUND:-2}" = 1 ] && pairs=$1 || pairs=$2
+  target/release/versus "$agent" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" | tee "$OUT/$name.txt"
 done
