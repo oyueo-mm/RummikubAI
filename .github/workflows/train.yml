@@ -64,6 +64,7 @@ jobs:
           INIT: ${{ matrix.v.init }}
         run: ./core/target/release/arena net:value.bin "net:$INIT" 3000 31000000
       - uses: actions/upload-artifact@v4
+        if: always() # a cancelled run still leaves its last weights
         with:
           name: value-${{ matrix.v.name }}
           path: value.bin

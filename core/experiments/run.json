@@ -1,10 +1,10 @@
 {
-  "note": "Round 5, first part: from r2l60, which loses to the draw-until-you-can-finish rule bot (31% of 300 games). Learn against that bot, half or all of the games.",
+  "note": "Round 5, second part (first part: run 51604099214, r5half and r5all). r5half40 changes lambda only; r5self is the control without the bot.",
   "weights_run": 51568443173,
   "minutes": 150,
   "games": 500,
   "variants": [
-    {"name": "r5half", "init": "core/weights/value.bin", "opp": "hoarder", "mix": 0.5, "seed": 31000000000, "lambda": 0.6, "lr": 0.001},
-    {"name": "r5all", "init": "core/weights/value.bin", "opp": "hoarder", "mix": 1, "seed": 32000000000, "lambda": 0.6, "lr": 0.001}
+    {"name": "r5half40", "init": "core/weights/value.bin", "opp": "hoarder", "mix": 0.5, "seed": 33000000000, "lambda": 0.4, "lr": 0.001},
+    {"name": "r5self", "init": "core/weights/value.bin", "seed": 34000000000, "lambda": 0.6, "lr": 0.001}
   ]
 }

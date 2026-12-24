@@ -29,7 +29,7 @@
 
 ### 진행 중·다음 단계
 
-1. [4차 학습](https://github.com/oyueo-mm/RummikubAI/actions/runs/51592362801)(l60에서 시작, 150분) 결과를 `node scripts/harness/runs.mjs 51592362801`로 확인하고 `r2l60`과 새 시드로 비교. 학습 안의 비교 상대는 옛 l60이다.
+1. 5차 학습([1부](https://github.com/oyueo-mm/RummikubAI/actions/runs/51604099214): r5half·r5all, 2부: `run.json`의 r5half40·r5self, 모두 r2l60에서 시작, 150분) 결과를 `runs.mjs`로 확인하고 exact-max, hoarder, r2l60 상대로 새 시드에서 확정. 4차는 75분 만에 취소(모두 l60 출발이라 hoarder 약점을 배우지 못하고 main 배포를 막음).
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
 4. PR 10을 구현하지 않은 검증자가 확인했다(4f272495, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.
