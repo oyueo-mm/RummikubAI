@@ -12,8 +12,10 @@ import {fitBoard,fitRack,stableBoard} from './ui/layout.js';
 import {pauseBetween,thinkingTime,turnSpeed,turnSteps} from './ui/steps.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from './ui/record.js';
 import {decodeGame,encodeGame} from './ui/share.js';
+import {CHALLENGE_QUERY,NAME} from './ui/brand.js';
 import {createCollector} from './ui/collect.js';
-import {compareView,gamesView,handoffView,helpView,homeView,newGameView,opponentName,playView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
+import {drawChallenge,drawResult} from './ui/card.js';
+import {challengeView,compareView,gamesView,handoffView,helpView,homeView,newGameView,opponentName,playView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
 import {isSavedGame} from './ui/save.js';
 
 const root=document.getElementById('app');
@@ -42,6 +44,8 @@ let passed=[];
 let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=false;
 /* The link being sent, the game opened from a link, the record whose deal is played again, and how that one ended. */
 let sending=null,shared=null,again=null,rival=null;
+/* True while a visitor who followed the challenge link (?hard) has not started yet. */
+let challenged=new URLSearchParams(location.search).has(CHALLENGE_QUERY.slice(1));
 const reel=()=>tab==='review'?review:watch;
 const reelEnded=r=>r.review?r.cursor>=r.records.length:spectatorFinished(r);
 const pastGames=()=>{const list=readStore('rummikubai-games');return Array.isArray(list)?list:[];};
@@ -62,12 +66,13 @@ function mainView(){
   if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
   if(tab==='spectate'||tab==='review'){const shown=stage||reel();return spectateView({watch:shown,fresh:stage?.fresh,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
-  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo:demo.game.board,games:pastGames().length,collects:collector.available,share:prefs.share});
+  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo:demo.game.board,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
 }
 function overlayView(){
   if(modal==='new')return newGameView({mode:prefs.choice,gameMode:pending,inProgress:inProgress()});
   if(modal==='help')return helpView({marks:prefs.marks});
   if(modal==='games')return gamesView({games:pastGames()});
+  if(modal==='challenge')return challengeView({tally:tallyText('value-net'),hand:demo.game.racks[0].slice(0,5)});
   if(modal==='share')return shareView({...sending,native:!!navigator.share});
   if(modal==='shared')return sharedView({record:shared.record});
   if(modal==='rematch')return rematchView();
@@ -179,6 +184,8 @@ function summarize(record){
   const most=[0,0];try{for(const e of replayRecord(record).records)most[e.player]=Math.max(most[e.player],e.used);}catch{return null;}
   return{turns:record.turns.length,most};
 }
+/** Wins and losses against one opponent on this device. */
+function tallyText(id){const t=readStore('rummikubai-record')?.[id];return t?t.w+'승 '+t.l+'패'+(t.d?' '+t.d+'무':''):'';}
 const pageAddress=()=>location.origin+location.pathname;
 /** What a game amounts to in one line, from the side of the person who played it. */
 function outcomeText(record){
@@ -187,7 +194,9 @@ function outcomeText(record){
   return record.result==='draw'?me+' 대 '+other+' 무승부, '+turns:(record.result?other:me)+' 승리, '+turns;
 }
 function openShare(record=null){
-  sending={record,url:pageAddress()+(record?'#g='+encodeGame(record):''),copied:false};modal='share';render();
+  const mine=sending={record,url:pageAddress()+(record?'#g='+encodeGame(record):''),challenge:false,copied:false};
+  {const canvas=document.createElement('canvas');if(record)drawResult(canvas,record,replayRecord(record));else drawChallenge(canvas,demo.game.board);sending.image=canvas.toDataURL('image/png');fetch(sending.image).then(r=>r.blob()).then(blob=>{if(sending!==mine)return;sending.file=new File([blob],'rummikub.png',{type:'image/png'});sending.files=!!navigator.canShare?.({files:[sending.file]});if(modal==='share')render({});}).catch(()=>{});}
+  modal='share';render();
 }
 async function copyLink(){
   try{await navigator.clipboard.writeText(sending.url);sending.copied=true;render({});}
@@ -195,8 +204,20 @@ async function copyLink(){
 }
 async function sendLink(){
   const {record,url}=sending;
-  try{await navigator.share({title:'루미큐브',text:record?'루미큐브 한 판 · '+outcomeText({...record,app:'link'}):'AI와 두는 루미큐브',url});}
+  try{await navigator.share({title:NAME,text:record?NAME+' 한 판 · '+outcomeText({...record,app:'link'}):sending.challenge?NAME+' 매우 어려움 AI, 깰 수 있어?':'AI와 두는 '+NAME,url});}
   catch(e){if(e?.name!=='AbortError')copyLink();}
+}
+async function sendImage(){
+  if(sending.files)try{return await navigator.share({files:[sending.file]});}catch(e){if(e?.name==='AbortError')return;}
+  const link=document.createElement('a');link.href=sending.image;link.download='rummikub.png';link.click();
+  if(matchMedia('(pointer: coarse)').matches)inform('저장되지 않으면 이미지를 길게 눌러 주세요.');
+}
+/** Tiles fall once over the result of a won game. */
+function celebrate(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const rain=document.createElement('div'),colours=['red','blue','yellow','black'];rain.className='tile-rain';rain.setAttribute('aria-hidden','true');
+  for(let i=0;i<26;i++){const t=document.createElement('span');t.className='tile '+colours[i%4];t.textContent=1+i*5%13;t.style.cssText='left:'+(i*37%100)+'%;animation-delay:'+(i*53%900)+'ms;--turn:'+(i%2?1:-1)*(120+i*17%200)+'deg';rain.append(t);}
+  document.body.append(rain);setTimeout(()=>rain.remove(),3600);
 }
 /** Play the deal of a record from the start, against the same opponent. */
 function rematch(){
@@ -247,12 +268,14 @@ function freshGame(from=null){
   handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';passed=[];zoom=1;resetDraft();clearNotice();saveGame();
   if(tab==='play')render();else goTab('play');
 }
-function requestGame(which){pending=which;if(inProgress()&&game.turn>2){modal='new';render();}else freshGame();}
+/** Reloading or sharing the address later must not open the challenge again. */
+function leaveChallenge(){challenged=false;window.history.replaceState(null,'',location.pathname+location.hash);}
+function requestGame(which){if(challenged)leaveChallenge();pending=which;if(inProgress()&&game.turn>2){modal='new';render();}else freshGame();}
 function advanceHuman(){handoff=false;beginTurn();resetDraft();recent=new Set(passed);audio.play('pick');render();}
 function finishGame(){
   handoff=false;archive();saveGame();
   if(gameMode==='ai'&&!rival){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
-  const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();},900);
+  const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();if(gameMode==='ai'&&game.winner===0)celebrate();},900);
 }
 function afterHumanTurn(motion,note='',placed=[]){
   endTurn(game);clearNotice();said='';
@@ -462,6 +485,9 @@ const ACTIONS={
   'record-save':()=>saveRecordFile(sending.record),
   'share-game':()=>openShare(tab==='review'?review.record:lastRecord),
   'copy-link':copyLink,
+  'send-image':sendImage,
+  'story-image':sendImage,
+  accept:()=>{prefs.choice='value-net';savePrefs();modal=null;requestGame('ai');},
   'send-link':sendLink,
   'watch-shared':()=>openReview(shared.record,shared.link),
   rematch,
@@ -472,7 +498,7 @@ const ACTIONS={
   restart:()=>{if(!modal)pending=gameMode;freshGame();},
   settings:()=>{pending=gameMode;modal='new';render();},
   help:()=>{modal='help';render();},
-  close:()=>{if(modal==='shared')setHash('');if(modal)modal=null;else resultOpen=false;render();},
+  close:()=>{if(modal==='shared')setHash('');if(modal==='help'&&challenged)modal='challenge';else if(modal){if(modal==='challenge')leaveChallenge();modal=null;}else resultOpen=false;render();},
   sound:()=>{audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render({});},
   'watch-toggle':toggleWatch,
   'watch-step':()=>{if(!watchRunning&&!reelEnded(reel()))watchNext();},
@@ -513,6 +539,7 @@ root.addEventListener('change',({target:el})=>{
   else if(el.matches('[data-compare-seed]')){const value=Number(el.value);if(Number.isSafeInteger(value)&&value>=0){compareSeed=value;experiment=null;render();}}
   else if(el.matches('[data-setting="marks"]')){prefs.marks=el.checked;savePrefs();render();}
   else if(el.matches('[data-setting="share"]')){prefs.share=el.checked;savePrefs();if(!prefs.share)collector.clear();render({});}
+  else if(el.matches('[data-setting="challenge"]')){sending.challenge=el.checked;sending.url=pageAddress()+(el.checked?CHALLENGE_QUERY:'');sending.copied=false;render({});}
   else if(el.matches('[data-record-file]')){openRecordFile(el.files[0]);el.value='';}
 });
 root.addEventListener('input',({target:el})=>{if(el.matches('[data-watch-scrub]'))watchSeek(Math.min(Number(el.value),reel().records.length));});
@@ -640,4 +667,4 @@ window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFr
 restoreGame();
 startDemo();
 collector.flush();window.addEventListener('online',()=>collector.flush());
-if(location.hash.length>1)followHash();else render();
+if(location.hash.length>1)followHash();else{if(challenged)modal='challenge';render();}

@@ -238,6 +238,7 @@ const checks={
     await page.goto(url);await page.click('.home-links [data-action="help"]');assert.equal(await page.locator('.rules li').count(),5);
     assert.ok(await page.$$eval('.rule-tiles',els=>els.every(e=>e.scrollWidth<=e.clientWidth)));await page.click('.dialog footer [data-action="close"]');
     await page.click('[data-action="share"]');assert.equal(await page.locator('[data-action="send-link"]').count(),0);await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>/복사했/.test(document.querySelector('[data-action="copy-link"]').textContent));assert.equal(await page.evaluate(()=>window.copied),url);
+    await page.check('[data-setting="challenge"]');await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>window.copied.endsWith('?hard'));
     const html=fs.readFileSync(path.join(site,'index.html'),'utf8');assert.match(html,/og:image" content="https:.*og\.png/);assert.ok(fs.existsSync(path.join(site,'og.png')));
   },
   async 'a link carries a whole game: watch it, play the same deal, and refuse a damaged one'(browser){
@@ -255,6 +256,24 @@ const checks={
     await page.evaluate(h=>{location.hash=h;},'#g='+encodeGame({...record,at:record.at+6e7}));await page.click('.dialog.shared [data-action="rematch"]');await page.waitForSelector('.rematch-dialog');
     await page.click('.rematch-dialog [data-action="close"]');assert.ok((await save(page)).game.turn>=3);
     const bad=await start(await browser.newContext(DESKTOP),null,{hash:hash.slice(0,80)});assert.match(await bad.locator('.toast').innerText(),/링크/);assert.equal(await bad.locator('.home').count(),1);
+  },
+  async 'the challenge link works inside an app browser: one press starts the strongest level, and a win can be shown off'(browser){
+    const userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.0 (iPhone15,2; iOS 18_5; ko_KR)';
+    const page=await(await browser.newContext({...PHONE,viewport:{width:390,height:640},userAgent})).newPage();
+    // App browsers often offer no share sheet and refuse the clipboard.
+    await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied');}}});});
+    await page.goto(url+'?hard&fbclid=x');await page.click('.challenge [data-action="help"]');await page.click('.dialog.help footer [data-action="close"]');
+    await page.click('.challenge [data-action="accept"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/매우 어려움/);assert.equal(page.url(),url+'#play');
+    const state=await save(page),used=[pickTile('red',9),...run('red',6,8)],rest=tiles.filter(t=>!used.some(u=>u.id===t.id));
+    // One move from the end; the record is a real finished game so that it can be sent.
+    await page.evaluate(s=>localStorage.setItem('rummikubai-save',JSON.stringify(s)),{...state,tape:null,game:{...state.game,bag:rest.slice(10),racks:[[used[0]],rest.slice(0,10)],board:[used.slice(1)],opened:[true,true]}});
+    await page.reload();await page.click(tile(used[0]));await page.click('.meld');await page.click('[data-action="commit"]');await page.waitForSelector('.dialog.result');
+    await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
+    const game=createGame(3),record=startRecord(game,{mode:'ai',ai:'exact-max',id:'x'});while(!game.finished){const p=game.active,{action}=takeAiTurn(game,p,'exact-max');recordTurn(record,p,action,game);}closeRecord(record,game);
+    await page.evaluate(h=>{location.hash=h;},'#g='+encodeGame(record));await page.click('[data-action="watch-shared"]');await page.click('[data-action="share-game"]');
+    assert.deepEqual(await page.locator('.card-image').evaluate(async img=>{await img.decode();return[img.naturalWidth,img.naturalHeight];}),[1080,1920]);
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="send-image"]')]);assert.equal(file.suggestedFilename(),'rummikub.png');
+    await page.click('[data-action="copy-link"]');assert.match(await page.locator('.toast').innerText(),/길게/);assert.ok(await page.evaluate(()=>{const f=document.querySelector('.link');return f.selectionEnd-f.selectionStart===f.value.length;}));
   },
   async 'dialogs trap focus, close with Escape and give focus back'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="help"]');
