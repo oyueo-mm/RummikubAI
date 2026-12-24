@@ -1,11 +1,18 @@
 //! Our engine as referee against programs written by other people, seats swapped on every deal.
-//! Usage: versus A B PAIRS SEED [LOG]   (agent = greedy | net:PATH | ext:COMMAND)
+//! Usage: versus A B PAIRS SEED [LOG]   (agent = greedy | hoarder | patient | net:PATH |
+//! safe:PATH:WORLDS:KEEP | held-mixed | held-late | held-big | ext:COMMAND)
 //!
 //! An `ext` program gets one JSON line per turn and answers with one line: `D` (draw or pass) or
 //! `P 1 2 3|14 27 40`, the melds of the whole table after its move (before it has opened: only
 //! its new melds). Tiles are 0..51 = colour*13 + value-1 and 52 = joker. It never sees hidden
 //! tiles. An illegal answer stops the match: it means a broken adapter or a rule difference.
-use rummi::{game::*, net::*, policy::*, solver::*};
+//!
+//! The `held-*` bots exist only here, to see whether training carries over to styles it never met.
+//! Never train against them or choose a model by their results. All open as soon as they can.
+//! - held-mixed: like `hoarder`, but on 15% of its turns puts down all it can
+//! - held-late: only draws until 10 tiles are left in the bag, then puts down all it can every turn
+//! - held-big: puts down all it can whenever that is at least 8 tiles, with an empty bag always
+use rummi::{game::*, net::*, policy::*, rng::Rng, solver::*};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{atomic::{AtomicU64, Ordering::Relaxed}, Mutex};
@@ -30,13 +37,24 @@ impl Ext {
     }
 }
 
-enum P { Greedy, Net(Net), Ext(String) }
+enum P { Greedy, Hoarder, Patient, HeldMixed, HeldLate, HeldBig, Net(Net), Safe(Net, usize, usize), Ext(String) }
 fn parse(s: &str) -> P {
     match s.split_once(':') {
         Some(("net", p)) => P::Net(Net::load(p)),
+        Some(("safe", p)) => {
+            let x: Vec<&str> = p.split(':').collect();
+            P::Safe(Net::load(x[0]), x[1].parse().unwrap(), x[2].parse().unwrap())
+        }
         Some(("ext", c)) => P::Ext(c.into()),
-        _ if s == "greedy" => P::Greedy,
-        _ => panic!("unknown agent {s}"),
+        _ => match s {
+            "greedy" => P::Greedy,
+            "hoarder" => P::Hoarder,
+            "patient" => P::Patient,
+            "held-mixed" => P::HeldMixed,
+            "held-late" => P::HeldLate,
+            "held-big" => P::HeldBig,
+            _ => panic!("unknown agent {s}"),
+        },
     }
 }
 
@@ -118,6 +136,7 @@ fn main() {
                     // Public events since each seat's last turn.
                     let mut ev: [Vec<String>; 2] = Default::default();
                     let mut fresh = [true; 2];
+                    let mut r = Rng::new((seed + k) * 2 + seat as u64 + 77);
                     while !g.finished && g.turn <= 1000 {
                         let (p, who) = (g.active, g.active ^ seat);
                         let o = g.obs();
@@ -125,7 +144,13 @@ fn main() {
                         let mut placed = None;
                         let mv = match &ps[who] {
                             P::Greedy => greedy(&mut ag.solver, &o),
+                            P::Hoarder => hoarder(&mut ag.solver, &o),
+                            P::Patient => patient(&mut ag.solver, &o),
+                            P::HeldMixed => if r.f32() < 0.15 { greedy(&mut ag.solver, &o) } else { hoarder(&mut ag.solver, &o) },
+                            P::HeldLate => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n <= 10 || total(m) == total(&o.hand)),
+                            P::HeldBig => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n == 0 || total(m) >= 8 || total(m) == total(&o.hand)),
                             P::Net(n) => ag.choose(n, &o),
+                            P::Safe(n, w, k) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Ext(_) => {
                                 let q = format!("{{\"new\":{},\"seed\":{},\"seat\":{p},\"turn\":{},\"hand\":{},\"table\":{},\"melds\":{},\"opp_n\":{},\"bag_n\":{},\"opened\":{},\"opp_opened\":{},\"passes\":{},\"events\":{}}}",
                                     std::mem::take(&mut fresh[p]), (seed + k) * 2 + seat as u64, g.turn, list(o.hand), list(o.table), melds_json(&melds),
