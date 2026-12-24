@@ -4,12 +4,19 @@
 import fs from 'node:fs';import path from 'node:path';
 const [out,version]=process.argv.slice(2);
 if(!out||!/^[\w-]+$/.test(version||''))throw Error('Usage: build-site.mjs <directory> <version>');
-const top=['icon.svg','icon.png','manifest.webmanifest'],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css'];
+const top=['icon.svg','icon.png','og.png','manifest.webmanifest'],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css'];
 for(const folder of ['ui','research'])for(const name of fs.readdirSync(folder))if(name.endsWith('.js'))code.push(folder+'/'+name);
 const copy=(name,to)=>{const target=path.join(out,to);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(name,target);};
 for(const name of top)copy(name,name);
 for(const name of code)copy(name,'v-'+version+'/'+name);
-const page=fs.readFileSync('index.html','utf8').replace(/(["'])\.\/((?:[\w-]+\/)*[\w-]+\.(?:js|css))\1/g,(match,quote,name)=>{
+/** Every module the page imports, so that the browser can fetch them together instead of one level at a time. */
+const needed=new Set();
+(function follow(name){
+  if(needed.has(name))return;needed.add(name);
+  for(const [,ref] of fs.readFileSync(name,'utf8').matchAll(/^import\s(?:[^;'"]+\sfrom\s)?['"](\.[^'"]+)['"]/gm))follow(path.posix.join(path.posix.dirname(name),ref));
+})('app.js');
+const preload=[...needed].filter(name=>name!=='app.js'&&name!=='research/rummi-data.js').map(name=>'<link rel="modulepreload" href="./'+name+'">\n').join('');
+const page=fs.readFileSync('index.html','utf8').replace('</head>',preload+'</head>').replace(/(["'])\.\/((?:[\w-]+\/)*[\w-]+\.(?:js|css))\1/g,(match,quote,name)=>{
   if(!code.includes(name))throw Error('index.html uses an unpublished file: '+name);
   return quote+'./v-'+version+'/'+name+quote;
 });

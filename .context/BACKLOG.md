@@ -38,7 +38,8 @@
 - [x] AI가 조합별로 나눠 내기와 건너뛰기, 끝난 판 다시 보기, 기보 파일 저장·열기.
 - [x] 기보 자동 수집(Firebase, 추가 전용 규칙, 끄기).
 - [ ] 모인 기보가 늘면 사람 상대 승률과 사람이 AI와 다르게 둔 자리 분석.
-- [ ] 실제 iPhone·Android 기기와 Safari·Firefox 확인 (자동 시험은 Chromium뿐).
+- [x] 처음 온 사람용 규칙 그림, 도구 이름, 링크 미리보기, Firefox·WebKit 자동 시험.
+- [ ] 실제 iPhone·Android 기기 확인 (자동 시험은 Chromium·Firefox·WebKit 엔진).
 - [ ] 오래 생각하는 AI(`belief-net` 등)의 대국 계산을 Worker로 옮기기. 비교 화면은 이미 Worker를 쓴다.
 - [ ] 클래식 2인 공식 조커 반환/교체·남은 더미/종료/무승부 정확 규칙 버전·별도 오라클/속성 테스트.
 - [ ] 완전한 FullState/PlayerObservation 런타임 경계와 순수 합법 행동 생성/적용 API; 게임 규칙 및 합법성 invariant.

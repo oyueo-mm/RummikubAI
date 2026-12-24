@@ -1,12 +1,13 @@
-/** Real-browser checks of the page. Usage: [SITE=built-directory] node e2e/ui.mjs [name filter] */
+/** Real-browser checks of the page. Usage: [SITE=built-directory] [BROWSER=chromium|firefox|webkit] node e2e/ui.mjs [name filter] */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {buildTiles,validateMeld} from '../engine.js';
-import {replayRecord} from '../ui/record.js';
-const {chromium}=createRequire(import.meta.url)('playwright');
+import {buildTiles,createGame,takeAiTurn,validateMeld} from '../engine.js';
+import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
+import {encodeGame} from '../ui/share.js';
+const engine=process.env.BROWSER||'chromium',launcher=createRequire(import.meta.url)('playwright')[engine];
 
 const site=path.resolve(process.env.SITE||path.resolve(import.meta.dirname,'..')),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
@@ -16,7 +17,7 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const url='http://127.0.0.1:'+server.address().port+'/';
-const DESKTOP={viewport:{width:1366,height:768}},PHONE={viewport:{width:390,height:844},hasTouch:true,isMobile:true};
+const DESKTOP={viewport:{width:1366,height:768}},PHONE={viewport:{width:390,height:844},hasTouch:true,...(engine==='firefox'?{}:{isMobile:true})};
 
 /* ---------- fixtures ---------- */
 const tiles=buildTiles(),pickTile=(color,value,copy=0)=>tiles.filter(t=>t.color===color&&t.value===value)[copy];
@@ -125,23 +126,25 @@ const checks={
       const state=(await save(page))?.game;if(!state)break;
       const all=[...state.bag,...state.racks.flat(),...state.board.flat()].map(t=>t.id);assert.equal(new Set(all).size,106);assert.equal(all.length,106);assert.ok(state.board.every(m=>validateMeld(m).valid));
       await page.evaluate(()=>{const press=a=>document.querySelector('[data-action="'+a+'"]')?.click();press('hint');if(document.querySelector('.toast button')){press('show-hint');press('commit');}else press('draw');});
-      await page.evaluate(()=>new Promise(done=>{const press=()=>{if(document.querySelector('.my-turn,.dialog.result,.float-group'))return done();document.querySelector('#boardViewport').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));setTimeout(press,40);};press();}));
+      await page.evaluate(()=>new Promise(done=>{const press=()=>{if(document.querySelector('.my-turn,.dialog.result,.is-over'))return done();document.querySelector('#boardViewport').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));setTimeout(press,40);};press();}));
     }
     await page.waitForSelector('.dialog.result');assert.ok(turns>4);
     assert.equal(await page.evaluate(()=>localStorage.getItem('rummikubai-save')),null);
     const [record]=await page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-games'))),reel=replayRecord(record);
     assert.equal(record.ai,'greedy');assert.equal(reel.frames.at(-1).finished,true);assert.ok(record.turns.some(t=>t.p===0&&t.h===1&&t.ms>=0));
+    assert.match(await page.locator('.result-facts').innerText(),new RegExp('^'+record.turns.length+'턴'));
+    await page.click('.dialog [data-mode="strategic-plus"]');assert.equal(await page.locator('.dialog [data-mode="strategic-plus"]').getAttribute('aria-pressed'),'true');
     await page.click('.dialog [data-action="review"]');await page.waitForSelector('.seat-name');
     assert.equal(await page.locator('.seat-0 .seat-name').innerText(),'나');assert.equal(await page.locator('.records li').count(),record.turns.length);
     await page.waitForFunction(()=>!document.querySelector('.scrub output').textContent.startsWith('0 '));
     if(await page.locator('.play-toggle[aria-label="일시정지"]').count())await page.click('.play-toggle');
     await page.click('[data-watch-seek="'+record.turns.length+'"]');await page.waitForFunction(()=>document.querySelector('[data-action="watch-step"]').disabled&&document.querySelector('.is-winner,.is-draw'));
-    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="record-save"]')]);assert.deepEqual(JSON.parse(fs.readFileSync(await file.path(),'utf8')),record);
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="share-game"]').then(()=>page.click('[data-action="record-save"]'))]);assert.deepEqual(JSON.parse(fs.readFileSync(await file.path(),'utf8')),record);await page.keyboard.press('Escape');
     await page.click('[data-action="home"]');await page.click('[data-action="games"]');assert.equal(await page.locator('.games li').count(),1);
     await page.click('[data-game="0"]');await page.waitForSelector('.seat-name');await page.click('[data-action="home"]');await page.click('[data-action="games"]');
     await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"v":1}')});assert.match(await page.locator('.toast').innerText(),/기보/);
     await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});await page.waitForSelector('.seat-name');
-    await page.click('[data-tab="play"]');await page.click('[data-k="again"]');await myTurn(page);assert.equal((await ids(page,'.rack')).length,14);
+    await page.click('[data-tab="play"]');await page.click('[data-k="again"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/보통/,'the opponent picked in the result plays next');assert.equal((await ids(page,'.rack')).length,14);
   },
   async 'only the published site sends finished games, once, and only while the player agrees'(browser){
     const live='https://oyueo-mm.github.io/RummikubAI/',sent=[],cors={'access-control-allow-origin':'*','access-control-allow-methods':'PUT'};
@@ -174,7 +177,11 @@ const checks={
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-local"]');
     assert.equal((await ids(page,'.rack')).length,0);await page.click('[data-action="ready"]');const first=await ids(page,'.rack');
     await page.click('[data-action="draw"]');await page.waitForSelector('.handoff');assert.equal((await ids(page,'.rack')).length,0);
+    assert.match(await page.locator('.handoff p').innerText(),/플레이어 1 · 뽑았어요/);await page.click('.handoff [data-action="home"]');await page.click('[data-action="resume"]');
     await page.click('[data-action="ready"]');const second=await ids(page,'.rack');assert.equal(second.length,14);assert.ok(second.every(id=>!first.includes(id)));
+    const laid=run('red',10,12),shared=await start(await browser.newContext(DESKTOP),saved({hand:[...laid,pickTile('blue',1)],gameMode:'local'}));
+    await shared.click('[data-action="ready"]');for(const t of laid)await shared.click(tile(t));await shared.click('[data-action="newmeld"]');await shared.click('[data-action="commit"]');
+    assert.match(await shared.locator('.handoff p').innerText(),/3개 냈어요/);await shared.click('[data-action="ready"]');assert.deepEqual(await shared.$$eval('.is-new',els=>els.map(e=>e.dataset.tile)),laid.map(t=>t.id),'the next player sees what was laid');
   },
   async 'spectating keeps the focused select, its node and the page still'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-watch"]');
@@ -219,10 +226,54 @@ const checks={
     await myTurn(page);for(const t of hand.slice(0,3))await page.tap(tile(t));
     const box=await page.locator('#boardViewport').boundingBox();await page.touchscreen.tap(box.x+30,box.y+box.height-20);
     assert.equal(await page.locator('.meld').count(),2,'tapping the empty table places the selection');await still(page);
+    if(engine!=='chromium')return;// raw touch events can only be sent through Chromium
     const cdp=await context.newCDPSession(page),touch=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1]}]:[]});
     const from=await centre(page,tile(hand[4])),to=await centre(page,tile(pickTile('blue',3)));
     await touch('touchStart',from);await touch('touchMove',[from[0],from[1]-20]);await touch('touchMove',to);await touch('touchEnd');
     assert.equal(await page.locator('.meld:has('+tile(hand[4])+') [data-tile]').count(),4);
+  },
+  async 'a first visitor can read the rules and share the site'(browser){
+    const context=await browser.newContext(DESKTOP),page=await context.newPage();
+    await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});});
+    await page.goto(url);await page.click('.home-links [data-action="help"]');assert.equal(await page.locator('.rules li').count(),5);
+    assert.ok(await page.$$eval('.rule-tiles',els=>els.every(e=>e.scrollWidth<=e.clientWidth)));await page.click('.dialog footer [data-action="close"]');
+    await page.click('[data-action="share"]');assert.equal(await page.locator('[data-action="send-link"]').count(),0);await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>/복사했/.test(document.querySelector('[data-action="copy-link"]').textContent));assert.equal(await page.evaluate(()=>window.copied),url);
+    await page.check('[data-setting="challenge"]');await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>window.copied.endsWith('?hard'));
+    const html=fs.readFileSync(path.join(site,'index.html'),'utf8');assert.match(html,/og:image" content="https:.*og\.png/);assert.ok(fs.existsSync(path.join(site,'og.png')));
+  },
+  async 'a link carries a whole game: watch it, play the same deal, and refuse a damaged one'(browser){
+    const game=createGame(3),record=startRecord(game,{mode:'ai',ai:'exact-max',id:'x'});
+    while(!game.finished){const p=game.active,{action}=takeAiTurn(game,p,'exact-max');recordTurn(record,p,action,game);}closeRecord(record,game);
+    const hash='#g='+encodeGame(record),context=await browser.newContext({...PHONE,reducedMotion:'reduce'}),page=await start(context,null,{hash});
+    assert.match(await page.locator('.dialog.shared').innerText(),new RegExp(record.turns.length+'턴'));
+    await page.click('[data-action="watch-shared"]');await page.waitForSelector('.seat-name');assert.equal(await page.locator('.seat-0 .seat-name').innerText(),'보낸 사람');assert.ok(page.url().endsWith(hash));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(await page.locator('.play-toggle[aria-label="일시정지"]').count())await page.click('.play-toggle');
+    await page.click('[data-action="rematch"]');await myTurn(page);const now=await save(page);
+    assert.deepEqual(now.tape.deal[2],record.deal[2]);assert.deepEqual(now.game.racks.map(r=>r.map(t=>t.id).sort()),dealOf(record).racks.map(r=>r.map(t=>t.id).sort()));assert.equal(now.tape.again,1);assert.equal(now.mode,'exact-max');
+    // A second link while a game is running must not end that game without asking.
+    await page.click('[data-action="draw"]');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('rummikubai-save')).game.turn>=3);await myTurn(page);
+    await page.evaluate(h=>{location.hash=h;},'#g='+encodeGame({...record,at:record.at+6e7}));await page.click('.dialog.shared [data-action="rematch"]');await page.waitForSelector('.rematch-dialog');
+    await page.click('.rematch-dialog [data-action="close"]');assert.ok((await save(page)).game.turn>=3);
+    const bad=await start(await browser.newContext(DESKTOP),null,{hash:hash.slice(0,80)});assert.match(await bad.locator('.toast').innerText(),/링크/);assert.equal(await bad.locator('.home').count(),1);
+  },
+  async 'the challenge link works inside an app browser: one press starts the strongest level, and a win can be shown off'(browser){
+    const userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.0 (iPhone15,2; iOS 18_5; ko_KR)';
+    const page=await(await browser.newContext({...PHONE,viewport:{width:390,height:640},userAgent})).newPage();
+    // App browsers often offer no share sheet and refuse the clipboard.
+    await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied');}}});});
+    await page.goto(url+'?hard&fbclid=x');await page.click('.challenge [data-action="help"]');await page.click('.dialog.help footer [data-action="close"]');
+    await page.click('.challenge [data-action="accept"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/매우 어려움/);assert.equal(page.url(),url+'#play');
+    const state=await save(page),used=[pickTile('red',9),...run('red',6,8)],rest=tiles.filter(t=>!used.some(u=>u.id===t.id));
+    // One move from the end; the record is a real finished game so that it can be sent.
+    await page.evaluate(s=>localStorage.setItem('rummikubai-save',JSON.stringify(s)),{...state,tape:null,game:{...state.game,bag:rest.slice(10),racks:[[used[0]],rest.slice(0,10)],board:[used.slice(1)],opened:[true,true]}});
+    await page.reload();await page.click(tile(used[0]));await page.click('.meld');await page.click('[data-action="commit"]');await page.waitForSelector('.dialog.result');
+    await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
+    const game=createGame(3),record=startRecord(game,{mode:'ai',ai:'exact-max',id:'x'});while(!game.finished){const p=game.active,{action}=takeAiTurn(game,p,'exact-max');recordTurn(record,p,action,game);}closeRecord(record,game);
+    await page.evaluate(h=>{location.hash=h;},'#g='+encodeGame(record));await page.click('[data-action="watch-shared"]');await page.click('[data-action="share-game"]');
+    assert.deepEqual(await page.locator('.card-image').evaluate(async img=>{await img.decode();return[img.naturalWidth,img.naturalHeight];}),[1080,1920]);
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="send-image"]')]);assert.equal(file.suggestedFilename(),'rummikub.png');
+    await page.click('[data-action="copy-link"]');assert.match(await page.locator('.toast').innerText(),/길게/);assert.ok(await page.evaluate(()=>{const f=document.querySelector('.link');return f.selectionEnd-f.selectionStart===f.value.length;}));
   },
   async 'dialogs trap focus, close with Escape and give focus back'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="help"]');
@@ -234,7 +285,7 @@ const checks={
   }
 };
 
-const browser=await chromium.launch(),wanted=Object.entries(checks).filter(([name])=>name.includes(process.argv[2]||''));let failed=0;
+const browser=await launcher.launch(),wanted=Object.entries(checks).filter(([name])=>name.includes(process.argv[2]||''));let failed=0;
 const one=async([name,check])=>{
   const errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);c.setDefaultTimeout(15000);c.on('weberror',e=>errors.push(e.error().message));c.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return c;}};
   const began=Date.now();

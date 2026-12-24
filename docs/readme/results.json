@@ -1,56 +1,28 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "weights": "r2l60 + 끝내기 확률 계산",
-  "rows": [
+  "groups": [
     {
-      "a": "Value Net",
-      "b": "Strategic+",
-      "games": 400,
-      "score": 97.8,
-      "low": 96.3,
-      "high": 99.2,
-      "time": "약 19ms / 약 17ms",
-      "source": "웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판"
+      "title": "다른 사람이 만든 AI",
+      "rows": [
+        {"name": "rummi-online", "about": "몬테카를로 탐색", "games": 400, "score": 96.3, "low": 94.4, "high": 98.1, "time": "17ms / 45ms"},
+        {"name": "filiphalys02", "about": "정수계획 + 신경망", "games": 400, "score": 95.5, "low": 93.5, "high": 97.5, "time": "17ms / 88ms"},
+        {"name": "tactician", "about": "3장 이상일 때만 냄", "games": 600, "score": 92.8, "low": 90.7, "high": 95.0, "time": "13ms / 1ms"},
+        {"name": "m5", "about": "신경망 + 끝내기 계산", "games": 800, "score": 60.6, "low": 57.1, "high": 64.1, "time": "59ms / 121ms"},
+        {"name": "tactician99", "about": "참는 봇 + 조커 아끼기", "games": 2000, "score": 51.8, "low": 49.6, "high": 54.0, "time": "17ms / 15ms"},
+        {"name": "hoarder99", "about": "다 낼 수 있을 때까지 참음", "games": 2000, "score": 50.4, "low": 48.3, "high": 52.5, "time": "18ms / 7ms"}
+      ],
+      "source": "네이티브, 시드 73000000부터. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
-      "a": "Value Net",
-      "b": "Exact Max",
-      "games": 3000,
-      "score": 96.8,
-      "low": 96.2,
-      "high": 97.4,
-      "time": "10.6ms / 0.01ms",
-      "source": "네이티브(ARM), 시드 53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886)"
-    },
-    {
-      "a": "Value Net",
-      "b": "Hoarder",
-      "games": 3000,
-      "score": 51.8,
-      "low": 50.0,
-      "high": 53.6,
-      "time": "9.0ms / 0.4ms",
-      "source": "네이티브(ARM), 시드 53100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). 첫 등록 뒤에는 한 번에 다 낼 수 있을 때까지 뽑기만 하는 규칙 봇"
-    },
-    {
-      "a": "Value Net",
-      "b": "Patient",
-      "games": 3000,
-      "score": 50.2,
-      "low": 48.5,
-      "high": 52.0,
-      "time": "12.2ms / 0.5ms",
-      "source": "네이티브(ARM), 시드 53200000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). Hoarder와 같되 더미가 비어도 기다리는 규칙 봇"
-    },
-    {
-      "a": "Exact Max",
-      "b": "Strategic+",
-      "games": 600,
-      "score": 83.0,
-      "low": 80.2,
-      "high": 85.7,
-      "time": "0.5ms / 14.9ms",
-      "source": "웹 엔진, 시드 300000·300100·300200부터 각 200판"
+      "title": "이 저장소의 AI",
+      "rows": [
+        {"name": "Strategic+", "about": "난이도 ‘보통’", "games": 400, "score": 97.8, "low": 96.3, "high": 99.2, "time": "19ms / 17ms"},
+        {"name": "Exact Max", "about": "난이도 ‘어려움’", "games": 3000, "score": 96.8, "low": 96.2, "high": 97.4, "time": "10.6ms / 0.01ms"},
+        {"name": "Hoarder", "about": "다 낼 수 있을 때까지 참음", "games": 3000, "score": 51.8, "low": 50.0, "high": 53.6, "time": "9.0ms / 0.4ms"},
+        {"name": "Patient", "about": "더미가 비어도 참음", "games": 3000, "score": 50.2, "low": 48.5, "high": 52.0, "time": "12.2ms / 0.5ms"}
+      ],
+      "source": "Strategic+는 웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판. 나머지는 네이티브(ARM), 시드 53100000·53200000·53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886)."
     }
   ]
 }
