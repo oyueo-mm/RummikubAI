@@ -1,10 +1,11 @@
 {
-  "note": "Round 6: opponent pool of rule bots (greedy, hoarder, patient) in half of the games. r6teach first learns the value of patient's own play; r6pool is the same without that.",
-  "weights_run": 51568443173,
-  "minutes": 150,
+  "note": "Round 7, all from r5half (core/weights), which was still changing its style when round 5 stopped. r7league: half of the games against a fixed copy of r5half, r6teach, hoarder and patient. r7low: the same with a lower learning rate. r7self: self-play only, the control.",
+  "weights_run": 51619751973,
+  "minutes": 250,
   "games": 500,
   "variants": [
-    {"name": "r6teach", "init": "core/weights/value.bin", "opp": "greedy,hoarder,patient", "mix": 0.5, "teach": 1, "seed": 35000000000, "lambda": 0.6, "lr": 0.001},
-    {"name": "r6pool", "init": "core/weights/value.bin", "opp": "greedy,hoarder,patient", "mix": 0.5, "seed": 36000000000, "lambda": 0.6, "lr": 0.001}
+    {"name": "r7league", "init": "core/weights/value.bin", "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient", "mix": 0.5, "seed": 37000000000, "lambda": 0.6, "lr": 0.001},
+    {"name": "r7low", "init": "core/weights/value.bin", "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient", "mix": 0.5, "seed": 38000000000, "lambda": 0.6, "lr": 0.0003},
+    {"name": "r7self", "init": "core/weights/value.bin", "seed": 39000000000, "lambda": 0.6, "lr": 0.001}
   ]
 }
