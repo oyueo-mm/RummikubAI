@@ -3,7 +3,12 @@
 import fs from 'node:fs';
 const [wasmPath,weightPath]=process.argv.slice(2);
 const wasm=fs.readFileSync(wasmPath),raw=fs.readFileSync(weightPath);
-const w=new Float32Array(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
+let w=new Float32Array(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
+// Weights from before an input was added get zero rows for it, as Net::load in core/src/net.rs does.
+const H1=192,H2=32,TAIL=H1+H1*H2+2*H2+1;
+const size=(await WebAssembly.instantiate(wasm,{})).instance.exports.weights_len(),missing=size-w.length;
+if(missing<0||missing%H1)throw Error('weight shape mismatch');
+if(missing){const full=new Float32Array(size);full.set(w.subarray(0,w.length-TAIL));full.set(w.subarray(w.length-TAIL),size-TAIL);w=full;}
 let max=0;for(const x of w)max=Math.max(max,Math.abs(x));
 const scale=max/32767,q=Int16Array.from(w,x=>Math.round(x/scale));
 fs.writeFileSync(new URL('../research/rummi-data.js',import.meta.url),
