@@ -235,7 +235,8 @@ const checks={
   async 'a first visitor can read the rules and share the site'(browser){
     const context=await browser.newContext(DESKTOP),page=await context.newPage();
     await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});});
-    await page.goto(url);await page.click('.home-links [data-action="help"]');assert.equal(await page.locator('.rules li').count(),5);
+    await page.goto(url);await page.waitForSelector('.strength');assert.equal(await page.locator('.strength li').count(),JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname,'../docs/readme/results.json'),'utf8')).groups[0].rows.length);
+    await page.click('.home-links [data-action="help"]');assert.equal(await page.locator('.rules li').count(),5);
     assert.ok(await page.$$eval('.rule-tiles',els=>els.every(e=>e.scrollWidth<=e.clientWidth)));await page.click('.dialog footer [data-action="close"]');
     await page.click('[data-action="share"]');assert.equal(await page.locator('[data-action="send-link"]').count(),0);await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>/복사했/.test(document.querySelector('[data-action="copy-link"]').textContent));assert.equal(await page.evaluate(()=>window.copied),url);
     await page.check('[data-setting="challenge"]');await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>window.copied.endsWith('?hard'));
@@ -283,11 +284,13 @@ const checks={
 };
 
 const browser=await launcher.launch(),wanted=Object.entries(checks).filter(([name])=>name.includes(process.argv[2]||''));let failed=0;
+/** WebKit reports a request as an error when the page is left or reloaded before it ends. The first visitor's check proves that the file loads. */
+const cutOff=/results\.json due to access control checks/;
 /** What a failed check leaves on screen, and the last presses the page received. */
 const trace=()=>{window.presses=[];for(const type of ['pointerdown','pointerup','click'])window.addEventListener(type,e=>{const el=e.target.closest?.('[data-action],[data-k]')||e.target;window.presses.push(Math.round(e.timeStamp)+' '+type+' '+(el.dataset?.action||el.dataset?.k||el.nodeName));window.presses.splice(0,window.presses.length-12);},true);};
 const scene=page=>page.evaluate(()=>[location.hash,[...document.querySelectorAll('main,[aria-modal],.toast,.my-turn')].map(e=>e.className).join(' | '),window.presses?.join(', ')].join('\n    ')).catch(e=>e.message);
 const one=async([name,check])=>{
-  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);c.on('weberror',e=>errors.push(e.error().message));c.on('console',m=>{if(m.type()==='error')errors.push(m.text());});return c;}};
+  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);c.on('weberror',e=>errors.push(e.error().message));c.on('console',m=>{if(m.type()==='error'&&!cutOff.test(m.text()))errors.push(m.text());});return c;}};
   const began=Date.now();
   try{await check(watch);assert.deepEqual(errors,[]);console.log('ok   '+name+' ('+(Date.now()-began)+'ms)');}
   catch(error){failed++;console.log('FAIL '+name+'\n'+String(error.stack).split('\n').slice(0,9).join('\n'));for(const page of contexts.flatMap(c=>c.pages()))console.log('  page '+await scene(page));if(errors.length)console.log('  errors '+errors.join(' | '));}
