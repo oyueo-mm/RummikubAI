@@ -15,7 +15,7 @@
 
 ## 2026-12-24 외부 AI 대결
 
-- 기본 AI `r2l60`은 공개 AI 6종 중 3종에게 이기고 3종(hoarder99, tactician99, m5)에게 진다. 수치는 [bench/external](../bench/external/README.md).
+- 기본 AI(끝내기 확률 계산 포함)는 공개 AI 6종 중 4종을 이기고 hoarder99·tactician99와는 우열이 불분명하다. 계산을 넣기 전에는 3종에게 졌다. 수치는 [bench/external](../bench/external/README.md).
 
 ## 2026-12-24 가치망
 

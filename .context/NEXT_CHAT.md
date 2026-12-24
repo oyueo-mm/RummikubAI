@@ -29,7 +29,7 @@
 | **safe** vs strategic-plus (웹 엔진) | 65000000~, +100, +200, +300 | 400 | **97.8% [96.3, 99.2]** | 확정, 수당 약 19ms vs 17ms |
 
 - 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)다.
-- `core/weights/value.bin`은 2차 학습의 `r2l60`이다(l80 18만 판 + λ 0.6으로 5만 2천 판). 이전 `l60`은 커밋 b09c231에 있다. 외부 AI 6종 중 3종에게 진다([bench/external](../bench/external/README.md)). SOTA는 주장하지 않는다.
+- `core/weights/value.bin`은 2차 학습의 `r2l60`이다(l80 18만 판 + λ 0.6으로 5만 2천 판). 이전 `l60`은 커밋 b09c231에 있다. 외부 AI 6종 중 4종을 이기고 2종과는 우열 불분명([bench/external](../bench/external/README.md)). SOTA는 주장하지 않는다.
 
 ### 진행 중·다음 단계
 
