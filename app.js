@@ -9,7 +9,7 @@ import {createSoundSystem} from './sound.js';
 import {patch} from './ui/dom.js';
 import {anchor,capture,replay,settle} from './ui/motion.js';
 import {fitBoard,fitRack,stableBoard} from './ui/layout.js';
-import {pauseBetween,thinkingTime,turnSpeed,turnSteps} from './ui/steps.js';
+import {comingMelds,pauseBetween,thinkingTime,turnSpeed,turnSteps} from './ui/steps.js';
 import {showcase} from './ui/showcase.js';
 import {createThinker} from './ui/think.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from './ui/record.js';
@@ -38,7 +38,7 @@ let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=
 let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0,experiment=null,experimentBusy=false;
 let demo=null,demoTimer=null;
 /* A turn on show: melds appear one by one while `game` still holds the position before it. */
-let act=null,laid=0,stage=null;
+let act=null,laid=0,stage=null,coming=[];
 /* The turn being computed: a press meanwhile (hurry) shows it at once; `asked` tells answers that came too late. */
 const thinker=createThinker();let hurry=false,asked=0;
 /* Two players on one device: what the other player just laid. */
@@ -66,8 +66,8 @@ const openingPoints=()=>{const old=new Set(lockedIds());return draftBoard().filt
 
 /* ---------- rendering ---------- */
 function mainView(){
-  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
-  if(tab==='spectate'||tab==='review'){const shown=stage||reel();return spectateView({watch:shown,fresh:stage?.fresh,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&reelEnded(shown)});}
+  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
+  if(tab==='spectate'||tab==='review'){const shown=stage||reel();return spectateView({watch:shown,fresh:stage?.fresh,coming:stage?.coming,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
   return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo,results,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
 }
@@ -110,13 +110,13 @@ function layout(){
     const max=Math.max(26,Math.min(58,Math.floor(tall*.074)));
     const fit=fitRack(Math.max(draft.rack.length,game.racks[playerIndex()].length),inner(rack).width,{max,min:Math.min(36,max),maxRows:tall<520?2:4});
     rackCols=fit.cols;set('--rack-w',fit.w+'px');set('--rack-cols',fit.cols);set('--rack-rows',fit.rows);
-    board('#boardViewport',[...draft.board.map(g=>g.tiles.length),2],Math.max(fit.w,Math.min(60,max+2)),'--board-w',zoom);
+    board('#boardViewport',[...draft.board.map(g=>g.tiles.length),...coming,2],Math.max(fit.w,Math.min(60,max+2)),'--board-w',zoom);
   }else if(tab==='spectate'||tab==='review'){
     const shown=(stage||reel()).game;
     const seat=root.querySelector('.seat-tiles');if(!seat)return;
     const max=Math.max(20,Math.min(46,Math.floor(tall*.056))),fit=fitRack(Math.max(...shown.racks.map(r=>r.length)),inner(seat).width,{max,min:Math.min(tall<700?22:26,max),rows:1,maxRows:3,gap:3,bucket:4,floor:16});
     set('--seat-w',fit.w+'px');set('--seat-rows',fit.rows);
-    board('#watchBoard',shown.board.map(m=>m.length),Math.min(56,Math.floor(tall*.07)));
+    board('#watchBoard',[...shown.board.map(m=>m.length),...(stage?.coming||[])],Math.min(56,Math.floor(tall*.07)));
     const list=root.querySelector('.records ol'),current=list?.querySelector('[aria-current]');
     if(current){const top=current.offsetTop-list.offsetTop;if(top<list.scrollTop||top+current.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=top-list.clientHeight/2;}
   }else if(tab==='home')board('#homeTable',show.after.map(m=>m.length),wide<700?34:46);
@@ -252,7 +252,7 @@ function perform(steps,{delay=0,speed=1,show,finish}){
   };
   if(delay)mine.timer=setTimeout(next,delay);else next();
 }
-function dropAct(){asked++;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;}
+function dropAct(){asked++;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;coming=[];}
 
 function clearHint(){suggested=new Set();hintPlan=null;}
 function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
@@ -291,7 +291,7 @@ function aiTurn(motion={}){
     const steps=turnSteps(game.board,next.board),placed=steps.flatMap(s=>s.placed),speed=turnSpeed(steps),motionOf=step=>({order:step.placed,carried:step.carried,from:'opponent',staged:true,human:true,speed,onLand:()=>audio.play('ai')});
     if(steps.length)next.board=steps.at(-1).board;
     const commit=()=>{
-      game=next;laid=0;busy=false;if(tape)recordTurn(tape,1,result.action,game);
+      game=next;laid=0;coming=[];busy=false;if(tape)recordTurn(tape,1,result.action,game);
       resetDraft();recent=new Set(placed);beginTurn();
       said=result.action==='meld'?(held-game.racks[1].length)+'개 냈어요':result.action==='draw'?'뽑았어요':'패스';
       if(game.finished)finishGame();else saveGame();
@@ -303,7 +303,7 @@ function aiTurn(motion={}){
     perform(steps,{delay:Math.max(1,thinkingTime(steps)-spent),speed,finish,show(step,last){
       if(!step){commit();return render(drawMotion());}
       if(last){commit();return render({...motionOf(step),late:'.said'});}
-      laid+=step.placed.length;recent=new Set([...recent,...step.placed]);
+      laid+=step.placed.length;recent=new Set(step.placed);coming=comingMelds(steps,steps.indexOf(step));
       draft={...draft,board:step.board.map((tiles,i)=>({key:'original-'+i,tiles}))};
       return render(motionOf(step));
     }});
@@ -404,7 +404,7 @@ async function watchNext(){
     if(!step){stage=null;length=render({order:last.drawn,from:'bag',speed,late:'.seat .said',onLand:()=>audio.play('draw')});}
     else{
       placed.push(...step.placed);const gone=new Set(placed);
-      stage=end?null:{...r,last:null,fresh:placed.slice(),game:{...previous,board:step.board,racks:previous.racks.map((rack,p)=>p===last.player?rack.filter(t=>!gone.has(t.id)):rack)}};
+      stage=end?null:{...r,last:null,fresh:step.placed,coming:comingMelds(steps,steps.indexOf(step)),game:{...previous,board:step.board,racks:previous.racks.map((rack,p)=>p===last.player?rack.filter(t=>!gone.has(t.id)):rack)}};
       length=render({order:step.placed,carried:step.carried,staged:true,human:true,speed,late:'.seat .said',onLand:()=>audio.play('drop')});
     }
     if(end&&watchRunning)scheduleWatch(length+Math.max(40,(450+Math.random()*500)/watchSpeed));
@@ -431,7 +431,7 @@ let results=null;
 fetch(new URL('./docs/readme/results.json',import.meta.url)).then(r=>r.ok?r.json():null).then(found=>{results=found;if(found&&tab==='home')render({});}).catch(()=>{});
 function setDemo(step){
   const gone=new Set(show.steps.slice(0,step).flatMap(s=>s.placed));
-  demo={step,turn:show.turn,total:show.rack.length,board:step?show.steps[step-1].board:show.before,rack:show.rack.filter(t=>!gone.has(t.id))};
+  demo={step,turn:show.turn,total:show.rack.length,board:step?show.steps[step-1].board:show.before,coming:step?comingMelds(show.steps,step-1):show.after.slice(show.before.length).map(m=>m.length),rack:show.rack.filter(t=>!gone.has(t.id))};
 }
 function stopDemo(){clearTimeout(demoTimer);demoTimer=null;}
 function startDemo(){
@@ -443,10 +443,10 @@ function startDemo(){
     if(!document.hidden&&!modal){
       const before=capture(root),next=demo.step===show.steps.length?0:demo.step+1;setDemo(next);
       const {placed=[],carried=[]}=show.steps[next-1]||{};
-      render(next?{before,order:placed,carried,staged:true,human:true,speed:1.6}:null);
+      render(next?{before,order:placed,carried,staged:true,human:true,speed:1.1}:null);
     }
     startDemo();
-  },demo.step===0?2600:demo.step===show.steps.length?5000:950);
+  },demo.step===0?2600:demo.step===show.steps.length?5000:1150);
 }
 
 /* ---------- comparing ---------- */
@@ -493,6 +493,7 @@ const ACTIONS={
   'record-save':()=>saveRecordFile(sending.record),
   'share-game':()=>openShare(tab==='review'?review.record:lastRecord),
   'copy-link':copyLink,
+  skip:()=>act?.finish(),
   accept:()=>{prefs.choice='value-net';savePrefs();modal=null;requestGame('ai');},
   'send-link':sendLink,
   'watch-shared':()=>openReview(shared.record,shared.link),

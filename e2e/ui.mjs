@@ -117,6 +117,14 @@ const checks={
     const quick=await start(await browser.newContext(DESKTOP),state);await quick.waitForTimeout(200);const from=Date.now();await quick.click('#boardViewport',{position:{x:20,y:20}});await myTurn(quick);
     assert.ok(Date.now()-from<400);assert.equal(await quick.locator('#boardViewport [data-tile]').count(),10);assert.equal(await quick.locator('.is-selected').count(),0);
   },
+  async 'a turn of many melds stays readable: what lies on the table does not move, and it can be skipped'(browser){
+    const other=[...run('red',1,3),...run('blue',1,3),...run('yellow',1,3),...run('black',1,3),...run('red',5,7),...run('blue',5,7),...run('yellow',5,7),...run('black',5,7)],state=saved({hand:run('red',9,12),other,board:[run('black',9,12)],mode:'exact-max'});state.game.active=1;
+    const page=await start(await browser.newContext(DESKTOP),state),mark=tile(pickTile('black',9)),count=()=>page.locator('#boardViewport [data-tile]').count();
+    await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);await page.waitForTimeout(900);
+    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth].join()),first=await place(),from=await count(),began=Date.now();
+    await page.waitForFunction(n=>document.querySelectorAll('#boardViewport [data-tile]').length>=n+6,from);assert.ok(Date.now()-began>900,'two more melds take a second or longer');assert.equal(await place(),first);
+    await page.click('[data-action="skip"]');await page.waitForSelector('.is-over,.my-turn',{timeout:1000});assert.equal(await count(),28);
+  },
   async 'a whole game can be played to its result, tiles conserved every turn'(browser){
     const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),page=await start(context);
     await page.click('[data-mode="greedy"]');await page.click('[data-action="start-ai"]');
@@ -269,7 +277,7 @@ const checks={
     // One move from the end; the record is a real finished game so that it can be sent.
     await page.evaluate(s=>localStorage.setItem('rummikubai-save',JSON.stringify(s)),{...state,tape:null,game:{...state.game,bag:rest.slice(10),racks:[[used[0]],rest.slice(0,10)],board:[used.slice(1)],opened:[true,true]}});
     await page.reload();await page.click(tile(used[0]));await page.click('.meld');await page.click('[data-action="commit"]');await page.waitForSelector('.dialog.result');
-    await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
+    await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="close"]');await page.click('[data-tab="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
     await page.click('.home-links [data-action="share"]');
     await page.click('[data-action="copy-link"]');assert.match(await page.locator('.toast').innerText(),/길게/);assert.ok(await page.evaluate(()=>{const f=document.querySelector('.link');return f.selectionEnd-f.selectionStart===f.value.length;}));
   },
