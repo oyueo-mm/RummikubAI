@@ -1,34 +1,39 @@
-// docs/readme/results.json으로 README의 성능 표와 차트(밝은/어두운 화면)를 다시 만든다.
-import fs from 'node:fs';
-const root=new URL('../../',import.meta.url),read=p=>fs.readFileSync(new URL(p,root),'utf8'),write=(p,s)=>fs.writeFileSync(new URL(p,root),s);
-const {rows,updated}=JSON.parse(read('docs/readme/results.json')),pct=x=>x.toFixed(1)+'%',count=n=>n.toLocaleString('en-US')+'판';
+// docs/readme/results.json으로 README의 성능 차트와 표를 다시 만든다.
+import {fill,line,read,save,text} from './svg.mjs';
+const {groups,updated}=JSON.parse(read('docs/readme/results.json')),pct=x=>x.toFixed(1)+'%',count=n=>n.toLocaleString('en-US')+'판';
+const open=r=>r.low<=50&&r.high>=50; // 구간이 50%를 포함하면 우열을 말하지 않는다.
+const rows=groups.flatMap(g=>g.rows);
 
-function chart({ink,sub,grid,mark}){
-  const width=800,left=230,right=600,top=52,step=62,bottom=top+step*rows.length,x=v=>left+(right-left)*v/100;
-  const ticks=[0,25,50,75,100].map(v=>`<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${bottom}" stroke="${v===50?sub:grid}"${v===50?' stroke-dasharray="4 4"':''}/><text x="${x(v)}" y="${bottom+22}" text-anchor="middle" fill="${sub}" font-size="13">${v}%</text>`).join('');
-  const body=rows.map((r,i)=>{const y=top+step*(i+.5);return `<text x="0" y="${y-3}" fill="${ink}" font-size="16" font-weight="600">${r.a}</text><text x="0" y="${y+17}" fill="${sub}" font-size="13">상대: ${r.b}</text><line x1="${x(r.low)}" x2="${x(r.high)}" y1="${y}" y2="${y}" stroke="${mark}" stroke-width="2"/>${[r.low,r.high].map(v=>`<line x1="${x(v)}" x2="${x(v)}" y1="${y-6}" y2="${y+6}" stroke="${mark}" stroke-width="2"/>`).join('')}<circle cx="${x(r.score)}" cy="${y}" r="5" fill="${mark}"/><text x="${right+30}" y="${y-3}" fill="${ink}" font-size="18" font-weight="600">${pct(r.score)}</text><text x="${right+30}" y="${y+17}" fill="${sub}" font-size="13">${r.low.toFixed(1)}–${pct(r.high)}, ${count(r.games)}</text>`;}).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${bottom+34}" font-family="system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" role="img" aria-label="모델별 점수율과 95% 신뢰구간"><text x="0" y="18" fill="${ink}" font-size="16" font-weight="600">점수율과 95% 신뢰구간</text><text x="${x(50)}" y="${top-10}" text-anchor="middle" fill="${sub}" font-size="13">50% = 대등</text>${ticks}${body}</svg>\n`;
-}
-write('docs/readme/results-light.svg',chart({ink:'#1f2328',sub:'#59636e',grid:'#d8dee4',mark:'#2a6fdb'}));
-write('docs/readme/results-dark.svg',chart({ink:'#e6edf3',sub:'#9198a1',grid:'#30363d',mark:'#4c8dee'}));
+const picture=save('results','Value Net의 점수율. '+rows.map(r=>`${r.name} 상대 ${pct(r.score)}`).join(', '),c=>{
+  const left=205,right=430,step=46,x=v=>left+(right-left)*v/100;let y=30,body='';
+  body+=text(x(50),14,'50% = 대등',{fill:c.sub,size:13,anchor:'middle'});
+  for(const group of groups){
+    body+=text(0,y+10,group.title,{fill:c.sub,size:13,weight:600});y+=22;
+    const top=y,bottom=y+step*group.rows.length;
+    for(const v of [0,50,100])body+=line(x(v),top,x(v),bottom,v===50?c.muted:c.grid,1,v===50?'4 4':'');
+    for(const r of group.rows){
+      const mid=y+step/2,color=open(r)?c.muted:c.mark;
+      body+=text(0,mid-3,r.name,{fill:c.ink,size:16,weight:600})+text(0,mid+15,r.about,{fill:c.sub,size:13});
+      body+=line(x(r.low),mid,x(r.high),mid,color,2)+[r.low,r.high].map(v=>line(x(v),mid-6,x(v),mid+6,color,2)).join('');
+      body+=`<circle cx="${x(r.score)}" cy="${mid}" r="5" fill="${open(r)?c.surface:color}" stroke="${color}" stroke-width="2"/>`;
+      body+=text(right+22,mid-3,pct(r.score),{fill:c.ink,size:17,weight:600})+(open(r)?text(598,mid-3,'우열 불분명',{fill:c.sub,size:13,anchor:'end'}):'');
+      body+=text(right+22,mid+15,`${r.low.toFixed(1)}–${pct(r.high)}`,{fill:c.sub,size:13});
+      y+=step;
+    }
+    y+=16;
+  }
+  for(const v of [0,50,100])body+=text(x(v),y+2,v+'%',{fill:c.sub,size:13,anchor:'middle'});
+  return{height:y+10,body};
+});
 
-const alt=rows.map(r=>`${r.a} 대 ${r.b} ${pct(r.score)}`).join(', ');
-const block=`<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="800" alt="${alt}">
-</picture>
-
-| 모델 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (모델 / 상대) |
-| --- | --- | ---: | ---: | ---: | ---: |
-${rows.map(r=>`| ${r.a} | ${r.b} | **${pct(r.score)}** | ${r.low.toFixed(1)}–${pct(r.high)} | ${count(r.games)} | ${r.time} |`).join('\n')}
+const table=g=>`**${g.title}**\n\n| 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |\n| --- | ---: | ---: | ---: | ---: |\n${g.rows.map(r=>`| ${r.name} | ${pct(r.score)} | ${r.low.toFixed(1)}–${pct(r.high)} | ${count(r.games)} | ${r.time} |`).join('\n')}\n\n${g.source}`;
+fill('results',`${picture}
 
 <details>
-<summary>측정에 쓴 시드와 실행 환경</summary>
+<summary>대국 수, 계산 시간, 시드 보기</summary>
 
-${rows.map(r=>`- **${r.a} 대 ${r.b}:** ${r.source}`).join('\n')}
-- 기록 갱신일: ${updated}
+${groups.map(table).join('\n\n')}
 
-</details>`;
-const start='<!-- results:start -->',end='<!-- results:end -->',readme=read('README.md'),from=readme.indexOf(start),to=readme.indexOf(end);
-if(from<0||to<from)throw Error('README.md에 results 표시가 없습니다.');
-write('README.md',readme.slice(0,from+start.length)+'\n'+block+'\n'+readme.slice(to));
+기록 갱신일: ${updated}
+
+</details>`);
