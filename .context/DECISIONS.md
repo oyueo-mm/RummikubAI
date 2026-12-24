@@ -60,3 +60,10 @@
 - **난이도 순서 근거:** strategic-plus가 greedy를 100판(시드 81000~) 점수율 95% 구간 97~100%로, exact-max가 strategic-plus를 60판(시드 82000~) 63~83%로 이겼다. value-net은 [NEXT_CHAT.md](NEXT_CHAT.md)의 확정 결과를 쓴다.
 - **테이블 조합 순서 유지:** 사람과 두는 판에서는 AI가 둔 뒤 조합 순서만 이전 자리에 맞춘다. 타일 구성은 바꾸지 않는다. 관전과 비교는 재현을 위해 순서를 건드리지 않는다.
 - **`tests/ui.test.js`:** 소스 문자열 검사를 새 파일 위치에 맞게 옮겼고, 동작 확인은 브라우저 시험이 맡는다.
+
+## 2026-12-24 · README 구성
+
+- README는 처음 온 사람이 플레이하고, AI의 원리와 성능 근거를 확인하는 문서로 쓴다. 버전별 설명은 `CHANGELOG.md`에 둔다.
+- 성능 수치는 `docs/readme/results.json`에만 고치고 `node scripts/readme/results.mjs`로 표와 차트를 만든다. 본문에는 승률을 직접 쓰지 않아 서로 어긋나지 않게 한다.
+- 기본 가중치가 바뀌면 results.json과 함께 README의 학습 판 수(l60: 13회 × 4,000판)도 고친다. 화면이 바뀌면 `node scripts/readme/capture.mjs`로 다시 찍는다.
+- Exact Max 대 Strategic+ 600판을 같은 시드로 재현해 498승 102패, 300쌍 bootstrap 95% 구간 80.2~85.7%를 얻었다.
