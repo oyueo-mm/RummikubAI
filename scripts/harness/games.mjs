@@ -19,5 +19,5 @@ for(const cell of cells(fs.readFileSync(input,'utf8')))if(cell.trimStart().start
 }
 const list=[...good.values()],tally=key=>list.reduce((all,r)=>{const k=key(r);all[k]=(all[k]||0)+1;return all;},{});
 console.log('valid '+list.length+', repeated '+repeated+', refused',refused);
-console.log('by opponent',tally(r=>r.ai||r.mode),'results (0 = person)',tally(r=>r.result),'turns',list.reduce((n,r)=>n+r.turns.length,0));
+console.log('by opponent',tally(r=>r.ai||r.mode),'results (0 = person)',tally(r=>r.result),'known deals',list.filter(r=>r.again).length,'turns',list.reduce((n,r)=>n+r.turns.length,0));
 if(out)fs.writeFileSync(out,list.map(r=>JSON.stringify(r)+'\n').join(''));

@@ -8,6 +8,7 @@
  *   ms, h    a person's thinking time, and 1 when a hint was shown (absent for the AI)
  *   result   0 or 1 (winner), 'draw', or 'quit' for a game that was left unfinished
  *   left     points left in both hands
+ *   again    1 when the person chose to play a deal they had already seen
  *   quit     seat that left an unfinished game; it stopped after turns.length turns
  *   engine   hash of the network weights and the options in rummi-core.js that the AI played with
  */
@@ -40,10 +41,16 @@ export function closeRecord(record,game){
   if(!game.finished)record.quit=record.mode==='ai'?0:game.active;
   return record;
 }
+/** The starting position of a record, to play the same deal again. */
+export function dealOf(record){
+  const [first,second,bag]=record.deal.map(unpackRow);
+  return{bag,racks:[first,second]};
+}
+export const tilesOf=unpackRow,tableOf=unpackTable,rowText=packRow,tableText=packTable;
 const copy=g=>({...g,bag:g.bag.slice(),racks:g.racks.map(r=>r.slice()),board:g.board.map(m=>m.slice()),opened:g.opened.slice(),log:[]});
 
-/** Play a record again under the rules. Throws when any tile, move or result is not what the rules allow. */
-export function replayRecord(record){
+/** Play the turns of a record under the rules. Throws when any tile or move is not what the rules allow. */
+function play(record){
   if(record?.v!==1||record.rules!==RULES||!['ai','local'].includes(record.mode)||typeof record.id!=='string'||!Array.isArray(record.deal)||record.deal.length!==3||!Array.isArray(record.turns)||record.turns.length>400)throw Error('기보 파일이 아니거나 지원하지 않는 형식입니다.');
   const [first,second,bag]=record.deal.map(unpackRow),all=[...first,...second,...bag];
   if(first.length!==14||second.length!==14||all.length!==106||new Set(all.map(t=>t.id)).size!==106)throw Error('시작 타일이 올바르지 않습니다.');
@@ -65,7 +72,13 @@ export function replayRecord(record){
     }
     endTurn(game);records.push(entry);frames.push(copy(game));
   }
-  const closed=closeRecord({},game);
+  return{game,frames,records};
+}
+/** Fill in how a record without a result ended. */
+export const completeRecord=record=>closeRecord(record,play(record).game);
+/** Everything needed to show a record; also refuses one whose stated result is wrong. */
+export function replayRecord(record){
+  const {game,frames,records}=play(record),closed=closeRecord({},game);
   if(closed.result!==record.result||JSON.stringify(closed.left)!==JSON.stringify(record.left))throw Error('기보의 결과가 실제 진행과 다릅니다.');
   return{review:true,record,models:[null,null],game:copy(frames[0]),frames,records,history:[],cursor:0,last:null,capped:false,limit:Infinity};
 }

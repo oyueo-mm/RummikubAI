@@ -1,10 +1,11 @@
 /** HTML templates only. Every function is pure: state in, markup out (see dom.js for patching). */
 import {AI_MODELS,LABELS,rackPenalty,validateMeld} from '../engine.js';
 import {ICONS} from './icons.js';
+import {QR,SITE} from './qr.js';
 
 const timeLabel=at=>new Date(at).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'});
 /** Names of both sides of a recorded game, and how it ended for the first of them. */
-export const recordNames=r=>r.mode==='ai'?['나',opponentName(r.ai)]:['플레이어 1','플레이어 2'];
+export const recordNames=r=>r.mode==='ai'?[r.app==='link'?'보낸 사람':'나',opponentName(r.ai)]:['플레이어 1','플레이어 2'];
 const recordOutcome=r=>r.result==='quit'?'중단':r.result==='draw'?'무승부':r.mode==='ai'?(r.result===0?'승리':'패배'):'플레이어 '+(r.result+1)+' 승리';
 
 export const LEVELS=[
@@ -79,7 +80,7 @@ export function homeView(s){
     levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+'</p></section>'+
     choice('start-local',ICONS.people,'사람과 플레이','같은 기기 · 2인')+
     choice('start-watch',ICONS.watch,'AI 대국 관전','모델끼리 자동 대국')+
-    (s.games?choice('games',ICONS.history,'지난 대국','다시 보기 · 기보 저장'):'')+
+    (s.games?choice('games',ICONS.history,'지난 대국','다시 보기 · 링크로 보내기'):'')+
     '<div class="home-links" data-k="links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button></div>'+
     (s.collects?'<label class="share" data-k="share"><input type="checkbox" data-setting="share"'+(s.share?' checked':'')+'><span>둔 판을 AI 학습용으로 보내기<small>이름 같은 개인 정보는 보내지 않아요</small></span></label>':'')+
     '</div><div class="home-table" data-area="board" id="homeTable" aria-hidden="true"><div class="meld-grid">'+s.demo.map((m,i)=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+'</div></div></div>';
@@ -100,10 +101,11 @@ export function spectateView(s){
       iconButton('watch-back','이전 턴 (←)',ICONS.prev,off(running||watch.cursor===0))+
       '<button type="button" class="play-toggle" data-action="watch-toggle" title="'+(running?'일시정지':'재생')+' (Space)" aria-label="'+(running?'일시정지':ended&&!review?'새 대국 재생':'재생')+'">'+(running?ICONS.pause:ended&&!review?ICONS.shuffle:ICONS.play)+'</button>'+
       iconButton('watch-step','한 턴씩 (→)',ICONS.next,off(running||ended))+
-      (review?iconButton('record-save','기보 저장',ICONS.save):iconButton('watch-new','새 대국',ICONS.shuffle))+'</div>'+
+      (review?iconButton('share-game','이 판 보내기',ICONS.share):iconButton('watch-new','새 대국',ICONS.shuffle))+'</div>'+
       '<label class="scrub"><span class="sr">턴 이동</span><input type="range" min="0" max="'+Math.max(1,total)+'" value="'+watch.cursor+'" data-watch-scrub'+off(!total)+'><output>'+watch.cursor+' / '+total+'턴</output></label>'+
       '<label class="speed"><span class="sr">속도</span><select data-watch-speed>'+[.5,1,2,4,8].map(v=>'<option value="'+v+'"'+(speed===v?' selected':'')+'>'+v+'×</option>').join('')+'</select></label>'+
       iconButton('watch-reveal',reveal?'손패 숨기기':'손패 보기',ICONS.eye,' aria-pressed="'+reveal+'"')+
+      (review?'<button type="button" class="button rematch" data-action="rematch">같은 패로 두기</button>':'')+
     '</div>'+
     '<aside class="records" aria-label="대국 기록"><header><b>대국 기록</b><small>'+(review?timeLabel(watch.record.at):'시드 '+watch.seed)+'</small></header><ol>'+watch.records.map(e=>'<li data-k="r'+e.index+'"><button type="button" data-watch-seek="'+e.index+'"'+(e===last?' aria-current="true"':'')+' aria-label="'+e.turn+'턴으로 이동"><span>'+e.turn+'</span><i class="seat-dot seat-dot-'+e.player+'">'+(e.player+1)+'</i><b>'+ACTION(e)+'</b>'+(Number.isFinite(e.value)?'<small title="이 모델이 스스로 예측한 승률">'+Math.round(e.value*100)+'%</small>':'')+'</button></li>').join('')+'</ol></aside></div>';
 }
@@ -150,12 +152,27 @@ export function helpView(s){
 export function resultView(s){
   const {game,local,record}=s,won=game.winner===0,title=game.winner===null?'무승부':local?'플레이어 '+(game.winner+1)+' 승리':won?'승리했어요!':'AI가 이겼어요';
   const row=p=>'<div class="result-row'+(game.winner===p?' is-winner':'')+'"><b>'+(local?'플레이어 '+(p+1):p?opponentName(s.mode):'나')+'</b><small>남은 점수 '+rackPenalty(game.racks[p])+'</small><div class="result-tiles">'+(game.racks[p].map(t=>'<span class="tile '+t.color+'">'+face(t)+'</span>').join('')||'<em>모두 냈어요</em>')+'</div></div>';
-  return dialog(title,row(0)+row(1)+(s.summary?'<p class="result-facts"><span>'+s.summary.turns+'턴</span><span>한 번에 가장 많이 낸 타일 '+(local?'1번 ':'나 ')+s.summary.most[0]+'개, '+(local?'2번 ':'AI ')+s.summary.most[1]+'개</span></p>':'')+(record?'<p>'+opponentName(s.mode)+' 상대 전적 '+record.w+'승 '+record.l+'패'+(record.d?' '+record.d+'무':'')+'</p><h3>다음 상대</h3>'+levelPicker(s.choice):''),'<button type="button" class="button" data-action="home">홈으로</button>'+(s.reviewable?'<button type="button" class="button" data-action="review">다시 보기</button>':'')+'<button type="button" class="button is-main" data-action="restart">다시 플레이</button>','result');
+  return dialog(title,row(0)+row(1)+(s.summary?'<p class="result-facts"><span>'+s.summary.turns+'턴</span><span>한 번에 가장 많이 낸 타일 '+(local?'1번 ':'나 ')+s.summary.most[0]+'개, '+(local?'2번 ':'AI ')+s.summary.most[1]+'개</span></p>':'')+(record?'<p>'+opponentName(s.mode)+' 상대 전적 '+record.w+'승 '+record.l+'패'+(record.d?' '+record.d+'무':'')+'</p><h3>다음 상대</h3>'+levelPicker(s.choice):'')+(s.rival?'<p class="result-facts"><span>같은 패의 지난 판: '+escapeHTML(s.rival)+'</span></p>':'')+(s.reviewable?'<button type="button" class="button send-game" data-action="share-game">'+ICONS.share+'이 판 보내기</button>':''),'<button type="button" class="button" data-action="home">홈으로</button>'+(s.reviewable?'<button type="button" class="button" data-action="review">다시 보기</button>':'')+'<button type="button" class="button is-main" data-action="restart">다시 플레이</button>','result');
 }
 export function gamesView(s){
   const row=(r,i)=>'<li data-k="'+escapeHTML(r.id)+'"><button type="button" data-game="'+i+'"><b>'+escapeHTML(recordOutcome(r))+'</b><span>'+escapeHTML(r.mode==='ai'?recordNames(r)[1]:'사람과 플레이')+'</span><small>'+timeLabel(r.at)+' · '+r.turns.length+'턴</small></button></li>';
   return dialog('지난 대국','<ol class="games">'+s.games.map(row).join('')+'</ol>','<label class="button">기보 파일 열기<input type="file" class="sr" accept=".json,application/json" data-record-file></label><button type="button" class="button is-main" data-action="close">닫기</button>','games-list');
 }
+/** Send the site, or one whole game, to someone. */
+export function shareView({url,record,native,copied}){
+  const copy='<button type="button" class="button'+(native?'':' is-main')+'" data-action="copy-link">'+(copied?'복사했어요':'링크 복사')+'</button>';
+  return dialog(record?'이 판 보내기':'친구에게 보내기',(record?'<p>링크를 열면 이 판을 다시 보거나 같은 패로 둘 수 있어요.</p>':url===SITE?QR+'<p class="qr-note">휴대폰 카메라로 비추면 바로 열려요.</p>':'')+
+    '<input class="link" readonly value="'+escapeHTML(url)+'" aria-label="보낼 링크">'+
+    (record?'<button type="button" class="text-button" data-action="record-save">기보 파일로 저장</button>':''),
+    copy+(native?'<button type="button" class="button is-main" data-action="send-link">앱으로 보내기</button>':''),'share-link');
+}
+/** What a person sees first after opening the link of a game: playing the deal yourself is more fun before watching it. */
+export function sharedView({record}){
+  const [me,other]=recordNames(record),end=record.result==='quit'?'중간에 그만둔 판이에요':record.result==='draw'?'무승부로 끝났어요':(record.result?other:me)+' 승리';
+  return dialog('친구가 보낸 판','<div class="shared-game"><b>'+escapeHTML(me)+' 대 '+escapeHTML(other)+'</b><span>'+escapeHTML(end)+' · '+record.turns.length+'턴</span></div>',
+    '<button type="button" class="button" data-action="rematch">같은 패로 두기</button><button type="button" class="button is-main" data-action="watch-shared">다시 보기</button>','shared');
+}
+export const rematchView=()=>dialog('같은 패로 두기','<p>지금 두던 판은 끝나요.</p>','<button type="button" class="button" data-action="close">취소</button><button type="button" class="button is-main" data-action="rematch-start">시작</button>','rematch-dialog');
 export const handoffView=({player:p,said})=>'<div class="handoff" data-k="handoff" role="dialog" aria-modal="true" aria-label="다음 플레이어 차례"><span class="avatar">'+(p+1)+'</span><h2>플레이어 '+(p+1)+' 차례</h2>'+(said?'<p>플레이어 '+(2-p)+' · '+escapeHTML(said)+'</p>':'')+'<button type="button" data-action="ready" class="button is-main">패 보기</button><button type="button" data-action="home" class="handoff-exit">홈으로</button></div>';
 export const toastView=s=>'<div class="toast'+(s.error?' is-error':'')+'" data-k="toast" role="status"><span>'+escapeHTML(s.text)+'</span>'+(s.action?'<button type="button" data-action="'+s.action.id+'">'+s.action.label+'</button>':'')+'</div>';
 
