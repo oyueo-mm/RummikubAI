@@ -15,12 +15,27 @@ jobs:
     outputs:
       matches: ${{ steps.read.outputs.matches }}
       run: ${{ steps.read.outputs.run }}
+      export: ${{ steps.read.outputs.export }}
     steps:
       - uses: actions/checkout@v4
       - id: read
         run: |
           echo "matches=$(jq -c .matches core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "run=$(jq -r '.weights_run // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+          echo "export=$(jq -r '.export // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+  # Prints one trained weight file as base64 so a session can read it through the GitHub API.
+  export:
+    needs: plan
+    if: needs.plan.outputs.export != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.plan.outputs.export }}
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ github.token }}
+      - run: sha256sum value.bin && echo BEGIN-WEIGHTS && base64 -w 4000 value.bin && echo END-WEIGHTS
   arena:
     needs: plan
     runs-on: ubuntu-latest

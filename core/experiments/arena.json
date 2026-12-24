@@ -1,14 +1,11 @@
 {
-  "note": "Row 1-2: confirmation of l80 on fresh seeds. Others: screening of search settings around l80.",
+  "note": "Row 1-2: confirmation of l60 on fresh seeds. Others: screening of short-horizon search. export prints that artifact.",
   "weights_run": 51552082508,
+  "export": "value-l60",
   "matches": [
-    {"a": "net:trained/value-l80/value.bin", "b": "greedy", "pairs": 3000, "seed": 50000000},
-    {"a": "net:trained/value-l80/value.bin", "b": "net:trained/value-l90slow/value.bin", "pairs": 3000, "seed": 50100000},
-    {"a": "search:trained/value-l80/value.bin:48:6:2:0:8:0.06", "b": "net:trained/value-l80/value.bin", "pairs": 500, "seed": 43000000},
-    {"a": "search:trained/value-l80/value.bin:64:6:4:0:8:0.06", "b": "net:trained/value-l80/value.bin", "pairs": 500, "seed": 43000000},
-    {"a": "search:trained/value-l80/value.bin:64:6:12:0:8:0.06", "b": "net:trained/value-l80/value.bin", "pairs": 500, "seed": 43000000},
-    {"a": "search:trained/value-l80/value.bin:64:6:4:0:24:0.06", "b": "net:trained/value-l80/value.bin", "pairs": 500, "seed": 43000000},
-    {"a": "search:trained/value-l80/value.bin:64:6:4:1:8:0.06", "b": "net:trained/value-l80/value.bin", "pairs": 500, "seed": 43000000},
-    {"a": "search:trained/value-l80/value.bin:128:8:4:0:8:0.10", "b": "net:trained/value-l80/value.bin", "pairs": 500, "seed": 43000000}
+    {"a": "net:trained/value-l60/value.bin", "b": "greedy", "pairs": 3000, "seed": 51000000},
+    {"a": "net:trained/value-l60/value.bin", "b": "net:trained/value-l80/value.bin", "pairs": 3000, "seed": 51100000},
+    {"a": "search:trained/value-l60/value.bin:48:6:2:0:8:0.06", "b": "net:trained/value-l60/value.bin", "pairs": 300, "seed": 44000000},
+    {"a": "search:trained/value-l60/value.bin:48:6:1:0:8:0.06", "b": "net:trained/value-l60/value.bin", "pairs": 300, "seed": 44000000}
   ]
 }
