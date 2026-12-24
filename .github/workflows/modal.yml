@@ -1,27 +1,52 @@
-name: Modal
-# Runs a job on Modal (paid by the free monthly credit). Only when a file in core/cloud is edited on this branch, or by hand.
+name: Train on Modal
+# Trains core/experiments/modal.json on many cores (paid by the free monthly credit). Never scheduled.
+# modal_train.py refuses to start when the worst case costs more than `max_usd` in that file.
 on:
   push:
-    branches: ['claude/project-thread-uvb3ti']
-    paths: ['core/cloud/**']
+    branches: ['claude/project-thread-uvb3ti', 'claude/project-thread-ow4sqk', 'research/**']
+    paths: ['core/experiments/modal.json']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read # reuse weights that an earlier training run published
 concurrency: modal # never two paid jobs at once
 jobs:
-  run:
+  train:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 355
     env:
       MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the token is registered
-        run: |
-          for name in MODAL_TOKEN_ID MODAL_TOKEN_SECRET; do
-            if [ -z "${!name}" ]; then echo "::error::$name is not registered"; missing=1; fi
-          done
-          exit ${missing:-0}
+      - id: plan
+        run: echo "weights_run=$(jq -r '.weights_run // empty' core/experiments/modal.json)" >> "$GITHUB_OUTPUT"
+      # Weights land in core/trained/<artifact name>/value.bin.
+      - if: steps.plan.outputs.weights_run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: value-*
+          path: core/trained
+          run-id: ${{ steps.plan.outputs.weights_run }}
+          github-token: ${{ github.token }}
       - run: pip install modal==1.7.1
-      - run: modal run core/cloud/modal_bench.py
+      - run: modal run core/cloud/modal_train.py --config core/experiments/modal.json --out out
+      # One artifact per variant, named as train.yml does, so that arena.json can use this run as `weights_run`.
+      - id: names
+        if: always()
+        run: for i in 0 1 2 3 4; do echo "v$i=$(jq -r ".variants[$i].name // empty" core/experiments/modal.json)" >> "$GITHUB_OUTPUT"; done
+      - if: always() && steps.names.outputs.v0
+        uses: actions/upload-artifact@v4
+        with: { name: "value-${{ steps.names.outputs.v0 }}", path: "out/value-${{ steps.names.outputs.v0 }}/value.bin", retention-days: 30 }
+      - if: always() && steps.names.outputs.v1
+        uses: actions/upload-artifact@v4
+        with: { name: "value-${{ steps.names.outputs.v1 }}", path: "out/value-${{ steps.names.outputs.v1 }}/value.bin", retention-days: 30 }
+      - if: always() && steps.names.outputs.v2
+        uses: actions/upload-artifact@v4
+        with: { name: "value-${{ steps.names.outputs.v2 }}", path: "out/value-${{ steps.names.outputs.v2 }}/value.bin", retention-days: 30 }
+      - if: always() && steps.names.outputs.v3
+        uses: actions/upload-artifact@v4
+        with: { name: "value-${{ steps.names.outputs.v3 }}", path: "out/value-${{ steps.names.outputs.v3 }}/value.bin", retention-days: 30 }
+      - if: always() && steps.names.outputs.v4
+        uses: actions/upload-artifact@v4
+        with: { name: "value-${{ steps.names.outputs.v4 }}", path: "out/value-${{ steps.names.outputs.v4 }}/value.bin", retention-days: 30 }

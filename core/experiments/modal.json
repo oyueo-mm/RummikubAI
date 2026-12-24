@@ -1,0 +1,8 @@
+{
+  "note": "Pushing this file on a training branch starts Modal. Same fields as run.json, plus cores (per variant, also the thread count) and max_usd (nothing starts when the worst case costs more). No variants: nothing runs.",
+  "minutes": 60,
+  "games": 500,
+  "cores": 32,
+  "max_usd": 5,
+  "variants": []
+}

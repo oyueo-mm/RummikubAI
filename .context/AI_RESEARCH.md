@@ -40,6 +40,7 @@
 - **ARM 러너**: 같은 1,000판(4스레드)에서 무료 `ubuntu-24.04-arm`은 초당 945수, `ubuntu-latest`는 510수로 1.85배였다([측정](https://github.com/oyueo-mm/RummikubAI/actions/runs/51590195003), 수 digest 동일). 학습과 대국을 모두 ARM으로 옮겼다. 두 효과를 곱하면 약 6.5배로 계산된다(학습 전체로는 미측정).
 - **무료 자원**: 깃허브 공개 저장소 러너는 작업 하나에 CPU 4개이고 [무료 요금제 동시 20개](https://docs.github.com/en/actions/reference/limits)라고 되어 있으나, 실제로는 8개가 돌 때 다음 작업이 대기했다. 무료 코랩은 [자리를 비우면 끊기고 최대 12시간](https://fastero.com/blog/kaggle-vs-colab)이라 CPU 작업인 우리 학습에는 이점이 작다.
 - **Modal 64코어**(2026-12-25, [측정](https://github.com/oyueo-mm/RummikubAI/actions/runs/51635482351), `core/cloud/modal_bench.py`): 스레드 4/16/32/64개에서 초당 455/1,284/2,314/3,994수. 4스레드 digest는 로컬과 같다. 64스레드는 무료 ARM 작업 하나(945수)의 4.2배이고 정가는 시간당 약 3.15달러다. 지금 하는 150분 학습 하나를 약 35분, 1.9달러에 하는 셈이다(계산값, 학습으로는 미측정). 무료 ARM 작업 5개를 합치면(약 4,700수) 이보다 많으므로 대국 생성은 GitHub를 기본으로 쓰고, Modal은 결과를 빨리 봐야 하거나 GPU가 필요할 때 쓴다.
+- **Modal 학습**: 학습 브랜치에서 `core/experiments/modal.json`을 고쳐 푸시하면 `modal.yml`이 돈다. 최악의 비용이 `max_usd`를 넘으면 시작하지 않고, 컨테이너마다 시간제한이 있다. 가중치는 `value-<이름>` 아티팩트로 나오므로 평가는 `arena.json`의 `weights_run`으로 무료 러너에서 한다. 8코어 1.5분 [시험](https://github.com/oyueo-mm/RummikubAI/actions/runs/51658363254)에서 가중치까지 나왔다. 계정 한도는 월 사용량 28달러, 크레딧을 뺀 청구액 0달러이고 매달 1일에 새로 시작한다.
 - **무료 코랩 제한**: 컴퓨팅 단위 잔액이 없으면 [체스 학습과 분산 작업자가 금지](https://research.google.com/colaboratory/faq.html)된다. 자기대국은 잔액이 있을 때만 돌린다.
 - **참고한 연구**: [KataGo](https://arxiv.org/abs/1902.10565)(재생 버퍼를 천천히 키움), [효율적 자기대국 체스](https://arxiv.org/pdf/2609.37447)(표본당 4~8회 재사용은 강도가 비슷, 반복 사이 간격을 짧게).
 
