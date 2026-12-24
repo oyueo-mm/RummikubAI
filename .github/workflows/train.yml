@@ -20,7 +20,7 @@ jobs:
         run: echo "config=$(jq -c . core/experiments/run.json)" >> "$GITHUB_OUTPUT"
   train:
     needs: plan
-    runs-on: ${{ matrix.v.runner || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.v.runner || 'ubuntu-24.04-arm' }}
     timeout-minutes: 355
     strategy:
       fail-fast: false

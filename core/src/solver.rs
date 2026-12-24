@@ -551,6 +551,19 @@ impl Solver {
     /// tiles of a best play for each, or `None` when there is none.
     pub fn solve_many(&mut self, table: &Counts, hand: &Counts, jobs: &[Job], out: &mut Vec<Option<(i32, Counts)>>) {
         out.clear();
+        // Sums over more tiles than this could overflow the lanes' 16 bits.
+        if hand.iter().map(|&x| x as usize).sum::<usize>() > 50 {
+            for q in jobs {
+                let must: Counts = std::array::from_fn(|k| table[k] + q.lo[k]);
+                let free: Counts = std::array::from_fn(|k| hand[k].min(q.hi[k]) - q.lo[k]);
+                let w = q.w.map(|x| x as i32);
+                out.push(self.solve(&must, &free, &w, false).map(|r| {
+                    let placed: Counts = std::array::from_fn(|k| r.placed[k] + q.lo[k]);
+                    (r.value + (0..NT).map(|k| q.lo[k] as i32 * w[k]).sum::<i32>(), placed)
+                }));
+            }
+            return;
+        }
         let mut steps = std::mem::take(&mut self.steps);
         for part in jobs.chunks(L) { self.solve_lanes(table, hand, part, &mut steps, out); }
         self.steps = steps;
@@ -1140,6 +1153,21 @@ mod tests {
             }
         }
         assert!(checked > 500, "{checked}");
+    }
+
+    #[test]
+    fn huge_hands_do_not_overflow() {
+        let mut s = Solver::new();
+        let mut hand = [0u8; NT];
+        for t in 0..60 { hand[t % 52] += 1; } // everything once, 1..=8 of the first colour twice
+        let job = |t: usize| { let mut lo = [0; NT]; lo[t] = 1; Job { w: crate::game::MOST, lo, hi: hand, floor: NO_FLOOR } };
+        let mut out = vec![];
+        s.solve_many(&[0; NT], &hand, &[job(0), job(51)], &mut out);
+        for r in &out {
+            let (value, placed) = r.unwrap();
+            assert_eq!(placed, hand);
+            assert_eq!(value, (0..NT).map(|k| hand[k] as i32 * crate::game::MOST[k] as i32).sum::<i32>());
+        }
     }
 
     #[test]

@@ -6,8 +6,8 @@
   "variants": [
     {"name": "r4fast", "init": "core/weights/value.bin", "seed": 21000000000, "lambda": 0.6, "lr": 0.0005},
     {"name": "r4big", "init": "core/weights/value.bin", "games": 2500, "seed": 22000000000, "lambda": 0.6, "lr": 0.0005},
-    {"name": "r4mix", "init": "core/weights/value.bin", "opp": "core/trained/value-l80/value.bin", "mix": 0.3, "seed": 23000000000, "lambda": 0.6, "lr": 0.0005},
+    {"name": "r4mix40", "init": "core/weights/value.bin", "opp": "core/trained/value-l80/value.bin", "mix": 0.3, "seed": 23000000000, "lambda": 0.4, "lr": 0.0005},
     {"name": "r4fast40", "init": "core/weights/value.bin", "seed": 24000000000, "lambda": 0.4, "lr": 0.0005},
-    {"name": "r4replay", "init": "core/weights/value.bin", "replay": 30, "seed": 25000000000, "lambda": 0.6, "lr": 0.0005}
+    {"name": "r4fast20", "init": "core/weights/value.bin", "seed": 25000000000, "lambda": 0.2, "lr": 0.0005}
   ]
 }

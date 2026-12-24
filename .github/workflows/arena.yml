@@ -38,7 +38,7 @@ jobs:
       - run: sha256sum value.bin && echo BEGIN-WEIGHTS && base64 -w 4000 value.bin && echo END-WEIGHTS
   arena:
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm # 1.9 times the speed of ubuntu-latest, see bench.yml
     timeout-minutes: 90
     strategy:
       fail-fast: false

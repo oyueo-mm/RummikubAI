@@ -30,6 +30,7 @@
 - **적용**: 한 국면에서 던지는 여러 질문(후보 수, 후보마다 남는 타일, 53가지 뽑기별 최대 배치)을 턴 솔버 한 번의 순회로 함께 푼다(`solve_many`, `most_placed_with_extra`, `singles_after`). 이어지지 못할 연속 조합은 남은 조커 수로 일찍 자른다.
 - **측정**: 같은 컴퓨터, 같은 48판, 4스레드에서 초당 139수 → 493수(3.5배, `prof`). 정답이 같은지는 `many_answers_match_single_solves` 등으로 확인한다. 값이 같은 수가 여럿이면 고르는 순서만 가끔 달라진다(3,960수 중 일부).
 - **웹**: value-net 한 수 평균 12.4ms → 8.7ms(같은 24판). 새 입력이 더해졌는데도 빨라졌다.
+- **ARM 러너**: 같은 1,000판(4스레드)에서 무료 `ubuntu-24.04-arm`은 초당 945수, `ubuntu-latest`는 510수로 1.85배였다([측정](https://github.com/oyueo-mm/RummikubAI/actions/runs/51590195003), 수 digest 동일). 학습과 대국을 모두 ARM으로 옮겼다. 두 효과를 곱하면 약 6.5배로 계산된다(학습 전체로는 미측정).
 - **무료 자원**: 깃허브 공개 저장소 러너는 작업 하나에 CPU 4개이고 [무료 요금제 동시 20개](https://docs.github.com/en/actions/reference/limits)라고 되어 있으나, 실제로는 8개가 돌 때 다음 작업이 대기했다. 무료 코랩은 [자리를 비우면 끊기고 최대 12시간](https://fastero.com/blog/kaggle-vs-colab)이라 CPU 작업인 우리 학습에는 이점이 작다.
 - **참고한 연구**: [KataGo](https://arxiv.org/abs/1902.10565)(재생 버퍼를 천천히 키움), [효율적 자기대국 체스](https://arxiv.org/pdf/2609.37447)(표본당 4~8회 재사용은 강도가 비슷, 반복 사이 간격을 짧게).
 
