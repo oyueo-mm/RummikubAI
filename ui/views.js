@@ -44,6 +44,7 @@ function opponent(s){
   const said=s.thinking?'<span class="said is-thinking" role="status" aria-label="생각하는 중"><i></i><i></i><i></i></span>':s.said?'<span class="said" role="status">'+escapeHTML(s.said)+'</span>':'';
   return '<div class="opponent'+(s.thinking?' on-turn':'')+'"><span class="avatar">'+(s.local?s.other+1:ICONS.robot)+'</span><b>'+escapeHTML(s.local?'플레이어 '+(s.other+1):opponentName(s.mode))+'</b><span class="backs" aria-hidden="true" data-anchor="opponent">'+backs+'</span><span class="count" data-anchor="opponent" aria-label="손패 '+count+'개">'+count+'</span></div>'+said;
 }
+const tool=(target,name,label,icon,disabled)=>'<button type="button" class="icon-button" '+target+' title="'+label+'" aria-label="'+label+'"'+off(disabled)+'>'+icon+'<small>'+name+'</small></button>';
 export function playView(s){
   const {interactive:on,history}=s,atStart=history.cursor===0,atEnd=history.cursor===history.snapshots.length-1;
   const bag=s.game.bag.length,fromBoard=s.selection.some(id=>!s.draft.rack.some(t=>t.id===id));
@@ -53,12 +54,12 @@ export function playView(s){
     '<section class="dock" aria-label="내 타일">'+
       (fromBoard&&on?'<button type="button" class="float-button" data-k="back" data-action="backrack">손패로 가져오기</button>':'')+
       '<div class="tools" data-k="tools">'+
-        '<button type="button" class="icon-button" data-sort="color" title="색상순 정렬" aria-label="색상순 정렬"'+off(!on)+'>'+ICONS.byColor+'</button>'+
-        '<button type="button" class="icon-button is-text" data-sort="number" title="숫자순 정렬" aria-label="숫자순 정렬"'+off(!on)+'>123</button>'+
-        iconButton('hint','힌트 (H)',ICONS.hint,off(!on))+
-        iconButton('undo','되돌리기 (Ctrl+Z)',ICONS.undo,off(!on||atStart))+
-        iconButton('redo','다시 실행 (Ctrl+Y)',ICONS.redo,off(!on||atEnd))+
-        iconButton('reset','이번 턴 처음으로',ICONS.reset,off(!on||atStart))+
+        tool('data-sort="color"','색상','색상순 정렬',ICONS.byColor,!on)+
+        tool('data-sort="number"','숫자','숫자순 정렬','<b class="icon">123</b>',!on)+
+        tool('data-action="hint"','힌트','힌트 (H)',ICONS.hint,!on)+
+        tool('data-action="undo"','취소','되돌리기 (Ctrl+Z)',ICONS.undo,!on||atStart)+
+        tool('data-action="redo"','다시','다시 실행 (Ctrl+Y)',ICONS.redo,!on||atEnd)+
+        tool('data-action="reset"','처음','이번 턴 처음으로',ICONS.reset,!on||atStart)+
       '</div>'+
       '<div class="rack" data-k="rack" data-zone="rack" data-area="rack"><div class="rack-tiles">'+(s.handoff?'':s.draft.rack.map((t,i)=>playTile(t,'rack','',i,s)).join(''))+'</div></div>'+
       (s.game.finished?'<div class="turn-actions is-over" data-k="over">'+(s.reviewable?'<button type="button" class="turn-button" data-k="review" data-action="review">'+ICONS.history+'<span>다시 보기</span></button>':'')+'<button type="button" class="turn-button is-main" data-k="again" data-action="restart">'+ICONS.play+'<span>다시 플레이</span></button></div>':
