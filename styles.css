@@ -63,7 +63,7 @@ button.tile:focus-visible{outline:3px solid #fff;z-index:2}
 .meld-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:max(7px,calc(var(--tile-w)*.26)) max(8px,calc(var(--tile-w)*.36))}
 .meld{position:relative;display:flex;gap:2px}
 .motion-layer{position:fixed;inset:0;z-index:200;pointer-events:none;overflow:hidden}
-.tile.is-flying{position:absolute;margin:0}
+.tile.is-flying{position:absolute;margin:0;transform-origin:50% 50%}
 .drag-ghost{position:fixed;left:0;top:0;z-index:210;display:flex;gap:2px;pointer-events:none}
 .is-dragging,.is-dragging *{cursor:grabbing!important}
 

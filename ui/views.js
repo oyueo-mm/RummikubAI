@@ -30,13 +30,13 @@ function playBoard(s){
     const valid=validateMeld(g.tiles).valid;
     return '<div class="meld'+(valid?'':' invalid')+'" data-k="'+g.key+'" data-zone="meld" data-key="'+g.key+'" role="group" aria-label="'+(valid?'조합':'미완성 조합')+'">'+g.tiles.map((t,i)=>playTile(t,'board',g.key,i,s)).join('')+'</div>';
   }).join('');
-  const slot=s.interactive?'<button type="button" class="new-meld'+(s.draft.board.length?'':' is-only')+(s.selection.length?' is-ready':'')+'" data-k="slot" data-action="newmeld" data-zone="board" aria-label="새 조합으로 놓기">'+ICONS.plus+'</button>':'';
+  const slot='<button type="button" class="new-meld'+(s.draft.board.length||!s.interactive?'':' is-only')+(s.selection.length&&s.interactive?' is-ready':'')+'" data-k="slot" data-action="newmeld" data-zone="board" aria-label="새 조합으로 놓기"'+off(!s.interactive)+'>'+ICONS.plus+'</button>';
   return '<div class="meld-grid">'+melds+slot+'</div>';
 }
 function opponent(s){
   const count=s.game.racks[s.other].length,backs='<i></i>'.repeat(Math.min(count,30));
   const said=s.thinking?'<span class="said is-thinking" role="status" aria-label="생각하는 중"><i></i><i></i><i></i></span>':s.said?'<span class="said" role="status">'+escapeHTML(s.said)+'</span>':'';
-  return '<div class="opponent'+(s.thinking?' on-turn':'')+'" data-anchor="opponent"><span class="avatar">'+(s.local?s.other+1:ICONS.robot)+'</span><b>'+escapeHTML(s.local?'플레이어 '+(s.other+1):opponentName(s.mode))+'</b><span class="backs" aria-hidden="true">'+backs+'</span><span class="count" aria-label="손패 '+count+'개">'+count+'</span></div>'+said;
+  return '<div class="opponent'+(s.thinking?' on-turn':'')+'"><span class="avatar">'+(s.local?s.other+1:ICONS.robot)+'</span><b>'+escapeHTML(s.local?'플레이어 '+(s.other+1):opponentName(s.mode))+'</b><span class="backs" aria-hidden="true" data-anchor="opponent">'+backs+'</span><span class="count" data-anchor="opponent" aria-label="손패 '+count+'개">'+count+'</span></div>'+said;
 }
 export function playView(s){
   const {interactive:on,history}=s,atStart=history.cursor===0,atEnd=history.cursor===history.snapshots.length-1;

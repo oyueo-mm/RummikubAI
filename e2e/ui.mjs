@@ -86,6 +86,24 @@ const checks={
     await myTurn(page);assert.ok(await page.locator('.said').innerText());assert.deepEqual(await ids(page,'.rack'),after);
     await still(page);assert.equal(await page.locator('.rack .is-back').count(),0);
   },
+  async 'AI tiles travel one by one at a natural size and a draw leaves the table alone'(browser){
+    const board=[run('red',4,6),run('black',1,4),run('yellow',7,11)],hand=run('red',1,3);
+    const film=async other=>{
+      const state=saved({hand,other,board,mode:'exact-max'});state.game.active=1;
+      const page=await start(await browser.newContext(DESKTOP),state);
+      const still=await page.$$eval('#boardViewport [data-tile]',els=>els.map(e=>Math.round(e.getBoundingClientRect().left)+','+Math.round(e.getBoundingClientRect().top)));
+      await page.waitForFunction(()=>{if(!document.querySelector('.motion-layer .is-flying'))return false;window.film=document.getAnimations();window.film.forEach(a=>a.pause());return true;},null,{polling:'raf'});
+      const frames=await page.evaluate(()=>{const ends=window.film.map(a=>a.effect.getComputedTiming().endTime),end=Math.max(...ends),out=[];for(let i=0;i<=40;i++){window.film.forEach((a,k)=>{a.currentTime=Math.min(end*i/40,ends[k]-.01);});out.push([...document.querySelectorAll('.motion-layer .is-flying')].filter(e=>Number(getComputedStyle(e).opacity)>.5).map(e=>{const r=e.getBoundingClientRect();return{w:r.width,x:r.left+r.width/2,y:r.top+r.height/2};}));}return out;});
+      const now=await page.$$eval('#boardViewport [data-tile]',els=>els.map(e=>Math.round(e.getBoundingClientRect().left)+','+Math.round(e.getBoundingClientRect().top)));
+      return{frames,still,now,size:await page.locator('#boardViewport [data-tile]').first().evaluate(e=>e.offsetWidth)};
+    };
+    const played=await film([...run('blue',5,8),pickTile('black',13)]);
+    assert.ok(played.frames.flat().length>20);
+    assert.ok(played.frames.flat().every(t=>t.w<=played.size*1.2),'a travelling tile is never much larger than a table tile');
+    assert.ok(played.frames.every(tiles=>tiles.every((a,i)=>tiles.every((b,k)=>i===k||Math.hypot(a.x-b.x,a.y-b.y)>8))),'tiles do not travel as one stack');
+    const drew=await film([pickTile('yellow',1),pickTile('blue',12)]);
+    assert.deepEqual(drew.now,drew.still,'the table must not move when the AI only draws');
+  },
   async 'a whole game can be played to its result, tiles conserved every turn'(browser){
     const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),page=await start(context);
     await page.click('[data-mode="greedy"]');await page.click('[data-action="start-ai"]');

@@ -68,12 +68,13 @@ function render(motion=null){
   else if(!overlay&&hadOverlay&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
   return motion?replay(root,before,{...motion,origin:motion.from?anchor(root,motion.from):motion.origin||null}):0;
 }
+const fitted={};
 /** Tiles are sized from the free space so that neither the rack nor the table needs scrolling. */
 function layout(){
   const set=(name,value)=>root.style.setProperty(name,value);
   const inner=el=>{const c=getComputedStyle(el);return{width:el.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight),height:el.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom)};};
   const tall=window.innerHeight,wide=window.innerWidth;
-  const board=(selector,melds,max,name='--board-w',scale=1)=>{const el=root.querySelector(selector);if(!el)return;const box=inner(el);if(box.width>0)set(name,Math.round(fitBoard(melds,box.width,box.height,{max})*scale)+'px');};
+  const board=(selector,melds,max,name='--board-w',scale=1)=>{const el=root.querySelector(selector);if(!el)return;const box=inner(el);if(box.width>0){fitted[selector]=fitBoard(melds,box.width,box.height,{max,keep:fitted[selector]});set(name,Math.round(fitted[selector]*scale)+'px');}};
   if(tab==='play'){
     const rack=root.querySelector('.rack');if(!rack)return;
     const max=Math.max(26,Math.min(58,Math.floor(tall*.074)));
@@ -152,12 +153,12 @@ function aiTurn(motion={}){
       game.board=stableBoard(before,game.board);resetDraft();
       const order=game.board.flat().filter(t=>!known.has(t.id)).map(t=>t.id);recent=new Set(order);
       said=result.action==='meld'?(held-game.racks[1].length)+'개 냈어요':result.action==='draw'?'뽑았어요':'패스';
-      show={before:start,order,from:'opponent',staged:true,back:result.action==='draw',onLand:()=>audio.play(result.action==='draw'?'draw':'ai')};
+      show={before:start,order,from:'opponent',staged:true,late:'.said',back:result.action==='draw',onLand:()=>audio.play(result.action==='draw'?'draw':'ai')};
     }catch(e){notice={text:'AI 오류: '+e.message,error:true};}
     busy=false;if(game.finished)finishGame();else saveGame();
     if(show.back){const from=anchor(root,'bag'),to=anchor(root,'opponent');show.back=from&&to?{from,to}:null;}
     render(show);
-  },Math.max(430,wait+120));
+  },Math.max(600,wait+260));
 }
 function submitTurn(){
   const p=playerIndex(),result=verifyHumanMove(game,draftBoard(),draft.rack,p);
@@ -232,7 +233,7 @@ function showWatch(before,forward=true){
   const last=watch.last;
   if(!forward||!last)return render({before});
   const drew=last.action==='draw';
-  return render({before,order:drew?last.drawn:last.placed,from:'bag',staged:!drew,speed:watchSpeed,onLand:()=>audio.play(drew?'draw':'drop')});
+  return render({before,order:drew?last.drawn:last.placed,from:'bag',staged:!drew,speed:watchSpeed,late:'.seat .said',onLand:()=>audio.play(drew?'draw':'drop')});
 }
 /** Recorded turns are replayed from the record; new turns are only computed at the end of it. */
 function watchNext(){
@@ -268,7 +269,7 @@ function startDemo(){
       else do stepSpectator(demo);while(demo.last.action!=='meld'&&!spectatorFinished(demo));
       demo.game.board=stableBoard(demo.frames.at(-2)?.board||[],demo.game.board);
       const box=table?.getBoundingClientRect();
-      if(box?.width)render({before,order:demo.last?.placed||[],origin:{left:box.left+box.width/2-14,top:box.bottom-44,width:28,area:'hand'},staged:true});
+      if(box?.width)render({before,order:demo.last?.placed||[],origin:{x:box.left+box.width/2,y:box.bottom-24,size:22},staged:true});
     }
     startDemo();
   },2600);
@@ -478,7 +479,7 @@ document.addEventListener('keydown',ev=>{
 
 /* ---------- start ---------- */
 let resizeFrame=0;
-window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{settle();layout();});});
+window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{settle();for(const key in fitted)delete fitted[key];layout();});});
 restoreGame();
 startDemo();
 {const id=location.hash.slice(1);if(TABS.includes(id)&&id!=='home')goTab(id,false);else render();}

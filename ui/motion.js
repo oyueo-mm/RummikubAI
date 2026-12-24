@@ -1,5 +1,5 @@
 /** Tile motion keyed by physical tile id. State is always rendered first; motion only replays how it got there. */
-const EASE='cubic-bezier(.22,.8,.24,1)';
+const SETTLE='cubic-bezier(.22,.8,.24,1)',TRAVEL='cubic-bezier(.45,.05,.25,1)';
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const live=new Set();
 let layer=null,timers=[];
@@ -11,7 +11,12 @@ export function capture(root){
   for(const el of root.querySelectorAll('[data-tile]'))seen.set(el.dataset.tile,{...boxOf(el),area:zoneOf(el)});
   return seen;
 }
-export const anchor=(root,name)=>{const el=root.querySelector('[data-anchor="'+name+'"]');return el&&el.getClientRects().length?{...boxOf(el),area:'anchor'}:null;};
+/** A place on the page that tiles come from or go to, such as the bag or the opponent. Only its centre matters. */
+export function anchor(root,name){
+  for(const el of root.querySelectorAll('[data-anchor="'+name+'"]')){const r=el.getBoundingClientRect();if(r.width)return{x:r.left+r.width/2,y:r.top+r.height/2,size:22};}
+  return null;
+}
+const tileAt=(point,to)=>{const width=Math.min(point.size,to.width),height=to.height*width/to.width;return{left:point.x-width/2,top:point.y-height/2,width,height,area:'anchor',appears:true};};
 
 /** Finish everything immediately; the DOM already shows the final state. */
 export function settle(){
@@ -20,7 +25,7 @@ export function settle(){
   layer?.replaceChildren();
 }
 function run(el,frames,options){
-  const animation=el.animate(frames,{easing:EASE,fill:'backwards',...options});
+  const animation=el.animate(frames,{easing:SETTLE,fill:'backwards',...options});
   live.add(animation);
   const done=()=>live.delete(animation);
   animation.finished.then(done,done);
@@ -32,53 +37,61 @@ function overlay(){
 }
 const shift=(from,to)=>'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+from.width/to.width+')';
 
+const centred=(from,to)=>'translate('+(from.left+from.width/2-to.left-to.width/2)+'px,'+(from.top+from.height/2-to.top-to.height/2)+'px)';
+const place=(node,box)=>{Object.assign(node.style,{left:box.left+'px',top:box.top+'px'});node.style.setProperty('--tile-w',box.width+'px');overlay().append(node);};
+const dropWhenDone=(animation,node)=>animation.finished.then(()=>node.remove(),()=>node.remove());
+
 /** A copy travels above every scroll container while the real tile waits, invisible, at its destination. */
-function fly(el,from,to,{delay,duration,lift}){
+function fly(el,from,to,{start,flight,lift,raise}){
   const copy=el.cloneNode(true);
-  copy.removeAttribute('data-tile');copy.removeAttribute('data-k');copy.tabIndex=-1;
-  copy.classList.add('is-flying');
-  Object.assign(copy.style,{left:to.left+'px',top:to.top+'px'});
-  copy.style.setProperty('--tile-w',to.width+'px');
-  overlay().append(copy);
-  const start=shift(from,to),frames=[{transform:start,offset:0}];
-  const total=lift+duration;
-  if(lift)frames.push({transform:'translateY(-9px) '+start,offset:.55*lift/total},{transform:'translateY(-9px) '+start,offset:lift/total});
-  frames.push({transform:'none',offset:1});
-  run(copy,frames,{delay,duration:total}).finished.then(()=>copy.remove(),()=>copy.remove());
-  run(el,[{opacity:0},{opacity:0}],{delay:0,duration:delay+total,easing:'linear'});
+  copy.removeAttribute('data-tile');copy.removeAttribute('data-k');copy.tabIndex=-1;copy.classList.add('is-flying');
+  place(copy,to);
+  const end=start+flight,at=time=>Math.min(1,time/end),here=centred(from,to),size=' scale('+from.width/to.width+')',frames=[];
+  if(from.appears)frames.push({offset:0,transform:here+size,opacity:0},{offset:at(start),transform:here+size,opacity:0,easing:TRAVEL},{offset:at(start+flight*.18),opacity:1});
+  else if(lift)frames.push({offset:0,transform:here+size,easing:SETTLE},{offset:at(lift),transform:here+' translateY(-10px)'+size},{offset:at(start),transform:here+' translateY(-10px)'+size,easing:TRAVEL});
+  else frames.push({offset:0,transform:here+size},{offset:at(start),transform:here+size,easing:SETTLE});
+  frames.push({offset:1,transform:'translate(0,0) scale(1)',...(from.appears?{opacity:1}:{})});
+  dropWhenDone(run(copy,frames,{duration:end,easing:'linear'}),copy);
+  if(raise)run(copy,[{scale:1},{scale:1.12},{scale:1}],{delay:start,duration:flight,easing:'ease-in-out'});
+  run(el,[{opacity:0},{opacity:0}],{duration:end,easing:'linear'});
 }
 /** Face-down tile between two anchors: a hidden draw never reveals its face. */
 function flyBack(from,to,duration){
-  const back=document.createElement('span');back.className='tile is-back is-flying';
-  Object.assign(back.style,{left:to.left+'px',top:to.top+'px'});
-  const width=Math.max(18,Math.min(34,to.width));back.style.setProperty('--tile-w',width+'px');
-  overlay().append(back);
-  run(back,[{transform:'translate('+(from.left+from.width/2-to.left-width/2)+'px,'+(from.top+from.height/2-to.top-width*.66)+'px)'},{transform:'none',offset:.85,opacity:1},{transform:'none',opacity:0}],{duration}).finished.then(()=>back.remove(),()=>back.remove());
+  const back=document.createElement('span'),width=30,height=width*1.32;back.className='tile is-back is-flying';
+  place(back,{left:to.x-width/2,top:to.y-height/2,width});
+  const start='translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale(1)',end='translate(0,0) scale('+to.size/width+')';
+  dropWhenDone(run(back,[{transform:start},{transform:end}],{duration,easing:TRAVEL}),back);
+  run(back,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.85},{opacity:0}],{duration,easing:'linear'});
 }
 /**
  * Replay the change from `before` to the current DOM and return its length in ms.
- * order: ids played from a hand, moved one after another once the table has been rearranged.
+ * order:  ids played from a hand, or drawn; without an old position they start at `origin`
+ * staged: show a whole turn - pick up, make room on the table, then set the tiles down one by one
+ * late:   selector of elements that only appear once the last tile has landed
  */
-export function replay(root,before,{order=[],origin=null,back=null,speed=1,staged=false,onLand=null}={}){
+export function replay(root,before,{order=[],origin=null,back=null,speed=1,staged=false,late='',onLand=null}={}){
   settle();
   if(document.hidden||reduced()||!root.animate)return 0;
-  const ms=value=>value/speed,sequence=new Map(order.map((id,i)=>[id,i]));
-  const moves=[];
+  const ms=value=>value/speed,sequence=new Map(order.map((id,i)=>[id,i])),slides=[],flights=[];
   for(const el of root.querySelectorAll('[data-tile]')){
-    const id=el.dataset.tile,from=before.get(id)||(sequence.has(id)?origin:null);
-    if(!from)continue;
-    const to=boxOf(el),area=zoneOf(el);
-    if(!to.width||Math.abs(from.left-to.left)+Math.abs(from.top-to.top)+Math.abs(from.width-to.width)<1.5)continue;
-    moves.push({el,id,from,to,flies:from.area!==area});
+    const id=el.dataset.tile,known=before.get(id);
+    if(!known&&!(sequence.has(id)&&origin))continue;
+    const to=boxOf(el);if(!to.width)continue;
+    const from=known||tileAt(origin,to);
+    if(Math.abs(from.left-to.left)+Math.abs(from.top-to.top)+Math.abs(from.width-to.width)<1.5)continue;
+    (from.area===zoneOf(el)?slides:flights).push({el,from,to,rank:sequence.get(id)??0});
   }
-  const slides=moves.filter(m=>!m.flies),flights=moves.filter(m=>m.flies).sort((a,b)=>(sequence.get(a.id)??0)-(sequence.get(b.id)??0));
-  const lift=staged&&flights.length?ms(300):0,slide=ms(staged?430:230),flight=ms(staged?420:230),gap=ms(staged?Math.min(90,520/Math.max(1,flights.length)):18);
-  const opens=staged&&slides.some(m=>m.from.area==='board');
-  for(const m of slides)run(m.el,[{transform:shift(m.from,m.to)},{transform:'none'}],{delay:opens?lift*.6:0,duration:slide});
-  const start=opens?lift*.6+slide*.55:0;
-  flights.forEach((m,i)=>fly(m.el,m.from,m.to,{delay:start+i*gap,duration:flight,lift}));
-  if(back)flyBack(back.from,back.to,ms(520));
-  const landing=flights.length?start+lift+flight+(flights.length-1)*gap:slides.length?(opens?lift*.6:0)+slide:back?ms(520):0;
-  if(onLand&&landing)timers.push(setTimeout(onLand,Math.max(0,landing-60)));
+  flights.sort((a,b)=>a.rank-b.rank);
+  const lift=staged&&flights.some(m=>!m.from.appears)?ms(260):0,opens=staged&&flights.length&&slides.some(m=>m.from.area==='board');
+  const slide=ms(staged?380:230),flight=ms(staged?420:order.length?380:230),gap=ms(staged?Math.min(130,1000/Math.max(1,flights.length)):18);
+  const first=lift+(opens?slide*.85:0);
+  for(const m of slides)run(m.el,[{transform:shift(m.from,m.to)},{transform:'none'}],{delay:opens&&m.from.area==='board'?lift:opens?first:0,duration:slide,easing:staged?TRAVEL:SETTLE});
+  flights.forEach((m,i)=>{
+    const start=first+i*gap;fly(m.el,m.from,m.to,{start,flight,lift,raise:staged||order.length>0});
+    if(onLand)timers.push(setTimeout(onLand,Math.max(0,start+flight-50)));
+  });
+  let landing=flights.length?first+(flights.length-1)*gap+flight:slides.length?slide:0;
+  if(back){flyBack(back.from,back.to,ms(560));landing=Math.max(landing,ms(560));if(onLand)timers.push(setTimeout(onLand,ms(480)));}
+  if(late&&landing)for(const el of root.querySelectorAll(late))run(el,[{opacity:0},{opacity:0}],{duration:landing,easing:'linear'});
   return landing;
 }

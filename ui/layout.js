@@ -16,9 +16,11 @@ export function boardHeight(melds,width,w){
   return rows*rowHeight+(rows-1)*gapY;
 }
 /** Largest tile width that shows the whole table without scrolling. */
-export function fitBoard(melds,width,height,{min=20,max=60}={}){
-  for(let w=max;w>min;w--)if(boardHeight(melds,width,w)<=height)return w;
-  return min;
+export function fitBoard(melds,width,height,{min=20,max=60,keep=0}={}){
+  let best=min;
+  for(let w=max;w>min;w--)if(boardHeight(melds,width,w)<=height){best=w;break;}
+  // One more meld should not resize the whole table: stay at the previous size while it fits and is not far too small.
+  return keep>=min&&keep<=best&&best<keep*1.25?keep:best;
 }
 /** Rack grid that never needs horizontal scrolling. Counts are bucketed so one draw rarely resizes it. */
 export function fitRack(count,width,{min=36,max=58,rows=2,maxRows=4,gap=4,bucket=2,floor=14}={}){
