@@ -108,6 +108,10 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin:64:8 vs hoarder: games 2000 score 94.70% 95% CI [93.74,95.66] (pairs) ms/move 12.948 / 0.147 turns 82.7 A-holds/game 35.46
   safe:weights/value.bin:64:8 vs patient: games 2000 score 94.20% 95% CI [93.18,95.22] (pairs) ms/move 11.151 / 0.308 turns 94.3 A-holds/game 36.09
 
+## 51669016720 r6pool 확정, 9차 중간 모델 선별 (weights/value.bin은 r5half)
+  safe:trained/fleet.bin:64:8 vs safe:weights/value.bin:64:8: games 2000 score 52.40% 95% CI [50.38,54.42] (pairs) ms/move 15.120 / 22.049 turns 117.9 A-holds/game 39.30
+  safe:trained/value-r6pool/value.bin:64:8 vs safe:weights/value.bin:64:8: games 3000 score 58.05% 95% CI [56.45,59.65] (pairs) ms/move 18.246 / 13.785 turns 117.9 A-holds/game 37.78
+
 ## 외부 AI 1차 (시드 71000000~)
   net:weights/value.bin vs filiphalys02: games 400 score 87.75% 95% CI [84.45,91.05] (pairs) ms/move 11.0 / 95.4 max 486 / 5143 ends out 399 count 1 cap 0
   net:weights/value.bin vs hoarder99: games 3000 score 29.10% 95% CI [27.48,30.72] (pairs) ms/move 5.3 / 4.6 max 134 / 1266 ends out 3000 count 0 cap 0
@@ -128,6 +132,7 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin:64:8 vs tactician99: games 2000 score 51.80% 95% CI [49.61,53.99] (pairs) ms/move 16.8 / 14.9 max 2365 / 3129 ends out 1995 count 5 cap 0
 
 ## 외부 AI 3차 (시드 74000000~)
+# m5의 ms/move와 max는 잘못된 값이다. 이유와 다시 잰 값은 bench/external/README.md.
   safe:weights/value.bin:64:8 vs filiphalys02: games 400 score 99.50% 95% CI [98.81,100.19] (pairs) ms/move 21.8 / 37.5 max 478 / 2032 ends out 399 count 1 cap 0
   safe:weights/value.bin:64:8 vs held-big: games 2000 score 99.85% 95% CI [99.68,100.02] (pairs) ms/move 22.8 / 0.0 max 1035 / 2 ends out 2000 count 0 cap 0
   safe:weights/value.bin:64:8 vs held-late: games 2000 score 97.80% 95% CI [97.16,98.44] (pairs) ms/move 20.0 / 0.1 max 3371 / 5 ends out 2000 count 0 cap 0
