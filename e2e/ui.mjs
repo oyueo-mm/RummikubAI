@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {buildTiles,validateMeld} from '../engine.js';
+import {replayRecord} from '../ui/record.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 
 const site=path.resolve(process.env.SITE||path.resolve(import.meta.dirname,'..')),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -104,6 +105,15 @@ const checks={
     const drew=await film([pickTile('yellow',1),pickTile('blue',12)]);
     assert.deepEqual(drew.now,drew.still,'the table must not move when the AI only draws');
   },
+  async 'the AI lays its melds one after another and a press skips to the end'(browser){
+    const other=[...run('blue',5,7),...run('yellow',9,11),pickTile('red',4),pickTile('black',13)],state=saved({hand:run('red',1,3,1),other,board:[run('red',1,3)],mode:'exact-max'});state.game.active=1;
+    const page=await start(await browser.newContext(DESKTOP),state),count=()=>page.locator('#boardViewport [data-tile]').count();
+    const seen=new Set([await count()]),began=Date.now();
+    while(!await page.locator('.my-turn').count()){seen.add(await count());assert.equal(Number(await page.locator('.count').first().innerText())+await count(),11);await page.waitForTimeout(30);}
+    assert.ok(Date.now()-began>700,'the AI takes a moment to think');assert.deepEqual([...seen,await count()].filter((n,i,a)=>a.indexOf(n)===i).length,4,[...seen].join());assert.equal(await count(),10);
+    const quick=await start(await browser.newContext(DESKTOP),state);await quick.waitForTimeout(200);const from=Date.now();await quick.click('#boardViewport',{position:{x:20,y:20}});await myTurn(quick);
+    assert.ok(Date.now()-from<400);assert.equal(await quick.locator('#boardViewport [data-tile]').count(),10);assert.equal(await quick.locator('.is-selected').count(),0);
+  },
   async 'a whole game can be played to its result, tiles conserved every turn'(browser){
     const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),page=await start(context);
     await page.click('[data-mode="greedy"]');await page.click('[data-action="start-ai"]');
@@ -113,11 +123,23 @@ const checks={
       const state=(await save(page))?.game;if(!state)break;
       const all=[...state.bag,...state.racks.flat(),...state.board.flat()].map(t=>t.id);assert.equal(new Set(all).size,106);assert.equal(all.length,106);assert.ok(state.board.every(m=>validateMeld(m).valid));
       await page.evaluate(()=>{const press=a=>document.querySelector('[data-action="'+a+'"]')?.click();press('hint');if(document.querySelector('.toast button')){press('show-hint');press('commit');}else press('draw');});
+      await page.evaluate(()=>new Promise(done=>{const press=()=>{if(document.querySelector('.my-turn,.dialog.result,.float-group'))return done();document.querySelector('#boardViewport').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));setTimeout(press,40);};press();}));
     }
     await page.waitForSelector('.dialog.result');assert.ok(turns>4);
     assert.equal(await page.evaluate(()=>localStorage.getItem('rummikubai-save')),null);
-    await page.keyboard.press('Escape');assert.equal(await page.locator('.dialog').count(),0);
-    await page.click('.float-button');await myTurn(page);assert.equal((await ids(page,'.rack')).length,14);
+    const [record]=await page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-games'))),reel=replayRecord(record);
+    assert.equal(record.ai,'greedy');assert.equal(reel.frames.at(-1).finished,true);assert.ok(record.turns.some(t=>t.p===0&&t.h===1&&t.ms>=0));
+    await page.click('.dialog [data-action="review"]');await page.waitForSelector('.seat-name');
+    assert.equal(await page.locator('.seat-0 .seat-name').innerText(),'나');assert.equal(await page.locator('.records li').count(),record.turns.length);
+    await page.waitForFunction(()=>!document.querySelector('.scrub output').textContent.startsWith('0 '));
+    if(await page.locator('.play-toggle[aria-label="일시정지"]').count())await page.click('.play-toggle');
+    await page.click('[data-watch-seek="'+record.turns.length+'"]');await page.waitForFunction(()=>document.querySelector('[data-action="watch-step"]').disabled&&document.querySelector('.is-winner,.is-draw'));
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="record-save"]')]);assert.deepEqual(JSON.parse(fs.readFileSync(await file.path(),'utf8')),record);
+    await page.click('[data-action="home"]');await page.click('[data-action="games"]');assert.equal(await page.locator('.games li').count(),1);
+    await page.click('[data-game="0"]');await page.waitForSelector('.seat-name');await page.click('[data-action="home"]');await page.click('[data-action="games"]');
+    await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"v":1}')});assert.match(await page.locator('.toast').innerText(),/기보/);
+    await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});await page.waitForSelector('.seat-name');
+    await page.click('[data-tab="play"]');await page.click('[data-k="again"]');await myTurn(page);assert.equal((await ids(page,'.rack')).length,14);
   },
   async 'a game survives a reload; damaged saves are ignored'(browser){
     const context=await browser.newContext(DESKTOP),page=await start(context,saved({hand:run('red',1,8)}));
@@ -182,6 +204,8 @@ const checks={
   async 'dialogs trap focus, close with Escape and give focus back'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="help"]');
     assert.ok(await page.evaluate(()=>document.querySelector('.app-shell').inert&&document.activeElement.closest('.dialog')));
+    await page.keyboard.press('Escape');await page.click('[data-action="start-ai"]');await page.click('[data-action="settings"]');await page.click('.dialog [data-mode="greedy"]');
+    assert.equal(await page.locator('.dialog [data-mode="greedy"]').getAttribute('aria-pressed'),'true','a level can be chosen inside the dialog');await page.keyboard.press('Escape');await page.click('[data-action="help"]');
     await page.check('[data-setting="marks"]');await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'help');assert.equal(await page.locator('[data-marks]').count(),1);
   }

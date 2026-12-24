@@ -115,7 +115,9 @@ button.tile:focus-visible{outline:3px solid #fff;z-index:2}
 .turn-button.commit.is-main small{color:#5c4500}
 .turn-button:disabled,.turn-button[aria-disabled]{opacity:.6}
 .turn-button[aria-disabled] small{color:#fff}
-.float-button{position:absolute;left:50%;top:-54px;transform:translateX(-50%);z-index:3;min-height:42px;padding:0 18px;border:0;border-radius:21px;background:#fff;color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+.float-button,.float-group{position:absolute;left:50%;top:-54px;transform:translateX(-50%);z-index:3}
+.float-group{display:flex;gap:8px}.float-group .float-button{position:static;transform:none}
+.float-button{min-height:42px;padding:0 18px;border:0;border-radius:21px;background:#fff;color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
 
 /* overlays */
 .toast{position:fixed;z-index:400;left:50%;top:64px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);width:max-content;padding:11px 16px;border-radius:10px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;line-height:1.4}
@@ -147,6 +149,12 @@ kbd{padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:va
 .result-row small{float:right;color:var(--muted);font-size:13px;line-height:1.8}
 .result-tiles{--tile-w:26px;display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
 .result-tiles em{font-style:normal;font-size:14px;color:var(--blue-dark);font-weight:700}
+label.button{position:relative;cursor:pointer}
+label.button:focus-within{outline:3px solid #7aa2ff;outline-offset:2px}
+.games{display:flex;flex-direction:column;gap:6px}
+.games button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;min-height:50px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left}
+.games button:hover{border-color:var(--blue)}
+.games b{min-width:42px}.games b,.games span{white-space:nowrap}.games span{font-size:14px}.games small{text-align:right;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .handoff{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--dock);color:#fff}
 .handoff .avatar{width:84px;height:84px;font-size:34px}
 .handoff h2{font-size:26px}
@@ -175,18 +183,22 @@ kbd{padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:va
 .home-choice>.icon:last-child{color:#9aa7b8;width:20px}
 .home-choice span{flex:1;display:flex;flex-direction:column}
 .home-choice b{font-size:17px}.home-choice small{color:var(--muted);font-size:13px}
+.share{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 6px;font-size:14px;font-weight:600;cursor:pointer}
+.share input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--blue)}
+.share small{display:block;color:var(--muted);font-size:13px;font-weight:500}
 .home-table{min-height:0;display:flex;padding:28px;background:var(--table);overflow:hidden}
 .home-table .meld-grid{margin:auto;width:100%}
 .home-table .is-new{outline:0}
 
 /* spectate */
-.main-spectate{background:var(--table)}
+.main-spectate,.main-review{background:var(--table)}
 .spectate{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:minmax(0,1fr) auto}
 .arena-table{grid-column:1;grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;color:var(--on-table)}
 .seat{flex:none;display:flex;align-items:center;gap:14px;padding:9px 18px;background:var(--dock);border:0 solid transparent}
 .seat-1{border-bottom-width:3px}.seat-0{border-top-width:3px}
 .seat.on-turn,.seat.is-winner{border-color:var(--accent)}
 .seat header{width:280px;flex:none;display:flex;align-items:center;gap:6px 9px}
+.seat-name{flex:1;min-width:0;font-size:15px;color:#fff}
 .model-select{flex:1;min-width:0}
 .model-select select{width:100%;height:34px;border-color:#54719f;background:var(--dock);color:#fff;font-size:13px;padding:0 6px}
 .model-select select:disabled{opacity:1;appearance:none;border-color:transparent}
@@ -300,6 +312,7 @@ kbd{padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:va
   .duel{padding:18px 12px}.duel-score{min-width:92px}.duel-score b{font-size:38px}
   .duelist strong{font-size:15px}
 }
+@media(max-width:380px){.transport{column-gap:2px}.transport .icon-button{width:34px}.play-toggle{width:44px;height:44px;margin:0}}
 /* phones held sideways */
 @media(max-height:520px) and (min-width:560px){
   .topbar{height:40px}.table-top{height:36px}.opponent{padding:1px 10px 1px 2px}

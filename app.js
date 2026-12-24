@@ -1,5 +1,6 @@
 import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,applyAiTurn,drawFor,endTurn,AI_MODELS} from './engine.js';
 import {CORE_MODELS,corePlan,coreReady} from './research/rummi-core.js';
+import {WEIGHTS_BASE64} from './research/rummi-data.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
 import {pairedBootstrapCI} from './matchup.js';
 import {startDraft,copyDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
@@ -8,7 +9,10 @@ import {createSoundSystem} from './sound.js';
 import {patch} from './ui/dom.js';
 import {anchor,capture,replay,settle} from './ui/motion.js';
 import {fitBoard,fitRack,stableBoard} from './ui/layout.js';
-import {compareView,handoffView,helpView,homeView,newGameView,opponentName,playView,resultView,shellView,spectateView,toastView} from './ui/views.js';
+import {pauseBetween,thinkingTime,turnSpeed,turnSteps} from './ui/steps.js';
+import {closeRecord,recordTurn,replayRecord,startRecord} from './ui/record.js';
+import {createCollector} from './ui/collect.js';
+import {compareView,gamesView,handoffView,helpView,homeView,newGameView,opponentName,playView,resultView,shellView,spectateView,toastView} from './ui/views.js';
 import {isSavedGame} from './ui/save.js';
 
 const root=document.getElementById('app');
@@ -17,10 +21,11 @@ const readStore=key=>{try{return JSON.parse(storage?.getItem(key)||'null');}catc
 const writeStore=(key,value)=>{try{if(value===null)storage?.removeItem(key);else storage?.setItem(key,JSON.stringify(value));}catch{}};
 const audio=createSoundSystem({AudioContextCtor:window.AudioContext||window.webkitAudioContext,storage});
 const isModel=id=>AI_MODELS.some(m=>m.id===id);
-const TABS=['home','play','spectate','compare'];
+const TABS=['home','play','review','spectate','compare'];
+const VERSION=import.meta.url.match(/\/v-([\w-]+)\//)?.[1]||'dev';
 
 /* ---------- state ---------- */
-const prefs={marks:false,choice:'value-net',...readStore('rummikubai-prefs')};
+const prefs={marks:false,share:true,choice:'value-net',...readStore('rummikubai-prefs')};
 if(!isModel(prefs.choice))prefs.choice='value-net';
 let tab='home',mode='value-net',gameMode='ai',game=createGame(),hasStarted=false,handoff=false,busy=false;
 let draft=startDraft(game),history=makeHistory(draft),selection=[],suggested=new Set(),hintPlan=null,recent=new Set(),said='',rackCols=7,zoom=1;
@@ -28,6 +33,14 @@ let modal=null,pending='ai',resultOpen=false,resultTimer=null,notice=null,notice
 let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123;
 let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0,experiment=null,experimentBusy=false;
 let demo=null,demoTimer=null;
+/* A turn on show: melds appear one by one while `game` still holds the position before it. */
+let act=null,laid=0,stage=null;
+/* The running game's record, the reel under review, and when the current turn began. */
+let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=false;
+const reel=()=>tab==='review'?review:watch;
+const reelEnded=r=>r.review?r.cursor>=r.records.length:spectatorFinished(r);
+const pastGames=()=>{const list=readStore('rummikubai-games');return Array.isArray(list)?list:[];};
+const collector=createCollector({read:()=>readStore('rummikubai-outbox'),write:list=>writeStore('rummikubai-outbox',list.length?list:null),enabled:()=>prefs.share&&location.hostname.endsWith('.github.io')});
 
 const playerIndex=()=>gameMode==='local'?game.active:0;
 const canPlay=()=>tab==='play'&&hasStarted&&!modal&&!busy&&!handoff&&!game.finished&&(gameMode==='local'||game.active===0);
@@ -41,17 +54,18 @@ const openingPoints=()=>{const old=new Set(lockedIds());return draftBoard().filt
 
 /* ---------- rendering ---------- */
 function mainView(){
-  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
-  if(tab==='spectate')return spectateView({watch,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:spectatorFinished(watch)});
+  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
+  if(tab==='spectate'||tab==='review'){const shown=stage||reel();return spectateView({watch:shown,fresh:stage?.fresh,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
-  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo:demo.game.board});
+  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo:demo.game.board,games:pastGames().length,collects:collector.available,share:prefs.share});
 }
 function overlayView(){
   if(modal==='new')return newGameView({mode:prefs.choice,gameMode:pending,inProgress:inProgress()});
   if(modal==='help')return helpView({marks:prefs.marks});
+  if(modal==='games')return gamesView({games:pastGames()});
   if(tab!=='play')return '';
   if(handoff)return handoffView(game.active);
-  if(game.finished&&resultOpen)return resultView({game,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
+  if(game.finished&&resultOpen)return resultView({game,reviewable:!!lastRecord,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
   return '';
 }
 /** Patch the page, size the tiles, then replay tile motion. Returns the motion length in ms. */
@@ -81,11 +95,12 @@ function layout(){
     const fit=fitRack(Math.max(draft.rack.length,game.racks[playerIndex()].length),inner(rack).width,{max,min:Math.min(36,max),maxRows:tall<520?2:4});
     rackCols=fit.cols;set('--rack-w',fit.w+'px');set('--rack-cols',fit.cols);set('--rack-rows',fit.rows);
     board('#boardViewport',[...draft.board.map(g=>g.tiles.length),2],Math.max(fit.w,Math.min(60,max+2)),'--board-w',zoom);
-  }else if(tab==='spectate'){
+  }else if(tab==='spectate'||tab==='review'){
+    const shown=(stage||reel()).game;
     const seat=root.querySelector('.seat-tiles');if(!seat)return;
-    const max=Math.max(20,Math.min(46,Math.floor(tall*.056))),fit=fitRack(Math.max(...watch.game.racks.map(r=>r.length)),inner(seat).width,{max,min:Math.min(26,max),rows:1,maxRows:3,gap:3,bucket:4,floor:16});
+    const max=Math.max(20,Math.min(46,Math.floor(tall*.056))),fit=fitRack(Math.max(...shown.racks.map(r=>r.length)),inner(seat).width,{max,min:Math.min(tall<700?22:26,max),rows:1,maxRows:3,gap:3,bucket:4,floor:16});
     set('--seat-w',fit.w+'px');set('--seat-rows',fit.rows);
-    board('#watchBoard',watch.game.board.map(m=>m.length),Math.min(56,Math.floor(tall*.07)));
+    board('#watchBoard',shown.board.map(m=>m.length),Math.min(56,Math.floor(tall*.07)));
     const list=root.querySelector('.records ol'),current=list?.querySelector('[aria-current]');
     if(current){const top=current.offsetTop-list.offsetTop;if(top<list.scrollTop||top+current.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=top-list.clientHeight/2;}
   }else if(tab==='home')board('#homeTable',demo.game.board.map(m=>m.length),wide<700?36:54);
@@ -96,10 +111,12 @@ function inform(text='',error=false,action=null){clearNotice();if(error)audio.pl
 /* ---------- navigation ---------- */
 const hashFor=id=>id==='home'?'':'#'+id;
 function goTab(next,push=true){
-  if(next==='play'&&!hasStarted)next='home';
+  if(next==='play'&&!hasStarted||next==='review'&&!review)next='home';
   if(tab!==next){
     clearHoldTimer();destroyDrag();selection=[];clearNotice();modal=null;
-    if(tab==='spectate'&&next!=='spectate')pauseWatch();
+    if(tab==='play')act?.finish();
+    if(tab==='review')stopReel();
+    if(tab==='spectate'&&next!=='spectate')stopReel();
     if(tab==='compare'&&next!=='compare')stopBenchmark();
     if(tab==='home'&&next!=='home')stopDemo();
     tab=next;
@@ -113,27 +130,80 @@ window.addEventListener('popstate',()=>{const id=location.hash.slice(1)||'home';
 
 /* ---------- playing ---------- */
 const inProgress=()=>hasStarted&&!game.finished;
-const saveGame=()=>writeStore('rummikubai-save',game.finished?null:{version:1,game,gameMode,mode});
+const saveGame=()=>writeStore('rummikubai-save',game.finished?null:{version:1,game,gameMode,mode,tape});
 function restoreGame(){
   const saved=readStore('rummikubai-save');
   if(!isSavedGame(saved)||!isModel(saved.mode))return;
-  ({game,gameMode,mode}=saved);hasStarted=true;handoff=gameMode==='local';resetDraft();
+  ({game,gameMode,mode}=saved);tape=saved.tape||null;
+  try{if(tape)replayRecord(closeRecord({...tape},game));}catch{tape=null;}
+  hasStarted=true;handoff=gameMode==='local';resetDraft();
 }
 /** A saved or backgrounded game may still owe the AI its move. */
 function wakeGame(){if(gameMode==='ai'&&game.active===1&&!game.finished&&!busy)aiTurn();}
+/* ---------- records ---------- */
+let weightsHash='';
+/** Which engine a recorded AI used (FNV-1a over the weights, plus its options). */
+function engineOf(id){
+  if(!CORE_MODELS[id])return null;
+  if(!weightsHash){let h=0x811c9dc5;for(let i=0;i<WEIGHTS_BASE64.length;i++)h=Math.imul(h^WEIGHTS_BASE64.charCodeAt(i),0x01000193);weightsHash=(h>>>0).toString(16).padStart(8,'0');}
+  return{weights:weightsHash,options:CORE_MODELS[id]};
+}
+function beginTurn(){turnBegan=performance.now();hinted=false;}
+/** Every finished game stays on this device; it is also sent for training unless the player opted out. */
+function archive(){
+  if(!tape)return;
+  const record=closeRecord(tape,game);tape=null;
+  if(record.result==='quit'&&record.turns.length<6)return;
+  lastRecord=record;writeStore('rummikubai-games',[record,...pastGames()].slice(0,30));collector.add(record);
+}
+function openReview(record){
+  let next;try{next=replayRecord(record);}catch(e){return inform(e.message,true);}
+  if(tab==='review')stopReel();
+  review=next;modal=null;resultOpen=false;
+  if(tab==='review')render();else goTab('review');
+  toggleWatch();
+}
+async function openRecordFile(file){
+  if(!file)return;
+  let record;try{if(file.size>1e6)throw 0;record=JSON.parse(await file.text());}catch{return inform('기보 파일을 읽지 못했습니다.',true);}
+  openReview(record);
+}
+function saveRecordFile(record){
+  const link=document.createElement('a'),when=new Date(record.at-new Date(record.at).getTimezoneOffset()*60000).toISOString().slice(0,16).replace(/\D/g,'');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(record)],{type:'application/json'}));link.download='rummikub-'+when+'.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
+
+/* ---------- showing a turn move by move ---------- */
+/** Calls show(step,isLast) for each step, leaving a person's pause in between. */
+function perform(steps,{delay=0,speed=1,show,finish}){
+  const mine=act={finish(){clearTimeout(mine.timer);if(act===mine)act=null;finish();},timer:0};
+  let i=0;
+  const next=()=>{
+    if(act!==mine)return;
+    const step=steps[i++],last=i>=steps.length;if(last)act=null;
+    const length=show(step,last);
+    if(!last)mine.timer=setTimeout(next,length+pauseBetween()/speed);
+  };
+  if(delay)mine.timer=setTimeout(next,delay);else next();
+}
+function dropAct(){if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;}
+
 function clearHint(){suggested=new Set();hintPlan=null;}
 function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
 function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];clearHint();recent=new Set();clearNotice();audio.play('drop');render(motion);}
 function freshGame(){
-  clearTimeout(nextAiTimer);clearTimeout(resultTimer);gameMode=pending;mode=prefs.choice;
+  if(inProgress())archive();
+  clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=pending;mode=prefs.choice;
   game=createGame();game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
+  tape=startRecord(game,{mode:gameMode,ai:mode,engine:engineOf(mode),app:VERSION,id:crypto.randomUUID()});lastRecord=null;beginTurn();
   handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';zoom=1;resetDraft();clearNotice();saveGame();
   if(tab==='play')render();else goTab('play');
 }
 function requestGame(which){pending=which;if(inProgress()&&game.turn>2){modal='new';render();}else freshGame();}
-function advanceHuman(){handoff=false;resetDraft();audio.play('pick');render();}
+function advanceHuman(){handoff=false;beginTurn();resetDraft();audio.play('pick');render();}
 function finishGame(){
-  handoff=false;saveGame();
+  handoff=false;archive();saveGame();
   if(gameMode==='ai'){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
   const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();},900);
 }
@@ -142,29 +212,41 @@ function afterHumanTurn(motion){
   if(gameMode==='local'){handoff=true;selection=[];saveGame();render();}
   else{resetDraft();saveGame();aiTurn(motion);}
 }
+/** The AI thinks, then lays its melds one after another. Pressing the table jumps to the end of its turn. */
 function aiTurn(motion={}){
   const ref=game;busy=true;const wait=render(motion);clearTimeout(nextAiTimer);
   nextAiTimer=setTimeout(()=>{
     if(ref!==game||gameMode!=='ai')return;
-    let show={};
-    try{
-      const before=game.board,known=new Set(lockedIds()),held=game.racks[1].length,start=capture(root);
-      const result=applyAiTurn(game,mode);
-      game.board=stableBoard(before,game.board);resetDraft();
-      const order=game.board.flat().filter(t=>!known.has(t.id)).map(t=>t.id);recent=new Set(order);
+    const next=structuredClone(game),held=game.racks[1].length;let result;
+    try{result=applyAiTurn(next,mode);}
+    catch(e){busy=false;notice={text:'AI 오류: '+e.message,error:true};render();return;}
+    const steps=turnSteps(game.board,next.board),placed=steps.flatMap(s=>s.placed),speed=turnSpeed(steps),motionOf=step=>({order:step.placed,carried:step.carried,from:'opponent',staged:true,human:true,speed,onLand:()=>audio.play('ai')});
+    if(steps.length)next.board=steps.at(-1).board;
+    const commit=()=>{
+      game=next;laid=0;busy=false;if(tape)recordTurn(tape,1,result.action,game);
+      resetDraft();recent=new Set(placed);beginTurn();
       said=result.action==='meld'?(held-game.racks[1].length)+'개 냈어요':result.action==='draw'?'뽑았어요':'패스';
-      show={before:start,order,from:'opponent',staged:true,late:'.said',back:result.action==='draw',onLand:()=>audio.play(result.action==='draw'?'draw':'ai')};
-    }catch(e){notice={text:'AI 오류: '+e.message,error:true};}
-    busy=false;if(game.finished)finishGame();else saveGame();
-    if(show.back){const from=anchor(root,'bag'),to=anchor(root,'opponent');show.back=from&&to?{from,to}:null;}
-    render(show);
-  },Math.max(600,wait+260));
+      if(game.finished)finishGame();else saveGame();
+    };
+    const drawMotion=()=>{const from=anchor(root,'bag'),to=anchor(root,'opponent');return{late:'.said',back:result.action==='draw'&&from&&to?{from,to}:null,onLand:()=>audio.play('draw')};};
+    const finish=()=>{const onTable=new Set(draftBoard().flat().map(t=>t.id));commit();if(tab==='play')render(steps.length?{order:placed.filter(id=>!onTable.has(id)),from:'opponent',onLand:()=>audio.play('ai')}:drawMotion());};
+    if(tab!=='play')return commit();
+    perform(steps,{delay:thinkingTime(steps),speed,finish,show(step,last){
+      if(!step){commit();return render(drawMotion());}
+      if(last){commit();return render({...motionOf(step),late:'.said'});}
+      laid+=step.placed.length;recent=new Set([...recent,...step.placed]);
+      draft={...draft,board:step.board.map((tiles,i)=>({key:'original-'+i,tiles}))};
+      return render(motionOf(step));
+    }});
+  },wait+60);
 }
 function submitTurn(){
   const p=playerIndex(),result=verifyHumanMove(game,draftBoard(),draft.rack,p);
+  const ms=performance.now()-turnBegan;
   if(!result.valid)return inform(hasChanges()?result.reason:'낼 타일을 테이블에 놓거나, 하나 뽑으세요.',true);
   game.board=draftBoard().map(m=>m.slice());game.racks[p]=draft.rack.slice();game.opened[p]=true;game.passes=0;
   game.log.unshift('플레이어 '+(p+1)+' · '+result.added+'개 배치');audio.play('commit');
+  if(tape)recordTurn(tape,p,'meld',game,{ms,hint:hinted});
   if(!game.racks[p].length){game.finished=true;game.winner=p;resetDraft();finishGame();render();return;}
   afterHumanTurn();
 }
@@ -173,6 +255,7 @@ function drawTile(){
   const p=playerIndex(),hadTile=game.bag.length>0;
   game.racks[p]=draft.rack.slice();drawFor(game,p);game.log.unshift('플레이어 '+(p+1)+' · '+(hadTile?'타일 뽑기':'패스'));
   const drawn=hadTile?game.racks[p].at(-1).id:null;
+  if(tape)recordTurn(tape,p,hadTile?'draw':'pass',game,{ms:performance.now()-turnBegan,hint:hinted});
   resetDraft();audio.play('draw');
   if(game.finished){finishGame();render();return;}
   const motion=drawn&&gameMode==='ai'?{order:[drawn],from:'bag'}:{};
@@ -204,7 +287,7 @@ function hint(){
   selection=[];
   if(!plan){clearHint();return inform('지금 낼 수 있는 타일이 없습니다. 하나 뽑으세요.');}
   const left=new Set(plan.remaining.map(t=>t.id));
-  hintPlan=plan;suggested=new Set(rack.filter(t=>!left.has(t.id)).map(t=>t.id));
+  hinted=true;hintPlan=plan;suggested=new Set(rack.filter(t=>!left.has(t.id)).map(t=>t.id));
   inform('최대 '+plan.used+'개 낼 수 있습니다.',false,{id:'show-hint',label:'놓아 보기'});
 }
 function showHint(){
@@ -228,31 +311,43 @@ function setZoom(value){zoom=Math.max(.7,Math.min(2,Math.round(value*20)/20));la
 
 /* ---------- spectating ---------- */
 function pauseWatch(){watchRunning=false;clearTimeout(watchTimer);watchTimer=null;}
-function newWatch(seed=watchSeed,models=watch.models){pauseWatch();watchSeed=seed;watch=createSpectator(seed,models);render();}
-function showWatch(before,forward=true){
-  const last=watch.last;
-  if(!forward||!last)return render({before});
-  const drew=last.action==='draw';
-  return render({before,order:drew?last.drawn:last.placed,from:'bag',staged:!drew,speed:watchSpeed,late:'.seat .said',onLand:()=>audio.play(drew?'draw':'drop')});
-}
-/** Recorded turns are replayed from the record; new turns are only computed at the end of it. */
+function stopReel(){pauseWatch();dropAct();}
+function newWatch(seed=watchSeed,models=watch.models){stopReel();watchSeed=seed;watch=createSpectator(seed,models);render();}
+/** Recorded turns are replayed from the record; new turns are only computed at the end of it.
+ *  Melds are reordered for display only: `engine` keeps the order the models see, so a seed always gives the same match. */
 function watchNext(){
-  if(spectatorFinished(watch)){pauseWatch();render();return 0;}
-  const before=capture(root);
-  try{if(watch.cursor<watch.records.length)seekSpectator(watch,watch.cursor+1);else stepSpectator(watch);}
-  catch(e){pauseWatch();inform('관전 중 오류: '+e.message,true);return 0;}
-  if(spectatorFinished(watch))pauseWatch();
-  return showWatch(before);
+  dropAct();const r=reel();
+  if(reelEnded(r)){pauseWatch();render();return;}
+  const previous=r.game;
+  try{if(r.cursor<r.records.length)seekSpectator(r,r.cursor+1);else{r.game=structuredClone(r.engine||r.game);stepSpectator(r);r.engine=structuredClone(r.game);}}
+  catch(e){pauseWatch();inform('관전 중 오류: '+e.message,true);return;}
+  if(reelEnded(r))pauseWatch();
+  const {last}=r,steps=turnSteps(previous.board,r.game.board),speed=watchSpeed*turnSpeed(steps),placed=[];
+  if(steps.length){r.game.board=steps.at(-1).board;r.frames[r.cursor].board=r.game.board.map(m=>m.slice());}
+  perform(steps,{speed,finish(){stage=null;},show(step,end){
+    let length;
+    if(!step){stage=null;length=render({order:last.drawn,from:'bag',speed,late:'.seat .said',onLand:()=>audio.play('draw')});}
+    else{
+      placed.push(...step.placed);const gone=new Set(placed);
+      stage=end?null:{...r,last:null,fresh:placed.slice(),game:{...previous,board:step.board,racks:previous.racks.map((rack,p)=>p===last.player?rack.filter(t=>!gone.has(t.id)):rack)}};
+      length=render({order:step.placed,carried:step.carried,staged:true,human:true,speed,late:'.seat .said',onLand:()=>audio.play('drop')});
+    }
+    if(end&&watchRunning)scheduleWatch(length+Math.max(40,(450+Math.random()*500)/watchSpeed));
+    return length;
+  }});
 }
-function watchSeek(index){pauseWatch();const forward=index===watch.cursor+1,before=capture(root);seekSpectator(watch,index);showWatch(before,forward);}
+function watchSeek(index){
+  stopReel();const r=reel();if(index===r.cursor+1)return watchNext();
+  const before=capture(root);seekSpectator(r,index);render({before});
+}
 function scheduleWatch(delay=250){
-  clearTimeout(watchTimer);if(!watchRunning||tab!=='spectate')return;
-  watchTimer=setTimeout(()=>{watchTimer=null;if(!watchRunning||tab!=='spectate')return;const played=watchNext();scheduleWatch(played+Math.max(40,650/watchSpeed));},delay);
+  clearTimeout(watchTimer);if(!watchRunning)return;
+  watchTimer=setTimeout(()=>{watchTimer=null;if(watchRunning)watchNext();},delay);
 }
 function toggleWatch(){
   if(watchRunning){pauseWatch();render({});return;}
-  if(spectatorFinished(watch))newWatch(watchSeed+1);
-  watchRunning=true;render({});scheduleWatch();
+  if(reelEnded(reel())){if(tab==='review')watchSeek(0);else newWatch(watchSeed+1);}
+  watchRunning=true;render({});if(!act)scheduleWatch();
 }
 
 /* ---------- home table: the engine playing itself ---------- */
@@ -314,6 +409,9 @@ const ACTIONS={
   'start-local':()=>requestGame('local'),
   'start-watch':()=>{goTab('spectate');if(!watchRunning)toggleWatch();},
   resume:()=>goTab('play'),
+  games:()=>{modal='games';render();},
+  review:()=>{if(lastRecord)openReview(lastRecord);},
+  'record-save':()=>saveRecordFile(review.record),
   home:()=>goTab('home'),
   ready:advanceHuman,
   restart:()=>{if(!modal)pending=gameMode;freshGame();},
@@ -322,8 +420,8 @@ const ACTIONS={
   close:()=>{if(modal)modal=null;else resultOpen=false;render();},
   sound:()=>{audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render({});},
   'watch-toggle':toggleWatch,
-  'watch-step':()=>{if(!watchRunning)watchNext();},
-  'watch-back':()=>{if(!watchRunning&&watch.cursor)watchSeek(watch.cursor-1);},
+  'watch-step':()=>{if(!watchRunning&&!reelEnded(reel()))watchNext();},
+  'watch-back':()=>{if(!watchRunning&&reel().cursor)watchSeek(reel().cursor-1);},
   'watch-new':()=>{newWatch(watchSeed+1);toggleWatch();},
   'watch-replay':()=>{watchSeek(0);toggleWatch();},
   'watch-reveal':()=>{watchReveal=!watchReveal;render();},
@@ -336,10 +434,10 @@ function onAction(action){if(ACTIONS[action])ACTIONS[action]();else if(TURN_ACTI
 root.addEventListener('click',event=>{
   if(suppressClick&&event.detail){suppressClick=false;return;}
   const act=event.target.closest('[data-action]');
-  if(act){
-    if(act.classList.contains('backdrop')&&event.target!==act)return;
+  if(act&&(event.target===act||!act.classList.contains('backdrop'))){
     onAction(act.dataset.action);return;
   }
+  const past=event.target.closest('[data-game]');if(past){openReview(pastGames()[Number(past.dataset.game)]);return;}
   const seek=event.target.closest('[data-watch-seek]');if(seek){watchSeek(Number(seek.dataset.watchSeek));return;}
   const tabButton=event.target.closest('[data-tab]');if(tabButton){goTab(tabButton.dataset.tab);return;}
   const ai=event.target.closest('[data-mode]');if(ai){prefs.choice=ai.dataset.mode;savePrefs();render({});return;}
@@ -354,13 +452,15 @@ root.addEventListener('click',event=>{
 });
 root.addEventListener('change',({target:el})=>{
   if(el.matches('[data-watch-model]')&&!watchRunning&&isModel(el.value)){const models=watch.models.slice();models[Number(el.dataset.watchModel)]=el.value;newWatch(watchSeed,models);}
-  else if(el.matches('[data-watch-speed]')){watchSpeed=Number(el.value)||1;render({});if(watchRunning)scheduleWatch();}
+  else if(el.matches('[data-watch-speed]')){watchSpeed=Number(el.value)||1;render({});if(watchRunning&&!act)scheduleWatch();}
   else if(el.matches('[data-compare-model]')&&!experimentBusy){compareModels[Number(el.dataset.compareModel)]=el.value;experiment=null;render();}
   else if(el.matches('[data-compare-count]')&&!experimentBusy){compareCount=Number(el.value)||20;experiment=null;render();}
   else if(el.matches('[data-compare-seed]')){const value=Number(el.value);if(Number.isSafeInteger(value)&&value>=0){compareSeed=value;experiment=null;render();}}
   else if(el.matches('[data-setting="marks"]')){prefs.marks=el.checked;savePrefs();render();}
+  else if(el.matches('[data-setting="share"]')){prefs.share=el.checked;savePrefs();if(!prefs.share)collector.clear();render({});}
+  else if(el.matches('[data-record-file]')){openRecordFile(el.files[0]);el.value='';}
 });
-root.addEventListener('input',({target:el})=>{if(el.matches('[data-watch-scrub]'))watchSeek(Math.min(Number(el.value),watch.records.length));});
+root.addEventListener('input',({target:el})=>{if(el.matches('[data-watch-scrub]'))watchSeek(Math.min(Number(el.value),reel().records.length));});
 
 /* ---------- pointer: tap, drag, hold, pan, pinch ---------- */
 let gesture=null,drag=null,pan=null,pinch=null,highlight=null,suppressClick=false,holdTimer=null;
@@ -408,6 +508,7 @@ function showHighlight(hit){clearHighlight();if(!hit?.element)return;highlight=h
 /** A finished gesture has already been handled, so only the click it produces is ignored. */
 document.addEventListener('pointerdown',()=>{suppressClick=false;},true);
 root.addEventListener('pointerdown',ev=>{
+  if(tab==='play'&&act&&!modal&&ev.target.closest('.play')){act.finish();suppressClick=true;return;}
   if(!canPlay())return;
   const board=ev.target.closest('#boardViewport'),tile=ev.target.closest('[data-tile]');
   if(board&&ev.pointerType==='touch'){
@@ -462,12 +563,13 @@ document.addEventListener('keydown',ev=>{
   const target=ev.target instanceof Element?ev.target:document.body,typing=/^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName),key=ev.key.toLowerCase(),mod=ev.ctrlKey||ev.metaKey;
   if(ev.key==='Escape'){if(drag){destroyDrag();gesture=null;}else if(modal||resultOpen)ACTIONS.close();else if(selection.length){selection=[];render({});}return;}
   if(root.querySelector('[aria-modal]')||typing||ev.repeat&&!key.startsWith('arrow'))return;
-  if(tab==='spectate'&&!mod){
+  if((tab==='spectate'||tab==='review')&&!mod){
     if(ev.code==='Space'&&target.tagName!=='BUTTON'){ev.preventDefault();toggleWatch();}
     else if(ev.key==='ArrowRight'){ev.preventDefault();ACTIONS['watch-step']();}
     else if(ev.key==='ArrowLeft'){ev.preventDefault();ACTIONS['watch-back']();}
     return;
   }
+  if(tab==='play'&&act&&!mod&&(key==='enter'||ev.code==='Space')&&target.tagName!=='BUTTON'){ev.preventDefault();act.finish();return;}
   if(!canPlay())return;
   const tile=target.closest('[data-tile]');
   if(mod){if(key==='z'||key==='y'){ev.preventDefault();useHistory(key==='y'||ev.shiftKey?'redo':'undo');}return;}
@@ -482,4 +584,5 @@ let resizeFrame=0;
 window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{settle();for(const key in fitted)delete fitted[key];layout();});});
 restoreGame();
 startDemo();
+collector.flush();window.addEventListener('online',()=>collector.flush());
 {const id=location.hash.slice(1);if(TABS.includes(id)&&id!=='home')goTab(id,false);else render();}

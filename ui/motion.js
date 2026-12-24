@@ -66,31 +66,35 @@ function flyBack(from,to,duration){
 /**
  * Replay the change from `before` to the current DOM and return its length in ms.
  * order:  ids played from a hand, or drawn; without an old position they start at `origin`
- * staged: show a whole turn - pick up, make room on the table, then set the tiles down one by one
+ * staged: show a move - pick up, make room on the table, then set the tiles down one by one
+ * carried: ids moved between melds; they travel above the table like tiles from a hand
+ * human:  uneven pace, as if a person were laying the tiles
  * late:   selector of elements that only appear once the last tile has landed
  */
-export function replay(root,before,{order=[],origin=null,back=null,speed=1,staged=false,late='',onLand=null}={}){
+export function replay(root,before,{order=[],origin=null,back=null,speed=1,staged=false,carried=[],human=false,late='',onLand=null}={}){
   settle();
   if(document.hidden||reduced()||!root.animate)return 0;
-  const ms=value=>value/speed,sequence=new Map(order.map((id,i)=>[id,i])),slides=[],flights=[];
+  const ms=value=>value/speed,sequence=new Map([...carried,...order].map((id,i)=>[id,i])),moved=new Set(carried),slides=[],flights=[];
   for(const el of root.querySelectorAll('[data-tile]')){
     const id=el.dataset.tile,known=before.get(id);
     if(!known&&!(sequence.has(id)&&origin))continue;
     const to=boxOf(el);if(!to.width)continue;
     const from=known||tileAt(origin,to);
     if(Math.abs(from.left-to.left)+Math.abs(from.top-to.top)+Math.abs(from.width-to.width)<1.5)continue;
-    (from.area===zoneOf(el)?slides:flights).push({el,from,to,rank:sequence.get(id)??0});
+    (from.area===zoneOf(el)&&!moved.has(id)?slides:flights).push({el,from,to,rank:sequence.get(id)??0});
   }
   flights.sort((a,b)=>a.rank-b.rank);
   const lift=staged&&flights.some(m=>!m.from.appears)?ms(260):0,opens=staged&&flights.length&&slides.some(m=>m.from.area==='board');
-  const slide=ms(staged?380:230),flight=ms(staged?420:order.length?380:230),gap=ms(staged?Math.min(130,1000/Math.max(1,flights.length)):18);
-  const first=lift+(opens?slide*.85:0);
+  const slide=ms(staged?380:230),flight=ms(staged?420:order.length?380:230),even=ms(staged?Math.min(130,1000/Math.max(1,flights.length)):18);
+  const first=lift+(opens?slide*.85:0),starts=[];
+  // A group picked up from the table is set down together; tiles from the hand follow one by one.
+  for(const [i,m] of flights.entries())starts.push(i?starts[i-1]+(human?ms(moved.has(m.el.dataset.tile)?70:150+Math.random()*150):even):first);
   for(const m of slides)run(m.el,[{transform:shift(m.from,m.to)},{transform:'none'}],{delay:opens&&m.from.area==='board'?lift:opens?first:0,duration:slide,easing:staged?TRAVEL:SETTLE});
   flights.forEach((m,i)=>{
-    const start=first+i*gap;fly(m.el,m.from,m.to,{start,flight,lift,raise:staged||order.length>0});
+    const start=starts[i];fly(m.el,m.from,m.to,{start,flight,lift,raise:staged||order.length>0});
     if(onLand)timers.push(setTimeout(onLand,Math.max(0,start+flight-50)));
   });
-  let landing=flights.length?first+(flights.length-1)*gap+flight:slides.length?slide:0;
+  let landing=flights.length?starts.at(-1)+flight:slides.length?slide:0;
   if(back){flyBack(back.from,back.to,ms(560));landing=Math.max(landing,ms(560));if(onLand)timers.push(setTimeout(onLand,ms(480)));}
   if(late&&landing)for(const el of root.querySelectorAll(late))run(el,[{opacity:0},{opacity:0}],{duration:landing,easing:'linear'});
   return landing;

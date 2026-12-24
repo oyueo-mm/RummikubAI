@@ -23,6 +23,8 @@ export const ICONS={
   people:icon('<circle cx="8.500" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.400"/><path d="M3 19c0-3.300 2.400-5.500 5.500-5.500S14 15.700 14 19M15.500 14c3 0 5 1.900 5 5"/>'),
   watch:icon('<rect x="3.500" y="5" width="17" height="12" rx="1.500"/><path d="M8 20.500h8M10.500 8.800v4.400L14 11l-3.500-2.200Z"/>'),
   chart:line('M5 19V10M12 19V5M19 19v-6'),
+  save:line('M12 4v11M7 10.5l5 5 5-5M4 20h16'),
+  history:line('M4 5v5h5M4.6 10A8 8 0 1 1 4 14M12 8v4.5l3 2'),
   arrow:line('M5 12h14M13 6l6 6-6 6'),
   back:line('M12 4v11M7 10.500l5 5 5-5M5 20h14')
 };
