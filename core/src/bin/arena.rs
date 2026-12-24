@@ -41,7 +41,7 @@ fn main() {
                         let who = g.active ^ seat;
                         let o = g.obs();
                         let t0 = Instant::now();
-                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, w, k) => ag.choose_safe(n, &o, *w, *k, &mut r),
+                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, w, k) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0 };
                         t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;
                         if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy | P::Hoarder | P::Patient) && !ag.cands.is_empty() { hold += 1; }

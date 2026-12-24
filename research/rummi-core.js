@@ -16,10 +16,11 @@ export const coreReady=()=>core!==null;
 const io=()=>new Uint8Array(core.memory.buffer,core.io_ptr(),4096);
 const counts=tiles=>{const c=new Uint8Array(NT);for(const t of tiles)c[typeOf(t)]++;return c;};
 
-/** worlds: <0 exact "most tiles", 0 value network, >0 belief search with that many worlds. */
+/** horizon 0 with worlds: value network, weighed by the opponent's chance to go out next turn.
+ *  worlds: <0 exact "most tiles", 0 value network, >0 belief search with that many worlds. */
 export const CORE_MODELS={
   'exact-max':{worlds:-1,keep:0,horizon:0,prior:0,margin:0},
-  'value-net':{worlds:0,keep:0,horizon:0,prior:0,margin:0},
+  'value-net':{worlds:64,keep:8,horizon:0,prior:0,margin:0},
   'belief-net':{worlds:96,keep:8,horizon:250,prior:8,margin:.08}
 };
 
