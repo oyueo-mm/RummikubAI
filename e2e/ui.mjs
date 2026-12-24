@@ -37,6 +37,8 @@ const start=async(context,state,options={})=>{
 const ids=(page,selector)=>page.$$eval(selector+' [data-tile]',els=>els.map(e=>e.dataset.tile));
 const myTurn=page=>page.waitForSelector('.my-turn');
 const still=page=>page.waitForFunction(()=>!document.querySelector('.motion-layer')?.childElementCount&&!document.getAnimations().some(a=>a.effect.getTiming().iterations!==Infinity));
+/** Firefox can deliver a click a moment after the press was sent, so the turn number is awaited, not read once. */
+const turnShown=(page,n)=>page.waitForFunction(n=>document.querySelector('.scrub output').textContent.startsWith(n+' /'),n);
 const save=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-save')));
 const centre=async(page,selector)=>{const b=await page.locator(selector).boundingBox();return[b.x+b.width/2,b.y+b.height/2];};
 const drag=async(page,from,to)=>{await page.mouse.move(...from);await page.mouse.down();await page.mouse.move(from[0]+12,from[1]-12);await page.mouse.move(...to,{steps:4});await page.mouse.up();};
@@ -199,9 +201,9 @@ const checks={
     await page.waitForFunction(()=>document.querySelectorAll('.records li').length>=12);
     assert.ok(await page.evaluate(()=>window.kept.el.isConnected&&window.kept.board.isConnected&&document.activeElement===window.kept.el&&scrollY===0));
     await page.click('[data-action="watch-toggle"]');const count=await page.locator('.records li').count();
-    await page.click('[data-watch-seek="4"]');assert.match(await page.locator('.scrub output').innerText(),/^4 \//);
-    await page.keyboard.press('ArrowLeft');assert.match(await page.locator('.scrub output').innerText(),/^3 \//);
-    await page.click('[data-action="watch-step"]');assert.match(await page.locator('.scrub output').innerText(),/^4 \//);
+    await page.click('[data-watch-seek="4"]');await turnShown(page,4);
+    await page.keyboard.press('ArrowLeft');await turnShown(page,3);
+    await page.click('[data-action="watch-step"]');await turnShown(page,4);
     assert.equal(await page.locator('.records li').count(),count,'stepping through the past keeps the record');
     await page.click('[data-action="watch-reveal"]');assert.equal(await page.locator('.seat-tiles .face').count(),0);
     await page.click('[data-action="watch-toggle"]');await page.click('[data-tab="home"]');await page.waitForTimeout(400);
