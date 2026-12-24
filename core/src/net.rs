@@ -1,6 +1,6 @@
 //! Small value network: P(win) for the player who has just moved, from public information
 //! plus their own hand. Inputs are sparse binary features.
-use crate::game::{penalty, total, Obs};
+use crate::game::{penalty, total, value_of, Obs};
 use crate::rng::Rng;
 use crate::solver::NT;
 
@@ -12,7 +12,11 @@ const NF_V2: usize = NF_V1 + 21;
 /// Inputs for large hands and long waits, added when training found that waiting wins: the older
 /// inputs above stop at 20 tiles, 200 points and 5 draws in a row.
 const WIDE: usize = 25;
-pub const NF: usize = NF_V2 + 6 * WIDE;
+const NF_V3: usize = NF_V2 + 6 * WIDE;
+/// Our points minus what the opponent's tiles are worth on average (exactly, once the bag is empty),
+/// in steps of 10: the count that decides games in which nobody goes out.
+const DIFF: usize = 41;
+pub const NF: usize = NF_V3 + 2 * DIFF;
 pub const NP: usize = NF * H1 + H1 + H1 * H2 + H2 + H2 + 1;
 
 /// Active features of an afterstate (`o` already reflects the move). `singles` is
@@ -52,6 +56,10 @@ pub fn features(o: &Obs, singles: u64, left: usize, f: &mut Vec<u16>) {
         if x > seen { on(b + (x - seen - 1).min(WIDE - 1)); }
         b += WIDE;
     }
+    let hidden: u32 = (0..NT).map(|t| (2 - o.hand[t] - o.table[t]) as u32 * value_of(t)).sum();
+    let theirs = hidden as f32 * o.opp_n as f32 / unseen.max(1) as f32;
+    let step = ((penalty(&o.hand) as f32 - theirs) / 10.0).round().clamp(-20.0, 20.0) as i32 + 20;
+    on(b + step as usize + if o.bag_n == 0 { DIFF } else { 0 });
 }
 
 /// Apply a colour permutation to a feature list (training augmentation).
@@ -147,7 +155,7 @@ impl Net {
         let b = std::fs::read(p).unwrap();
         let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
         // Files from before some inputs were added: those inputs start with no effect.
-        for old in [NF_V1, NF_V2] {
+        for old in [NF_V1, NF_V2, NF_V3] {
             if w.len() == NP - (NF - old) * H1 { w.splice(old * H1..old * H1, vec![0.0; (NF - old) * H1]); }
         }
         assert_eq!(w.len(), NP, "weight file has the wrong shape");

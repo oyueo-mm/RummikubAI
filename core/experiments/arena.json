@@ -1,17 +1,9 @@
 {
-  "note": "Screening: look one or two turns ahead once the bag is empty, against the same AI without it.",
+  "note": "Release candidate, seeds written before the run: r6pool (58.1% against the default over 3000 fresh games) with the look-ahead for the empty bag, against the default weights without it. The release takes the look-ahead only if its own screening (run 51672287706) shows a gain.",
+  "weights_run": "51619751973",
+  "export": "value-r6pool",
   "matches": [
-    {
-      "a": "safe:weights/value.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8",
-      "pairs": 500,
-      "seed": 33600000
-    },
-    {
-      "a": "safe:weights/value.bin:64:8:8-3",
-      "b": "safe:weights/value.bin:64:8",
-      "pairs": 300,
-      "seed": 33600000
-    }
+    {"a": "safe:trained/value-r6pool/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8", "pairs": 1000, "seed": 56500000},
+    {"a": "safe:trained/value-r6pool/value.bin:64:8:8", "b": "patient", "pairs": 1000, "seed": 56600000}
   ]
 }
