@@ -67,6 +67,7 @@
 - 성능 수치는 `docs/readme/results.json`에만 고치고 `node scripts/readme/results.mjs`로 표와 차트를 만든다. 본문에는 승률을 직접 쓰지 않아 서로 어긋나지 않게 한다.
 - 기본 가중치가 바뀌면 results.json과 함께 README의 학습 판 수, 재현 명령의 시드, 관전 영상 설명도 고친다. 화면이나 가중치가 바뀌면 `node scripts/readme/capture.mjs`로 다시 찍는다.
 - 2026-12-25: 외부 AI 결과를 앞에 두고, 구간이 50%를 포함하면 차트에 "우열 불분명"이라고 표시한다(`results.mjs`가 자동으로 정함). 첫 대국의 설명과 손패 그래프는 `story.mjs`가 실제로 대국을 다시 두어 만든다.
+- 홈 화면도 `docs/readme/results.json`의 첫 번째 묶음을 읽는다. 외부 AI 묶음을 맨 앞에 두고 항목 이름을 바꾸지 않는다. 이전 버전의 결과면 `source`에 "직전 버전"이라고 쓴다.
 - Exact Max 대 Strategic+ 600판을 같은 시드로 재현해 498승 102패, 300쌍 bootstrap 95% 구간 80.2~85.7%를 얻었다.
 
 ## 2026-12-24 · 버전 폴더로 배포
