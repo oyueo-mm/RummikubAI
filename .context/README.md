@@ -15,6 +15,7 @@
 | `UI_UX.md` | 인터페이스 원칙 및 조작 상세 |
 | `AI_RESEARCH.md` | AI 모델, 기준선, 실험 설계 및 한계 |
 | `DECISIONS.md` | 변경 결정과 이유 |
+| [`docs/research/`](../docs/research/README.md) | 시도한 기법 전체와 실험 결과(실패·중단 포함). 실험이 끝나면 여기에도 적는다 |
 
 ## 업데이트 규칙
 
