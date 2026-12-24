@@ -109,7 +109,9 @@ const checks={
     const other=[...run('blue',5,7),...run('yellow',9,11),pickTile('red',4),pickTile('black',13)],state=saved({hand:run('red',1,3,1),other,board:[run('red',1,3)],mode:'exact-max'});state.game.active=1;
     const page=await start(await browser.newContext(DESKTOP),state),count=()=>page.locator('#boardViewport [data-tile]').count();
     const seen=new Set([await count()]),began=Date.now();
-    while(!await page.locator('.my-turn').count()){seen.add(await count());assert.equal(Number(await page.locator('.count').first().innerText())+await count(),11);await page.waitForTimeout(30);}
+    // Both numbers come from one call: a meld may land between two.
+    const both=()=>page.evaluate(()=>[document.querySelectorAll('#boardViewport [data-tile]').length,Number(document.querySelector('.count').textContent)]);
+    while(!await page.locator('.my-turn').count()){const [table,hand]=await both();seen.add(table);assert.equal(table+hand,11);await page.waitForTimeout(30);}
     assert.ok(Date.now()-began>700,'the AI takes a moment to think');assert.deepEqual([...seen,await count()].filter((n,i,a)=>a.indexOf(n)===i).length,4,[...seen].join());assert.equal(await count(),10);
     const quick=await start(await browser.newContext(DESKTOP),state);await quick.waitForTimeout(200);const from=Date.now();await quick.click('#boardViewport',{position:{x:20,y:20}});await myTurn(quick);
     assert.ok(Date.now()-from<400);assert.equal(await quick.locator('#boardViewport [data-tile]').count(),10);assert.equal(await quick.locator('.is-selected').count(),0);

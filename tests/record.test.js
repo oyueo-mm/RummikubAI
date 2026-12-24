@@ -51,18 +51,22 @@ test('forged or damaged records are refused',()=>{
   for(const junk of [null,{},[],'x'])assert.throws(()=>replayRecord(junk));
 });
 test('finished games wait offline, are sent once and respect the switch',async()=>{
-  let list=null,on=true,online=false;const sent=[];
-  const c=createCollector({form:{action:'https://form.test/x',field:'entry.1'},read:()=>list,write:next=>{list=next;},enabled:()=>on,send:async(url,options)=>{if(!online)throw Error('offline');sent.push([url,options]);}});
+  let list=null,on=true,status=0;const sent=[];
+  const c=createCollector({database:'https://db.test',read:()=>list,write:next=>{list=next;},enabled:()=>on,send:async(url,options)=>{if(!status)throw Error('offline');sent.push([url,options]);return{ok:status<300,status};}});
   await c.add({id:'a'});await c.add({id:'b'});await c.add({id:'b'});assert.equal(list.length,2);
-  online=true;assert.equal(await c.flush(),2);assert.deepEqual(list,[]);assert.deepEqual(sent.map(s=>JSON.parse(s[1].body.get('entry.1')).id),['a','b']);
-  assert.equal(sent[0][1].credentials,'omit');assert.equal(sent[0][1].mode,'no-cors');
-  on=false;await c.add({id:'c'});assert.deepEqual(list,[]);assert.equal(sent.length,2);
-  const none=createCollector({form:{action:'',field:''},read:()=>null,write:()=>assert.fail(),send:()=>assert.fail()});await none.add({id:'z'});assert.equal(none.available,false);
+  status=503;await c.flush();assert.equal(list.length,2,'a server problem keeps the games');sent.length=0;
+  status=204;assert.equal(await c.flush(),2);assert.deepEqual(list,[]);
+  assert.deepEqual(sent.map(([url,o])=>[url,o.method,o.credentials,JSON.parse(JSON.parse(o.body)).id]),['a','b'].map(id=>['https://db.test/games/'+id+'.json?print=silent','PUT','omit',id]));
+  status=401;assert.equal(await c.add({id:'a'}),0);assert.deepEqual(list,[],'a refused record is not sent forever');
+  on=false;await c.add({id:'c'});assert.deepEqual(list,[]);
+  const none=createCollector({database:'',read:()=>null,write:()=>assert.fail(),send:()=>assert.fail()});await none.add({id:'z'});assert.equal(none.available,false);
 });
 test('collected exports are checked record by record',async()=>{
   const {execFileSync}=await import('node:child_process'),fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'games-')),good=games[0].record,forged={...games[1].record,left:[1,2]},quote=r=>'"'+JSON.stringify(r).replaceAll('"','""')+'"';
   fs.writeFileSync(path.join(dir,'in.csv'),['time,record',...[good,good,forged].map(r=>'2026-12-24 1:00,'+quote(r)),'2026-12-24 1:00,hello'].join('\n'));
   const text=execFileSync('node',['scripts/harness/games.mjs',path.join(dir,'in.csv'),path.join(dir,'out.jsonl')],{encoding:'utf8'});
+  fs.writeFileSync(path.join(dir,'db.json'),JSON.stringify({games:{a:JSON.stringify(good),b:JSON.stringify(forged)}}));
+  assert.match(execFileSync('node',['scripts/harness/games.mjs',path.join(dir,'db.json')],{encoding:'utf8'}),/valid 1, repeated 0/);
   assert.match(text,/valid 1, repeated 1/);assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'out.jsonl'),'utf8')),good);fs.rmSync(dir,{recursive:true});
 });

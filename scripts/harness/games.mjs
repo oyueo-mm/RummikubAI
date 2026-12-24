@@ -1,11 +1,12 @@
-/** Check collected game records before training: node scripts/harness/games.mjs <export.csv|records.jsonl> [out.jsonl]
- *  Anyone can submit to the form, so every record is replayed under the rules; forged, damaged and repeated ones are dropped. */
+/** Check collected game records before training: node scripts/harness/games.mjs <database export.json|.csv|.jsonl> [out.jsonl]
+ *  Anyone can submit a record, so every record is replayed under the rules; forged, damaged and repeated ones are dropped. */
 import fs from 'node:fs';
 import {replayRecord} from '../../ui/record.js';
 const [input,out]=process.argv.slice(2);
-if(!input)throw Error('Usage: games.mjs <export.csv|records.jsonl> [out.jsonl]');
-/** Cells of a CSV export, or the lines of a JSONL file. */
+if(!input)throw Error('Usage: games.mjs <database export.json|.csv|.jsonl> [out.jsonl]');
+/** The records of a database export, the cells of a CSV file, or the lines of a JSONL file. */
 function cells(text){
+  try{const all=JSON.parse(text);if(all.games||!all.v)return Object.values(all.games||all).map(String);}catch{/* not one JSON document */}
   if(text.trimStart().startsWith('{'))return text.split('\n');
   const found=[];for(const match of text.matchAll(/"((?:[^"]|"")*)"|[^,\r\n]+/g))found.push(match[1]===undefined?match[0]:match[1].replaceAll('""','"'));return found;
 }

@@ -1,31 +1,32 @@
-/** Sends finished games to a write-only form. Nothing here can read, change or delete what others sent. */
-/** Public address of the form; submissions can only be read by the form's owner. */
-export const FORM={action:'',field:''};
+/** Sends finished games to a database that only accepts new records: its rules let nobody read, change or delete them. */
+/** Public address of the database (not a secret). What it accepts is decided by database.rules.json. */
+export const DATABASE='';
 const MAX_QUEUE=40,MAX_SIZE=40000;
 
 /**
- * Games wait in `storage` until a request goes through, so being offline loses nothing.
- * The form answers without CORS headers: a resolved request means "delivered", not "accepted".
+ * Games wait in `storage` until the database has answered, so being offline loses nothing.
+ * A refusal is final: the record is already there, or the rules will never accept it.
  */
-export function createCollector({form=FORM,read,write,send=(url,options)=>fetch(url,options),enabled=()=>true}){
+export function createCollector({database=DATABASE,read,write,send=(url,options)=>fetch(url,options),enabled=()=>true}){
   let busy=false;
   const queue=()=>{const list=read();return Array.isArray(list)?list:[];};
   async function flush(){
-    if(busy||!form.action||!enabled())return 0;
+    if(busy||!database||!enabled())return 0;
     busy=true;let sent=0;
     try{
       for(let next;enabled()&&(next=queue()[0]);){
-        await send(form.action,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',body:new URLSearchParams({[form.field]:JSON.stringify(next)})});
-        write(queue().filter(r=>r.id!==next.id));sent++;
+        const reply=await send(database+'/games/'+next.id+'.json?print=silent',{method:'PUT',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify(JSON.stringify(next))});
+        if(!reply.ok&&![400,401,403].includes(reply.status))break;
+        write(queue().filter(r=>r.id!==next.id));if(reply.ok)sent++;
       }
     }catch{/* offline: keep the queue for the next try */}finally{busy=false;}
     return sent;
   }
   return{
-    available:!!form.action,
+    available:!!database,
     flush,
     add(record){
-      if(!form.action||!enabled()||JSON.stringify(record).length>MAX_SIZE)return Promise.resolve(0);
+      if(!database||!enabled()||JSON.stringify(record).length>MAX_SIZE)return Promise.resolve(0);
       write([...queue().filter(r=>r.id!==record.id),record].slice(-MAX_QUEUE));
       return flush();
     },

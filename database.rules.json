@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "games": {
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "$id.matches(/^[0-9a-f-]{36}$/) && newData.isString() && newData.val().length > 200 && newData.val().length <= 40000 && newData.val().contains('2p-open30-joker0')"
+      }
+    }
+  }
+}
