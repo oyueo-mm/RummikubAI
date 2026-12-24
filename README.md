@@ -3,50 +3,110 @@
 [![CI](https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml)
 [![Pages](https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml/badge.svg?branch=main)](https://oyueo-mm.github.io/RummikubAI/)
 
-자기대국으로 학습한 2인용 루미큐브 AI입니다. 설치 없이 브라우저에서 바로 상대할 수 있고, AI끼리 두는 대국을 보거나 모델의 승률을 직접 비교할 수 있습니다.
+**참았다가 한 번에 끝낼 줄 아는 루미큐브 AI**와 브라우저에서 바로 둘 수 있습니다. 설치와 가입이 필요 없습니다.
 
-### [▶ 웹에서 플레이](https://oyueo-mm.github.io/RummikubAI/)
+### [▶ 지금 플레이하기](https://oyueo-mm.github.io/RummikubAI/)
 
-[AI가 수를 고르는 방법](#ai가-수를-고르는-방법) · [성능](#성능) · [조작법](#조작법) · [직접 실행하기](#직접-실행하기) · [한계](#한계)
+[할 수 있는 것](#할-수-있는-것) · [얼마나 강한가](#얼마나-강한가) · [수를 고르는 방법](#수를-고르는-방법) · [조작법](#조작법) · [직접 실행하기](#직접-실행하기)
 
-![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 53턴에 23개를 한 번에 내려놓고 55턴에 이긴다.](docs/readme/spectate.gif)
+<!-- story:start -->
+![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 59턴에 27개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
 
-*Value Net(아래쪽)은 낼 수 있어도 모으는 편이 유리하다고 보면 일부러 뽑습니다. 이 대국에서는 20번을 그렇게 참다가 53턴에 23개를 한 번에 내려놓고, 다음 차례에 이겼습니다.*
+아래쪽이 이 저장소의 기본 AI인 Value Net입니다. 낼 수 있는데도 22번 뽑았고, 59턴에 남은 27개를 한 번에 내려놓고 이겼습니다.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
+  <img src="docs/readme/story-light.svg" width="600" alt="한 대국에서 두 AI의 손패 수. Value Net은 29개까지 모은 뒤 59턴에 0개가 된다.">
+</picture>
+<!-- story:end -->
+
+루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신과 약 23만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
 
 ## 할 수 있는 것
 
-| 메뉴 | 내용 |
-| --- | --- |
-| **AI와 플레이** | 쉬움·보통·어려움·최강 네 단계입니다. 기본값인 최강은 Value Net이 상대합니다. 다른 연구 모델 9종도 고를 수 있고, 하던 대국은 나중에 이어서 할 수 있습니다. |
-| **사람과 플레이** | 한 기기에서 두 사람이 번갈아 둡니다. 차례가 바뀔 때 손패를 가립니다. |
-| **AI 대국 관전** | 두 모델의 손패를 모두 보면서 0.5~8배속으로 재생하고, 원하는 턴으로 옮겨 가며 봅니다. |
-| **AI 비교** | 같은 패로 자리를 바꿔 가며 20·40·100판을 두고 승률을 냅니다. |
+- **AI와 플레이:** 쉬움, 보통, 어려움, 최강 중에서 고릅니다. AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있습니다.
+- **사람과 플레이:** 한 기기에서 두 사람이 번갈아 둡니다. 차례가 바뀔 때 손패를 가립니다.
+- **지난 대국 다시 보기:** 끝난 판을 한 턴씩 되짚어 봅니다. 최근 30판이 기기에 남고, 기보 파일로 저장할 수 있습니다.
+- **AI 대국 관전:** 두 AI의 손패를 모두 보면서 대국을 지켜봅니다. 신경망 AI라면 스스로 예측한 승률도 나옵니다.
+- **AI 비교:** 모델 13종 가운데 둘을 골라 20·40·100판을 붙여 봅니다.
 
-모든 계산은 브라우저 안에서 이루어지며 서버나 API 키가 필요 없습니다.
+## 얼마나 강한가
 
-## AI가 수를 고르는 방법
+기본 AI인 Value Net이 각 상대와 둔 결과입니다. 같은 패로 자리를 바꿔 두 판씩 뒀습니다. 점수율은 승리를 1점, 무승부를 0.5점으로 계산하고, 가로 막대는 95% 신뢰구간입니다.
 
-```mermaid
-flowchart LR
-    A["공개 정보<br/>내 손패, 테이블,<br/>상대 타일 수"] --> B["정확 솔버<br/>둘 수 있는<br/>후보 수 생성"]
-    A --> D["타일 뽑기<br/>나올 수 있는<br/>타일별 평균"]
-    B --> C["가치망<br/>각 수를 둔 뒤의<br/>승률 예측"]
-    D --> C
-    C --> E["승률이 가장<br/>높은 수 선택"]
+<!-- results:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
+  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. rummi-online 상대 96.3%, filiphalys02 상대 95.5%, tactician 상대 92.8%, m5 상대 60.6%, tactician99 상대 51.8%, hoarder99 상대 50.4%, Strategic+ 상대 97.8%, Exact Max 상대 96.8%, Hoarder 상대 51.8%, Patient 상대 50.2%">
+</picture>
+
+<details>
+<summary>대국 수, 계산 시간, 시드 보기</summary>
+
+**다른 사람이 만든 AI**
+
+| 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
+| --- | ---: | ---: | ---: | ---: |
+| rummi-online | 96.3% | 94.4–98.1% | 400판 | 17ms / 45ms |
+| filiphalys02 | 95.5% | 93.5–97.5% | 400판 | 17ms / 88ms |
+| tactician | 92.8% | 90.7–95.0% | 600판 | 13ms / 1ms |
+| m5 | 60.6% | 57.1–64.1% | 800판 | 59ms / 121ms |
+| tactician99 | 51.8% | 49.6–54.0% | 2,000판 | 17ms / 15ms |
+| hoarder99 | 50.4% | 48.3–52.5% | 2,000판 | 18ms / 7ms |
+
+네이티브, 시드 73000000부터. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
+
+**이 저장소의 AI**
+
+| 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
+| --- | ---: | ---: | ---: | ---: |
+| Strategic+ | 97.8% | 96.3–99.2% | 400판 | 19ms / 17ms |
+| Exact Max | 96.8% | 96.2–97.4% | 3,000판 | 10.6ms / 0.01ms |
+| Hoarder | 51.8% | 50.0–53.6% | 3,000판 | 9.0ms / 0.4ms |
+| Patient | 50.2% | 48.5–52.0% | 3,000판 | 12.2ms / 0.5ms |
+
+Strategic+는 웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판. 나머지는 네이티브(ARM), 시드 53100000·53200000·53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886).
+
+기록 갱신일: 2026-12-25
+
+</details>
+<!-- results:end -->
+
+- **다른 사람이 만든 AI 6종 중 4종을 이겼습니다.** 나머지 2종은 한 번에 다 낼 수 있을 때까지 참는 봇이며, 어느 쪽이 강한지 가려지지 않았습니다.
+- **가장 강한 AI라고 말할 근거는 아직 없습니다.** 공개된 모든 AI와 붙어 본 것이 아니고, 사람을 상대로 한 실력도 재지 않았습니다.
+
+Node.js 20 이상이 있으면 Strategic+와의 첫 100판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 98승 2패가 나옵니다.
+
+```bash
+node bench/matchup.mjs 100 65000000 value-net strategic-plus
 ```
 
-1. **정확 솔버**가 테이블 전체를 재배열하는 경우까지 따져 후보를 만듭니다. 가장 많이 내는 수, 특정 타일을 아끼는 수, 특정 타일만 적게 내는 수가 들어갑니다. 타일 값 1~13을 차례로 훑는 동적 계획법이며, [van Rijn 외의 연구](https://arxiv.org/abs/1604.07553)에 조커와 30점 첫 등록을 더했습니다.
-2. **가치망**이 각 수를 둔 뒤 이길 확률을 예측합니다. 입력 469개, 은닉층 192·32개, 가중치 약 9만 6천 개의 작은 신경망입니다.
-3. **뽑기도 하나의 수로 비교합니다.** 아직 보이지 않은 타일을 하나씩 뽑았다고 가정해 승률을 평균 냅니다. 그래서 지금 내는 것보다 모으는 편이 유리하면 일부러 뽑습니다.
+## 수를 고르는 방법
 
-가치망은 사람의 기보 없이 자기 자신과 둔 약 23만 판으로 TD(λ) 학습했습니다. AI는 상대 손패와 더미 순서를 볼 수 없습니다. 솔버와 신경망은 Rust로 작성해 WebAssembly로 실행합니다.
+AI가 보는 것은 자기 손패, 테이블, 상대의 타일 수처럼 사람도 볼 수 있는 정보뿐입니다.
+
+```mermaid
+flowchart TD
+    A["내 손패와 테이블"] --> B["정확 솔버<br/>낼 수 있는 후보"]
+    A --> D["뽑기<br/>나올 타일마다 평균"]
+    B --> C["가치망<br/>이길 확률 예측"]
+    D --> C
+    C --> F["끝내기 검사<br/>상대가 다음 차례에 끝낼 확률"]
+    F --> E["가장 유리한 수"]
+```
+
+1. **낼 수 있는 수를 찾습니다.** 정확 솔버가 테이블 전체를 다시 짜는 경우까지 따져, 가장 많이 내는 수와 특정 타일을 아끼는 수 등을 후보로 만듭니다.
+2. **이길 확률을 예측합니다.** 작은 신경망(가중치 약 9만 6천 개)이 각 수를 둔 뒤의 승률을 냅니다. 뽑기도 하나의 수로 보고, 나올 수 있는 타일마다 승률을 구해 평균 냅니다.
+3. **상대가 끝낼 위험을 뺍니다.** 유력한 8수마다 상대의 손패를 64가지로 가정해, 다음 차례에 전부 낼 수 있는 비율만큼 승률을 깎습니다.
+
+솔버와 신경망은 Rust로 작성했고, 브라우저 안에서 WebAssembly로 돌아갑니다.
 
 <details>
 <summary>모델 13종 보기</summary>
 
 | 모델 | 방식 |
 | --- | --- |
-| **Value Net** (최강) | 정확 솔버의 후보를 자기대국으로 학습한 신경망이 평가 |
+| **Value Net** (최강) | 정확 솔버의 후보를 신경망이 평가하고, 상대가 끝낼 위험을 반영 |
 | Exact Max (어려움) | 테이블 전체를 재배열해 매 턴 가장 많은 타일을 배치 |
 | Belief Net | Value Net에 상대 손패 추론과 탐색을 추가한 실험 모델. Value Net보다 강하다고 확인되지 않음 |
 | Strategic+ v1 (보통) | 테이블 일부의 재배열을 최대 48개 문제까지 탐색 |
@@ -61,48 +121,6 @@ flowchart LR
 | Random | 합법적인 조합을 무작위로 선택 |
 
 </details>
-
-## 성능
-
-두 모델이 같은 패로 자리를 바꿔 두 판씩 둔 결과입니다. 점수율은 승리 1점, 무승부 0.5점으로 계산합니다.
-
-<!-- results:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="800" alt="Value Net 대 Strategic+ 97.8%, Value Net 대 Exact Max 96.8%, Value Net 대 Hoarder 51.8%, Value Net 대 Patient 50.2%, Exact Max 대 Strategic+ 83.0%">
-</picture>
-
-| 모델 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (모델 / 상대) |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Value Net | Strategic+ | **97.8%** | 96.3–99.2% | 400판 | 약 19ms / 약 17ms |
-| Value Net | Exact Max | **96.8%** | 96.2–97.4% | 3,000판 | 10.6ms / 0.01ms |
-| Value Net | Hoarder | **51.8%** | 50.0–53.6% | 3,000판 | 9.0ms / 0.4ms |
-| Value Net | Patient | **50.2%** | 48.5–52.0% | 3,000판 | 12.2ms / 0.5ms |
-| Exact Max | Strategic+ | **83.0%** | 80.2–85.7% | 600판 | 0.5ms / 14.9ms |
-
-<details>
-<summary>측정에 쓴 시드와 실행 환경</summary>
-
-- **Value Net 대 Strategic+:** 웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판
-- **Value Net 대 Exact Max:** 네이티브(ARM), 시드 53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886)
-- **Value Net 대 Hoarder:** 네이티브(ARM), 시드 53100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). 첫 등록 뒤에는 한 번에 다 낼 수 있을 때까지 뽑기만 하는 규칙 봇
-- **Value Net 대 Patient:** 네이티브(ARM), 시드 53200000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). Hoarder와 같되 더미가 비어도 기다리는 규칙 봇
-- **Exact Max 대 Strategic+:** 웹 엔진, 시드 300000·300100·300200부터 각 200판
-- 기록 갱신일: 2026-12-24
-
-</details>
-<!-- results:end -->
-
-- 위 표의 상대는 모두 이 저장소에서 만든 AI입니다. 지금 버전을 다른 사람이 만든 AI 6종과도 새 시드로 붙였는데 4종은 이기고(61~96%), 참았다가 한 번에 끝내는 봇 2종과는 비겼습니다(50~52%, 우열 불분명). 자세한 결과는 [외부 AI와 대결](bench/external/README.md)에 있습니다. 사람과의 실력은 재지 않았으므로 최고 수준(SOTA)이라고 주장하지 않습니다.
-- Exact Max와의 대국은 같은 계산 시간을 준 비교가 아닙니다. Value Net이 훨씬 더 오래 계산합니다.
-
-Node.js 20 이상이 있으면 첫 번째 줄의 앞 100판을 그대로 재현할 수 있습니다. 1~2분 걸립니다.
-
-```bash
-node bench/matchup.mjs 100 63000000 value-net strategic-plus
-```
-
-인자는 대국 수(짝수), 시작 시드, 모델 A, 모델 B입니다. 모델 이름은 [`engine.js`](engine.js)의 `AI_MODELS`에 있습니다.
 
 ## 조작법
 
@@ -129,6 +147,16 @@ node bench/matchup.mjs 100 63000000 value-net strategic-plus
 - 손패를 먼저 비우면 이깁니다. 더미가 떨어지고 둘 다 낼 수 없으면 남은 숫자의 합이 작은 쪽이 이깁니다(조커는 30점).
 
 </details>
+
+## 둔 판의 기록
+
+웹에서 끝낸 판은 AI 학습에 쓰기 위해 이 프로젝트의 데이터베이스로 보냅니다. 6턴 이상 두고 그만둔 판도 포함됩니다.
+
+- **보내는 것:** 나눠 받은 패, 둔 수, 걸린 시간, 힌트를 썼는지, 결과
+- **보내지 않는 것:** 이름이나 계정 같은 개인 정보
+- **끄는 방법:** 홈 화면의 **둔 판을 AI 학습용으로 보내기**를 해제하면 됩니다. 직접 실행한 버전에서는 보내지 않습니다.
+
+지금 배포된 AI는 이 기록으로 학습하지 않았습니다.
 
 ## 직접 실행하기
 
@@ -160,10 +188,11 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 </details>
 
 <details>
-<summary>README의 표와 이미지 갱신하기</summary>
+<summary>README의 차트와 이미지 갱신하기</summary>
 
-- 성능 표와 차트: [`docs/readme/results.json`](docs/readme/results.json)을 고친 뒤 `node scripts/readme/results.mjs`
-- 화면 이미지: `node scripts/readme/capture.mjs` (Playwright와 ffmpeg 필요)
+- 성능 차트와 표: [`docs/readme/results.json`](docs/readme/results.json)을 고친 뒤 `node scripts/readme/results.mjs`
+- 첫 대국의 설명과 손패 그래프: 기본 AI가 바뀌면 `node scripts/readme/story.mjs`
+- 화면 영상과 이미지: `node scripts/readme/capture.mjs` (Playwright와 ffmpeg 필요)
 
 </details>
 
@@ -175,7 +204,7 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 | [`engine.js`](engine.js) | 게임 규칙과 AI 모델 목록 |
 | [`core/`](core) | Rust 솔버, 가치망, 탐색, 학습 |
 | [`research/`](research) | WebAssembly 연결부와 이전 연구 모델 |
-| [`bench/`](bench) | 모델끼리 대국시키는 명령줄 도구 |
+| [`bench/`](bench) | 모델끼리의 대국, 외부 AI와의 대국 |
 | [`tests/`](tests), [`e2e/`](e2e) | 규칙과 AI 시험, 실제 브라우저 시험 |
 | [`.context/`](.context) | 연구 기록과 개발 인수인계 |
 
@@ -186,6 +215,11 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 - 솔버는 한 색에서 같은 숫자를 지나는 연속 조합이 세 개 겹치는 드문 경우를 다루지 않습니다.
 
 앞으로의 연구 계획은 [2인전 로드맵](.context/ROADMAP_2P_SOTA.md), 지금까지의 변경은 [버전 기록](CHANGELOG.md)에 있습니다.
+
+## 참고한 것
+
+- 솔버는 [van Rijn 외, The Complexity of Rummikub Problems](https://arxiv.org/abs/1604.07553)의 동적 계획법에 조커와 30점 첫 등록을 더한 것입니다.
+- 상대가 끝낼 위험을 계산하는 방법은 [ngh3651/rummikub-master](https://github.com/ngh3651/rummikub-master)의 `m5`를 참고했습니다.
 
 ## 라이선스
 

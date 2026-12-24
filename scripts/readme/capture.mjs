@@ -17,15 +17,18 @@ async function open(viewport,scale){
 // 1. 관전 한 판을 한 턴씩 찍어 GIF로 만든다.
 const watch=await open({width:1100,height:1000},1);
 await watch.click('[data-action="start-watch"]');await watch.click('[data-action="watch-toggle"]');
-let n=0;
-for(;n<200;n++){
-  await watch.waitForTimeout(60);
-  await watch.screenshot({path:path.join(frames,String(n).padStart(3,'0')+'.png')});
-  const step=watch.locator('[data-action="watch-step"]');
-  if(await step.isDisabled())break;
-  await step.click();
+const shots=[],shoot=async()=>shots.push(await watch.screenshot()),look=()=>watch.evaluate(()=>document.querySelector('main').innerText);
+await watch.waitForTimeout(300);await shoot();
+for(let turn=0;turn<200&&!await watch.locator('[data-action="watch-step"]').isDisabled();turn++){
+  const first=shots.length;let seen=await look(),still=0;
+  await watch.click('[data-action="watch-step"]');await watch.mouse.move(0,0);
+  // AI는 조합을 하나씩 놓는다. 화면이 0.9초 동안 그대로면 턴이 끝난 것으로 본다.
+  while(still<9){await watch.waitForTimeout(100);const now=await look();if(now===seen){still++;continue;}seen=now;still=0;await shoot();}
+  if(shots.length-first<6)shots.splice(first,shots.length-first-1); // 짧은 턴은 결과만, 많이 내는 턴은 과정까지 남긴다.
 }
-execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','2.5','-i',path.join(frames,'%03d.png'),'-vf','tpad=stop_mode=clone:stop_duration=3,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',path.join(out,'spectate.gif')]);
+if(!(await look()).includes('승리'))throw Error('대국이 끝나기 전에 촬영이 멈췄습니다.');
+shots.forEach((image,i)=>fs.writeFileSync(path.join(frames,String(i).padStart(3,'0')+'.png'),image));
+execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','3','-i',path.join(frames,'%03d.png'),'-vf','tpad=stop_mode=clone:stop_duration=3,scale=900:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',path.join(out,'spectate.gif')]);
 
 // 2. 실제로 몇 턴을 둔 플레이 화면.
 const play=await open({width:1200,height:800},2);
@@ -43,4 +46,4 @@ await play.mouse.move(0,0);await play.waitForTimeout(3000);
 await play.screenshot({path:path.join(out,'play.png')});
 await browser.close();server.close();fs.rmSync(frames,{recursive:true});
 if(errors.length)throw Error('화면 오류: '+errors.join(' / '));
-console.log(`spectate.gif ${n+1}장, play.png 저장: ${out}`);
+console.log(`spectate.gif ${shots.length}장, play.png 저장: ${out}`);
