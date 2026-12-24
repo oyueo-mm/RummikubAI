@@ -1,15 +1,15 @@
 //! Paired-seat native arena. Usage: arena A B PAIRS SEED   (agent = greedy | hoarder | patient | net:PATH |
-//! safe:PATH:WORLDS:KEEP[:ENDGAME NODES] | search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR:MARGIN)
+//! safe:PATH:WORLDS:KEEP | search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR:MARGIN)
 use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-enum P { Greedy, Hoarder, Patient, Net(Net), Safe(Net, usize, usize, usize), Search(Net, Cfg) }
+enum P { Greedy, Hoarder, Patient, Net(Net), Safe(Net, usize, usize), Search(Net, Cfg) }
 fn parse(s: &str) -> P {
     let x: Vec<&str> = s.split(':').collect();
     match x[0] {
         "net" => P::Net(Net::load(x[1])),
-        "safe" => P::Safe(Net::load(x[1]), x[2].parse().unwrap(), x[3].parse().unwrap(), x.get(4).map_or(0, |s| s.parse().unwrap())),
+        "safe" => P::Safe(Net::load(x[1]), x[2].parse().unwrap(), x[3].parse().unwrap()),
         "search" => P::Search(Net::load(x[1]), Cfg { worlds: x[2].parse().unwrap(), keep: x[3].parse().unwrap(),
             horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap(), margin: x[7].parse().unwrap() }),
         "greedy" => P::Greedy,
@@ -41,8 +41,7 @@ fn main() {
                         let who = g.active ^ seat;
                         let o = g.obs();
                         let t0 = Instant::now();
-                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(_, _, _, e) if *e > 0 && o.bag_n == 0 => { ag.cands.clear(); rummi::endgame::solve(&mut ag.solver, &o, *e).0 }
-                            P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
+                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, w, k) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0 };
                         t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;
                         if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy | P::Hoarder | P::Patient) && !ag.cands.is_empty() { hold += 1; }

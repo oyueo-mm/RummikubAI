@@ -139,6 +139,8 @@ impl Agent {
         let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();
         let n = (o.opp_n as usize).min(tiles.len());
         let mut out = vec![0usize; order.len()];
+        // With an empty bag every sample is the same hand, the one the opponent really has.
+        let worlds = if n == tiles.len() { 1 } else { worlds };
         for _ in 0..worlds {
             for i in 0..n { let k = i + r.below(tiles.len() - i); tiles.swap(i, k); }
             for (x, &i) in out.iter_mut().zip(&order) {
