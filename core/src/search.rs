@@ -10,9 +10,10 @@ use crate::solver::{Counts, JOKER, NT};
 #[derive(Clone, Copy)]
 pub struct Cfg {
     pub worlds: usize,     // rollouts per surviving action in total
-    pub keep: usize,       // actions examined (best by network, always including draw)
+    pub keep: usize,       // actions examined (best by network)
     pub horizon: u32,      // plies before bootstrapping with the network
     pub belief: bool,
+    pub margin: f32,       // skip actions the network rates this much below its favourite
     pub prior: f32,        // pseudo-rollouts behind the network's own estimate
 }
 
@@ -96,7 +97,9 @@ impl Agent {
         let mut order: Vec<usize> = (0..=nc).collect();
         order.sort_by(|a, b| v[*b].total_cmp(&v[*a]));
         order.truncate(cfg.keep);
-        if !order.contains(&nc) { order.pop(); order.push(nc); }
+        let top = v[order[0]];
+        order.retain(|&a| v[a] >= top - cfg.margin);
+        if order.len() == 1 { return (self.cands.get(order[0]).copied(), top); }
         let cands = self.cands.clone();
         let mut sum: Vec<f32> = v.iter().map(|x| x * cfg.prior).collect();
         let mut cnt = vec![cfg.prior; nc + 1];

@@ -1,0 +1,37 @@
+name: Native arena
+# Paired-seat matches between native agents. Runs only when the experiment file is edited, or by hand.
+on:
+  push:
+    branches: ['claude/**', 'research/**']
+    paths: ['core/experiments/arena.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matches: ${{ steps.read.outputs.matches }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "matches=$(jq -c .matches core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+  arena:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        m: ${{ fromJSON(needs.plan.outputs.matches) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
+      - env:
+          A: ${{ matrix.m.a }}
+          B: ${{ matrix.m.b }}
+          PAIRS: ${{ matrix.m.pairs }}
+          SEED: ${{ matrix.m.seed }}
+        run: cd core && ./target/release/arena "$A" "$B" "$PAIRS" "$SEED"

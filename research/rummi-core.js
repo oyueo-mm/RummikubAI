@@ -18,9 +18,9 @@ const counts=tiles=>{const c=new Uint8Array(NT);for(const t of tiles)c[typeOf(t)
 
 /** worlds: <0 exact "most tiles", 0 value network, >0 belief search with that many worlds. */
 export const CORE_MODELS={
-  'exact-max':{worlds:-1,keep:0,horizon:0,prior:0},
-  'value-net':{worlds:0,keep:0,horizon:0,prior:0},
-  'belief-net':{worlds:96,keep:8,horizon:250,prior:8}
+  'exact-max':{worlds:-1,keep:0,horizon:0,prior:0,margin:0},
+  'value-net':{worlds:0,keep:0,horizon:0,prior:0,margin:0},
+  'belief-net':{worlds:96,keep:8,horizon:250,prior:8,margin:.08}
 };
 
 /** The opponent's recent draws, reconstructed from the public turn log. */
@@ -75,7 +75,7 @@ export function corePlan(obs,config){
   for(const x of [obs.opponentTileCount,obs.bagCount,+obs.opened,+obs.opponentOpened,Math.min(2,obs.passes||0),streak(obs,obs.player),streak(obs,1-obs.player),events.length])b[p++]=x;
   for(const e of events){b.set(e.table,p);p+=NT;b[p++]=+e.opened;b[p++]=e.sinceDraws;b.set(e.since,p);p+=NT;}
   const seed=(obs.turn*2654435761+obs.rack.reduce((h,t)=>Math.imul(h^typeOf(t),16777619),2166136261))>>>0;
-  const play=core.decide(config.worlds,config.keep,config.horizon,config.prior,seed),value=core.last_value();
+  const play=core.decide(config.worlds,config.keep,config.horizon,config.prior,config.margin,seed),value=core.last_value();
   if(!play)return{plan:null,value};
   const want=io().slice(0,NT),placed=[],remaining=[];
   for(const t of obs.rack){const k=typeOf(t);if(want[k]){want[k]--;placed.push(t);}else remaining.push(t);}

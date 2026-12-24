@@ -1,5 +1,5 @@
 //! Paired-seat native arena. Usage: arena A B PAIRS SEED   (agent = greedy | net:PATH |
-//! search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR)
+//! search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR:MARGIN)
 use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
@@ -10,7 +10,7 @@ fn parse(s: &str) -> P {
     match x[0] {
         "net" => P::Net(Net::load(x[1])),
         "search" => P::Search(Net::load(x[1]), Cfg { worlds: x[2].parse().unwrap(), keep: x[3].parse().unwrap(),
-            horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap() }),
+            horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap(), margin: x[7].parse().unwrap() }),
         "greedy" => P::Greedy,
         _ => panic!("unknown agent {s}"),
     }
@@ -59,6 +59,7 @@ fn main() {
     let m = sc.iter().sum::<f64>() / n;
     let se = (sc.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
     let ms = |i: usize| r.iter().map(|x| x.1[i]).sum::<f64>() * 1e3 / r.iter().map(|x| x.2[i]).sum::<u64>() as f64;
+    println!("SUM pairs {} total {} squares {}", n, sc.iter().sum::<f64>(), sc.iter().map(|x| x * x).sum::<f64>());
     println!("{} vs {}: games {} score {:.2}% 95% CI [{:.2},{:.2}] (pairs) ms/move {:.3} / {:.3} turns {:.1} A-holds/game {:.2}",
         a[1], a[2], 2.0 * n, 100.0 * m, 100.0 * (m - 1.96 * se), 100.0 * (m + 1.96 * se), ms(0), ms(1),
         r.iter().map(|x| x.3).sum::<u64>() as f64 / 2.0 / n, r.iter().map(|x| x.4).sum::<u64>() as f64 / 2.0 / n);

@@ -30,7 +30,7 @@ fn counts(b: &[u8]) -> Counts { b[..NT].try_into().unwrap() }
 /// worlds = 0: network only. worlds < 0: exact "most tiles" policy.
 /// Returns 1 and writes the placed counts to IO, or 0 to draw.
 #[no_mangle]
-pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, seed: u32) -> i32 {
+pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, margin: f32, seed: u32) -> i32 {
     let b = io();
     let m = &b[2 * NT..];
     let o = Obs { hand: counts(b), table: counts(&b[NT..]), opp_n: m[0], bag_n: m[1], opened: m[2] == 1,
@@ -47,7 +47,7 @@ pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, seed:
         s.value = v[i].min(1.0);
         s.ag.cands.get(i).copied()
     } else {
-        let cfg = Cfg { worlds: worlds as usize, keep: keep as usize, horizon, belief: true, prior };
+        let cfg = Cfg { worlds: worlds as usize, keep: keep as usize, horizon, belief: true, prior, margin };
         let (mv, v) = s.ag.search(&s.net, &o, &ev, &cfg, &mut Rng::new(seed as u64));
         s.value = v;
         mv
