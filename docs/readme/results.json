@@ -1,22 +1,34 @@
 {
   "updated": "2026-12-24",
-  "weights": "l60",
+  "weights": "r2l60",
   "rows": [
     {
-      "a": "Value Net", "b": "Strategic+",
-      "games": 400, "score": 95.0, "low": 93.0, "high": 97.0,
-      "time": "약 15ms / 약 15ms",
-      "source": "웹 엔진, 시드 62000000·62000100·62000200·62000300부터 각 100판"
+      "a": "Value Net",
+      "b": "Strategic+",
+      "games": 400,
+      "score": 97.0,
+      "low": 95.4,
+      "high": 98.6,
+      "time": "약 15ms / 약 20ms",
+      "source": "웹 엔진, 시드 63000000·63000100·63000200·63000300부터 각 100판"
     },
     {
-      "a": "Value Net", "b": "Exact Max",
-      "games": 6000, "score": 86.8, "low": 85.9, "high": 87.6,
-      "time": "18.7ms / 0.05ms",
-      "source": "네이티브, 시드 51000000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51575170014)"
+      "a": "Value Net",
+      "b": "Exact Max",
+      "games": 6000,
+      "score": 93.3,
+      "low": 92.7,
+      "high": 93.9,
+      "time": "7.5ms / 0.01ms",
+      "source": "네이티브(ARM), 시드 52100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51597840556)"
     },
     {
-      "a": "Exact Max", "b": "Strategic+",
-      "games": 600, "score": 83.0, "low": 80.2, "high": 85.7,
+      "a": "Exact Max",
+      "b": "Strategic+",
+      "games": 600,
+      "score": 83.0,
+      "low": 80.2,
+      "high": 85.7,
       "time": "0.5ms / 14.9ms",
       "source": "웹 엔진, 시드 300000·300100·300200부터 각 200판"
     }

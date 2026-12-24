@@ -39,7 +39,7 @@ flowchart LR
 2. **가치망**이 각 수를 둔 뒤 이길 확률을 예측합니다. 입력 469개, 은닉층 192·32개, 가중치 약 9만 6천 개의 작은 신경망입니다.
 3. **뽑기도 하나의 수로 비교합니다.** 아직 보이지 않은 타일을 하나씩 뽑았다고 가정해 승률을 평균 냅니다. 그래서 지금 내는 것보다 모으는 편이 유리하면 일부러 뽑습니다.
 
-가치망은 사람의 기보 없이 자기 자신과 둔 약 5만 2천 판으로 TD(λ) 학습했습니다. AI는 상대 손패와 더미 순서를 볼 수 없습니다. 솔버와 신경망은 Rust로 작성해 WebAssembly로 실행합니다.
+가치망은 사람의 기보 없이 자기 자신과 둔 약 23만 판으로 TD(λ) 학습했습니다. AI는 상대 손패와 더미 순서를 볼 수 없습니다. 솔버와 신경망은 Rust로 작성해 WebAssembly로 실행합니다.
 
 <details>
 <summary>모델 13종 보기</summary>
@@ -69,20 +69,20 @@ flowchart LR
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="800" alt="Value Net 대 Strategic+ 95.0%, Value Net 대 Exact Max 86.8%, Exact Max 대 Strategic+ 83.0%">
+  <img src="docs/readme/results-light.svg" width="800" alt="Value Net 대 Strategic+ 97.0%, Value Net 대 Exact Max 93.3%, Exact Max 대 Strategic+ 83.0%">
 </picture>
 
 | 모델 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (모델 / 상대) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Value Net | Strategic+ | **95.0%** | 93.0–97.0% | 400판 | 약 15ms / 약 15ms |
-| Value Net | Exact Max | **86.8%** | 85.9–87.6% | 6,000판 | 18.7ms / 0.05ms |
+| Value Net | Strategic+ | **97.0%** | 95.4–98.6% | 400판 | 약 15ms / 약 20ms |
+| Value Net | Exact Max | **93.3%** | 92.7–93.9% | 6,000판 | 7.5ms / 0.01ms |
 | Exact Max | Strategic+ | **83.0%** | 80.2–85.7% | 600판 | 0.5ms / 14.9ms |
 
 <details>
 <summary>측정에 쓴 시드와 실행 환경</summary>
 
-- **Value Net 대 Strategic+:** 웹 엔진, 시드 62000000·62000100·62000200·62000300부터 각 100판
-- **Value Net 대 Exact Max:** 네이티브, 시드 51000000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51575170014)
+- **Value Net 대 Strategic+:** 웹 엔진, 시드 63000000·63000100·63000200·63000300부터 각 100판
+- **Value Net 대 Exact Max:** 네이티브(ARM), 시드 52100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51597840556)
 - **Exact Max 대 Strategic+:** 웹 엔진, 시드 300000·300100·300200부터 각 200판
 - 기록 갱신일: 2026-12-24
 
