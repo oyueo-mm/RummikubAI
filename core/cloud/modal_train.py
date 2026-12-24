@@ -81,6 +81,7 @@ def main(config: str, out: str):
         raise SystemExit("too expensive, nothing was started")
     f = train.with_options(cpu=(cores, cores), timeout=timeout)
     run = uuid.uuid4().hex[:12]
+    print(f"run {run}")
     calls = [(v["name"], f.spawn(run, {"games": c["games"]} | v, minutes, cores)) for v in variants]
     failed = []
     for name, call in calls:
@@ -95,4 +96,6 @@ def main(config: str, out: str):
         (folder / "value.bin").write_bytes(weights)
         print(f"{name}: {len(weights)} bytes")
     if failed:
-        raise SystemExit(f"failed: {failed}")
+        raise SystemExit(f"failed: {failed}")  # what was saved stays in the volume under `run`
+    if calls:
+        saved.remove_file(run, recursive=True)  # storage is billed even after a spend limit is reached

@@ -1,10 +1,8 @@
 {
-  "note": "Smoke test of core/cloud/modal_train.py with the last cents of the free dollar. Not a training result.",
-  "minutes": 1.5,
-  "games": 100,
-  "cores": 8,
-  "max_usd": 0.1,
-  "variants": [
-    {"name": "smoke", "init": "core/weights/value.bin", "opp": "hoarder,patient", "mix": 0.5, "seed": 99000000000, "lambda": 0.6, "lr": 0.001}
-  ]
+  "note": "Pushing this file on a training branch starts Modal. Same fields as run.json, plus cores (per variant, also the thread count) and max_usd (nothing starts when the worst case costs more). No variants: nothing runs.",
+  "minutes": 60,
+  "games": 500,
+  "cores": 32,
+  "max_usd": 5,
+  "variants": []
 }
