@@ -6,15 +6,15 @@ export function copyDraft(state){return COPY(state);}
 export function draftTileIds(state){return [...state.rack,...state.board.flatMap(group=>group.tiles)].map(tile=>tile.id);}
 export function moveTiles(state,ids,target,lockedIds=[]){
   const chosen=[...new Set(ids)];
-  if(!chosen.length)return{ok:false,reason:'이동할 타일을 선택하세요.'};
+  if(!chosen.length)return{ok:false,reason:'옮길 타일을 고르세요.'};
   const positions=new Map();
   state.rack.forEach((tile,index)=>positions.set(tile.id,{source:'rack',index,tile}));
   state.board.forEach(group=>group.tiles.forEach((tile,index)=>positions.set(tile.id,{source:'board',key:group.key,index,tile})));
-  if(chosen.some(id=>!positions.has(id)))return{ok:false,reason:'선택한 타일이 현재 게임판에 없습니다.'};
+  if(chosen.some(id=>!positions.has(id)))return{ok:false,reason:'고른 타일이 게임판에 없어요.'};
   const locked=new Set(lockedIds);
-  if(target.kind==='rack'&&chosen.some(id=>locked.has(id)))return{ok:false,reason:'원래 테이블의 타일은 손패로 가져올 수 없습니다.'};
-  if(target.kind==='meld'&&!state.board.some(group=>group.key===target.key))return{ok:false,reason:'대상 조합이 없습니다.'};
-  if(!['rack','meld','board'].includes(target.kind))return{ok:false,reason:'타일을 놓을 위치가 올바르지 않습니다.'};
+  if(target.kind==='rack'&&chosen.some(id=>locked.has(id)))return{ok:false,reason:'테이블에 있던 타일은 손패로 가져올 수 없어요.'};
+  if(target.kind==='meld'&&!state.board.some(group=>group.key===target.key))return{ok:false,reason:'놓을 조합이 없어요.'};
+  if(!['rack','meld','board'].includes(target.kind))return{ok:false,reason:'여기에는 놓을 수 없어요.'};
   const originals=chosen.map(id=>positions.get(id).tile);
   const before=target.kind==='meld'?state.board.find(group=>group.key===target.key):null;
   const oldLength=before?before.tiles.length:state.rack.length;

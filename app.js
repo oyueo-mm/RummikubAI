@@ -35,6 +35,8 @@ let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=600
 let demo=null,demoTimer=null;
 /* A turn on show: melds appear one by one while `game` still holds the position before it. */
 let act=null,laid=0,stage=null;
+/* Two players on one device: what the other player just laid. */
+let passed=[];
 /* The running game's record, the reel under review, and when the current turn began. */
 let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=false;
 const reel=()=>tab==='review'?review:watch;
@@ -64,8 +66,8 @@ function overlayView(){
   if(modal==='help')return helpView({marks:prefs.marks});
   if(modal==='games')return gamesView({games:pastGames()});
   if(tab!=='play')return '';
-  if(handoff)return handoffView(game.active);
-  if(game.finished&&resultOpen)return resultView({game,reviewable:!!lastRecord,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
+  if(handoff)return handoffView({player:game.active,said});
+  if(game.finished&&resultOpen)return resultView({game,summary:lastRecord&&summarize(lastRecord),choice:prefs.choice,reviewable:!!lastRecord,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
   return '';
 }
 /** Patch the page, size the tiles, then replay tile motion. Returns the motion length in ms. */
@@ -156,6 +158,16 @@ function archive(){
   if(record.result==='quit'&&record.turns.length<6)return;
   lastRecord=record;writeStore('rummikubai-games',[record,...pastGames()].slice(0,30));collector.add(record);
 }
+/** Facts for the result: turns played and the most tiles each side laid at once. */
+function summarize(record){
+  const most=[0,0];try{for(const e of replayRecord(record).records)most[e.player]=Math.max(most[e.player],e.used);}catch{return null;}
+  return{turns:record.turns.length,most};
+}
+async function shareSite(){
+  const url=location.origin+location.pathname,data={title:'루미큐브',text:'AI와 두는 루미큐브',url};
+  try{if(navigator.share)return await navigator.share(data);await navigator.clipboard.writeText(url);inform('링크를 복사했어요.');}
+  catch(e){if(e?.name!=='AbortError')inform('주소를 복사하지 못했어요. 주소창의 링크를 보내 주세요.',true);}
+}
 function openReview(record){
   let next;try{next=replayRecord(record);}catch(e){return inform(e.message,true);}
   if(tab==='review')stopReel();
@@ -165,7 +177,7 @@ function openReview(record){
 }
 async function openRecordFile(file){
   if(!file)return;
-  let record;try{if(file.size>1e6)throw 0;record=JSON.parse(await file.text());}catch{return inform('기보 파일을 읽지 못했습니다.',true);}
+  let record;try{if(file.size>1e6)throw 0;record=JSON.parse(await file.text());}catch{return inform('기보 파일을 읽지 못했어요.',true);}
   openReview(record);
 }
 function saveRecordFile(record){
@@ -197,19 +209,19 @@ function freshGame(){
   clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=pending;mode=prefs.choice;
   game=createGame();game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
   tape=startRecord(game,{mode:gameMode,ai:mode,engine:engineOf(mode),app:VERSION,id:crypto.randomUUID()});lastRecord=null;beginTurn();
-  handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';zoom=1;resetDraft();clearNotice();saveGame();
+  handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';passed=[];zoom=1;resetDraft();clearNotice();saveGame();
   if(tab==='play')render();else goTab('play');
 }
 function requestGame(which){pending=which;if(inProgress()&&game.turn>2){modal='new';render();}else freshGame();}
-function advanceHuman(){handoff=false;beginTurn();resetDraft();audio.play('pick');render();}
+function advanceHuman(){handoff=false;beginTurn();resetDraft();recent=new Set(passed);audio.play('pick');render();}
 function finishGame(){
   handoff=false;archive();saveGame();
   if(gameMode==='ai'){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
   const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();},900);
 }
-function afterHumanTurn(motion){
+function afterHumanTurn(motion,note='',placed=[]){
   endTurn(game);clearNotice();said='';
-  if(gameMode==='local'){handoff=true;selection=[];saveGame();render();}
+  if(gameMode==='local'){handoff=true;said=note;passed=placed;selection=[];saveGame();render();}
   else{resetDraft();saveGame();aiTurn(motion);}
 }
 /** The AI thinks, then lays its melds one after another. Pressing the table jumps to the end of its turn. */
@@ -244,14 +256,15 @@ function submitTurn(){
   const p=playerIndex(),result=verifyHumanMove(game,draftBoard(),draft.rack,p);
   const ms=performance.now()-turnBegan;
   if(!result.valid)return inform(hasChanges()?result.reason:'낼 타일을 테이블에 놓거나, 하나 뽑으세요.',true);
+  const known=new Set(lockedIds()),placed=draftBoard().flat().filter(t=>!known.has(t.id)).map(t=>t.id);
   game.board=draftBoard().map(m=>m.slice());game.racks[p]=draft.rack.slice();game.opened[p]=true;game.passes=0;
   game.log.unshift('플레이어 '+(p+1)+' · '+result.added+'개 배치');audio.play('commit');
   if(tape)recordTurn(tape,p,'meld',game,{ms,hint:hinted});
   if(!game.racks[p].length){game.finished=true;game.winner=p;resetDraft();finishGame();render();return;}
-  afterHumanTurn();
+  afterHumanTurn({},result.added+'개 냈어요',placed);
 }
 function drawTile(){
-  if(hasChanges())return inform('테이블에 놓은 타일이 있습니다.',true,{id:'reset-draw',label:'되돌리고 뽑기'});
+  if(hasChanges())return inform('테이블에 놓은 타일이 있어요.',true,{id:'reset-draw',label:'되돌리고 뽑기'});
   const p=playerIndex(),hadTile=game.bag.length>0;
   game.racks[p]=draft.rack.slice();drawFor(game,p);game.log.unshift('플레이어 '+(p+1)+' · '+(hadTile?'타일 뽑기':'패스'));
   const drawn=hadTile?game.racks[p].at(-1).id:null;
@@ -259,12 +272,12 @@ function drawTile(){
   resetDraft();audio.play('draw');
   if(game.finished){finishGame();render();return;}
   const motion=drawn&&gameMode==='ai'?{order:[drawn],from:'bag'}:{};
-  afterHumanTurn(motion);
+  afterHumanTurn(motion,drawn?'뽑았어요':'패스');
 }
 function commitMove(ids,target,motion){
   if(!canPlay())return;
   const locked=lockedIds(),opened=game.opened[playerIndex()];
-  if(!opened&&(ids.some(id=>locked.includes(id))||(target.kind==='meld'&&target.key.startsWith('original-'))))return inform('첫 등록(30점) 뒤에 테이블 조합을 바꿀 수 있습니다.',true);
+  if(!opened&&(ids.some(id=>locked.includes(id))||(target.kind==='meld'&&target.key.startsWith('original-'))))return inform('처음 30점을 낸 뒤에 테이블 조합을 바꿀 수 있어요.',true);
   const result=moveTiles(draft,ids,target,locked);
   if(!result.ok)return inform(result.reason,true);
   const same=s=>JSON.stringify([s.board.map(g=>g.tiles.map(t=>t.id)),s.rack.map(t=>t.id)]);
@@ -285,10 +298,10 @@ function hint(){
   if(coreReady()){try{plan=corePlan(playerObservation({...game,racks:game.racks.map((r,i)=>i===p?rack:r)},p),CORE_MODELS['exact-max']).plan;}catch{plan=null;}}
   else{const own=solveRack(rack,game.opened[p]);if(own.used)plan={board:[...game.board,...own.melds],remaining:rack.filter(t=>!own.melds.flat().includes(t)),used:own.used};}
   selection=[];
-  if(!plan){clearHint();return inform('지금 낼 수 있는 타일이 없습니다. 하나 뽑으세요.');}
+  if(!plan){clearHint();return inform('지금 낼 수 있는 타일이 없어요. 하나 뽑으세요.');}
   const left=new Set(plan.remaining.map(t=>t.id));
   hinted=true;hintPlan=plan;suggested=new Set(rack.filter(t=>!left.has(t.id)).map(t=>t.id));
-  inform('최대 '+plan.used+'개 낼 수 있습니다.',false,{id:'show-hint',label:'놓아 보기'});
+  inform(plan.used+'개까지 낼 수 있어요.',false,{id:'show-hint',label:'놓아 보기'});
 }
 function showHint(){
   if(!hintPlan||!canPlay())return;
@@ -304,7 +317,7 @@ function tapTile(id){
   if(!canPlay()||!tileById(id))return;
   const meld=draft.board.find(g=>g.tiles.some(t=>t.id===id)),fromRack=selection.length&&selection.every(x=>draft.rack.some(t=>t.id===x));
   if(meld&&fromRack){commitMove(selection,{kind:'meld',key:meld.key,index:meld.tiles.length});return;}
-  if(isLocked(id)){inform('첫 등록(30점) 뒤에 테이블 조합을 바꿀 수 있습니다.');return;}
+  if(isLocked(id)){inform('처음 30점을 낸 뒤에 테이블 조합을 바꿀 수 있어요.');return;}
   toggleSelection(id);
 }
 function setZoom(value){zoom=Math.max(.7,Math.min(2,Math.round(value*20)/20));layout();}
@@ -390,7 +403,7 @@ function runBenchmark(){
   const count=Math.min(4,total,Math.max(1,(navigator.hardwareConcurrency||2)-1));
   for(let k=0;k<count;k++){
     const worker=new Worker(new URL('./ui/compare-worker.js',import.meta.url),{type:'module'});workers.push(worker);
-    worker.onerror=event=>fail(event.message||'작업을 시작하지 못했습니다.');
+    worker.onerror=event=>fail(event.message||'시작하지 못했어요.');
     worker.onmessage=({data})=>{
       if(run!==compareRun)return;
       if(data.ready)return send(worker);
@@ -413,6 +426,7 @@ const ACTIONS={
   review:()=>{if(lastRecord)openReview(lastRecord);},
   'record-save':()=>saveRecordFile(review.record),
   home:()=>goTab('home'),
+  share:shareSite,
   ready:advanceHuman,
   restart:()=>{if(!modal)pending=gameMode;freshGame();},
   settings:()=>{pending=gameMode;modal='new';render();},
