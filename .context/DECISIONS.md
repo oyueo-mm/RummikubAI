@@ -52,3 +52,10 @@
 - 게임 상태 수정·타일 배분은 시뮬레이터가 소유한다. 모든 전략의 완전한 정책/행동 API 분리는 후속 단계.
 - 승률 신뢰구간은 2경기를 한 시드로 취급하는 paired bootstrap을 사용. 1판을 독립 시드로 취급하지 않는다.
 - 시간 측정은 실제 모델 계산량의 불균형을 드러내는 계측일 뿐 아직 공정 시간 예산을 제공하는 것이 아니다.
+
+## 2026-12-24 · README 구성
+
+- README는 처음 온 사람이 플레이하고, AI의 원리와 성능 근거를 확인하는 문서로 쓴다. 버전별 설명은 `CHANGELOG.md`에 둔다.
+- 성능 수치는 `docs/readme/results.json`에만 고치고 `node scripts/readme/results.mjs`로 표와 차트를 만든다. 본문에는 승률을 직접 쓰지 않아 서로 어긋나지 않게 한다.
+- 기본 가중치가 바뀌면 results.json과 함께 README의 학습 판 수(l60: 13회 × 4,000판)도 고친다. 화면이 바뀌면 `node scripts/readme/capture.mjs`로 다시 찍는다.
+- Exact Max 대 Strategic+ 600판을 같은 시드로 재현해 498승 102패, 300쌍 bootstrap 95% 구간 80.2~85.7%를 얻었다.
