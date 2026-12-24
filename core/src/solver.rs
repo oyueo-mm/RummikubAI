@@ -142,6 +142,27 @@ impl Layer {
     }
 }
 
+/// Pair states one step better: an open run of length 3+ can do anything a length 2 run or an
+/// empty slot can, and length 2 anything a length 1 can. Dominated states are never expanded.
+const BETTER: [[u8; 2]; 10] = [
+    [3, 3], [6, 2], [8, 3], [9, 9], [5, 5], [6, 7], [8, 9], [8, 8], [9, 9], [9, 9],
+];
+
+fn better(st: &[u8; 4]) -> impl Iterator<Item = [u8; 4]> + '_ {
+    (0..8).filter_map(move |i| {
+        let (c, k) = (i / 2, i % 2);
+        let b = BETTER[st[c] as usize][k];
+        if b == st[c] || (k == 1 && b == BETTER[st[c] as usize][0]) { return None; }
+        let mut n = *st;
+        n[c] = b;
+        Some(n)
+    })
+}
+
+fn state_key(s: &[u8; 4], j: u8) -> usize {
+    (((s[0] as usize * 10 + s[1] as usize) * 10 + s[2] as usize) * 10 + s[3] as usize) * 3 + j as usize
+}
+
 #[derive(Clone, Copy)]
 struct Node {
     st: [u8; 4],
@@ -151,6 +172,7 @@ struct Node {
     parent: u32,
     opt: [u8; 4],
     gj: u8,
+    dead: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -174,6 +196,7 @@ pub struct Solver {
     cache_at: usize,
     lay: [Layer; 4],
     lay_x: [Layer; 3],
+    keep: Vec<u64>,
     layer: Vec<([u8; 4], u8, u64)>,
     layer2: Vec<([u8; 4], u8, u64)>,
     best: u32,
@@ -199,6 +222,7 @@ impl Solver {
             cache_at: 0,
             lay: std::array::from_fn(|_| Layer::new()),
             lay_x: std::array::from_fn(|_| Layer::new()),
+            keep: Vec::new(),
             layer: Vec::new(),
             layer2: Vec::new(),
             best: 0,
@@ -224,7 +248,7 @@ impl Solver {
         let jmax = self.avail[JOKER];
         let index = if opening { &mut self.open_index } else { &mut self.index };
         self.nodes.clear();
-        self.nodes.push(Node { st: [0; 4], j: 0, pts: 0, val: 0, parent: 0, opt: [0; 4], gj: 0 });
+        self.nodes.push(Node { st: [0; 4], j: 0, pts: 0, val: 0, parent: 0, opt: [0; 4], gj: 0, dead: false });
         self.start[0] = 0;
         self.start[1] = 1;
         for v in 0..13usize {
@@ -238,6 +262,7 @@ impl Solver {
             self.touched.clear();
             for ni in lo..hi {
                 let n = self.nodes[ni];
+                if n.dead { continue; }
                 let l: [&[(Opt, u8)]; 4] = std::array::from_fn(|c| self.lay[(jmax - n.j) as usize].get(c, n.st[c]));
                 if l.iter().any(|x| x.is_empty()) { continue; }
                 for (o0, i0) in l[0] {
@@ -269,7 +294,7 @@ impl Solver {
                                         + o3.ns as usize) * 3 + j as usize) * dim + pts as usize;
                                     let node = Node {
                                         st: [o0.ns, o1.ns, o2.ns, o3.ns], j, pts, val,
-                                        parent: ni as u32, opt: [*i0, *i1, *i2, *i3], gj,
+                                        parent: ni as u32, opt: [*i0, *i1, *i2, *i3], gj, dead: false,
                                     };
                                     let e = index[key];
                                     if e == u32::MAX {
@@ -284,6 +309,13 @@ impl Solver {
                         }
                     }
                 }
+            }
+            for i in hi..self.nodes.len() {
+                let n = self.nodes[i];
+                if better(&n.st).any(|b| {
+                    let e = index[state_key(&b, n.j) * dim + n.pts as usize];
+                    e != u32::MAX && self.nodes[e as usize].val >= n.val
+                }) { self.nodes[i].dead = true; }
             }
             for &k in &self.touched {
                 index[k as usize] = u32::MAX;
@@ -374,9 +406,20 @@ impl Solver {
                     } }
                 }
             }
+            for i in 0..next.len() {
+                let (st, j, m) = next[i];
+                let mut left = m;
+                for b in better(&st) {
+                    let e = self.index[state_key(&b, j)];
+                    if e != u32::MAX { left &= !next[e as usize].2; }
+                }
+                self.keep.push(left);
+            }
             for (s, j, _) in &next {
                 self.index[(((s[0] as usize * 10 + s[1] as usize) * 10 + s[2] as usize) * 10 + s[3] as usize) * 3 + *j as usize] = u32::MAX;
             }
+            for (x, m) in next.iter_mut().zip(self.keep.drain(..)) { x.2 = m; }
+            next.retain(|x| x.2 != 0);
             std::mem::swap(&mut cur, &mut next);
         }
         let mut res = 0;
@@ -389,6 +432,11 @@ impl Solver {
         self.cache_at = (self.cache_at + 1) % self.cache.len();
         self.cache[self.cache_at] = (*table, res);
         res
+    }
+
+    /// (nodes, dominated nodes, widest layer) of the last solve.
+    pub fn stats(&self) -> (usize, usize, usize) {
+        (self.nodes.len(), self.nodes.iter().filter(|n| n.dead).count(), (0..14).map(|i| self.start[i + 1] - self.start[i]).max().unwrap())
     }
 
     /// Melds of the last successful `solve`.

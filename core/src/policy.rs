@@ -33,10 +33,24 @@ impl Agent {
         let u = o.unseen();
         let singles = self.solver.playable_singles(&o.table);
         let (mut s, mut n) = (0.0, 0.0);
+        // The 53 possible draws share most inputs: update the first layer incrementally.
+        let mut base: Vec<u16> = vec![];
+        let mut acc = None;
         for t in 0..NT {
             if u[t] == 0 { continue; }
             a.hand[t] += 1;
-            s += u[t] as f32 * self.eval_with(net, &a, singles);
+            features(&a, singles, &mut self.f);
+            self.f.sort_unstable();
+            let mut x = match acc { None => { base.clone_from(&self.f); let x = net.accumulate(&base); acc = Some(x); x } Some(x) => x };
+            let (mut i, mut j) = (0, 0);
+            while i < base.len() || j < self.f.len() {
+                match (base.get(i), self.f.get(j)) {
+                    (Some(p), Some(q)) if p == q => { i += 1; j += 1; }
+                    (Some(p), q) if q.map_or(true, |q| p < q) => { net.shift(&mut x, *p, -1.0); i += 1; }
+                    (_, q) => { net.shift(&mut x, *q.unwrap(), 1.0); j += 1; }
+                }
+            }
+            s += u[t] as f32 * net.finish(x).y;
             n += u[t] as f32;
             a.hand[t] -= 1;
         }

@@ -132,6 +132,7 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
     let Some(b) = best_play(s, o, &base) else { return };
     out.push(b);
     if total(&b) == total(&o.hand) { return; } // immediate win
+    let singles = if o.opened { s.playable_singles(&o.table) } else { 0 };
     let mut add = |m: Option<Counts>| if let Some(m) = m { if !out.contains(&m) { out.push(m); } };
     for t in 0..NT {
         if o.hand[t] == 0 { continue; }
@@ -139,6 +140,12 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
             let mut w = base;
             w[t] = -20_000;
             add(best_play(s, o, &w));
+        }
+        if singles >> t & 1 == 1 {
+            let mut m = [0u8; NT];
+            m[t] = 1;
+            add(Some(m));
+            continue;
         }
         let mut w: [i32; NT] = std::array::from_fn(|k| if k == JOKER { -300 } else { -100 + value_of(k) as i32 });
         w[t] = 10_000;

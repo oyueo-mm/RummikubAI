@@ -1,0 +1,11 @@
+{
+  "note": "Edit and push on a claude/** or research/** branch to start training on free public runners.",
+  "minutes": 75,
+  "games": 4000,
+  "variants": [
+    {"name": "l80", "lambda": 0.8, "lr": 0.001, "seed": 1000000000},
+    {"name": "l100", "lambda": 1.0, "lr": 0.001, "seed": 2000000000},
+    {"name": "l60", "lambda": 0.6, "lr": 0.001, "seed": 3000000000},
+    {"name": "l90slow", "lambda": 0.9, "lr": 0.0005, "seed": 4000000000}
+  ]
+}

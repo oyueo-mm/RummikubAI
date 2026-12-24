@@ -71,14 +71,21 @@ impl Net {
         for x in &mut w[O2..O3] { *x = (r.f32() - 0.5) * 0.25; }
         Net { w }
     }
-    pub fn forward(&self, f: &[u16]) -> Act {
-        let w = &self.w[..];
+    /// First-layer sums before the nonlinearity; can be updated incrementally.
+    pub fn accumulate(&self, f: &[u16]) -> [f32; H1] {
         let mut a1 = [0f32; H1];
-        a1.copy_from_slice(&w[O1..O2]);
-        for &i in f {
-            let row = &w[i as usize * H1..][..H1];
-            for k in 0..H1 { a1[k] += row[k]; }
-        }
+        a1.copy_from_slice(&self.w[O1..O2]);
+        for &i in f { self.shift(&mut a1, i, 1.0); }
+        a1
+    }
+    #[inline]
+    pub fn shift(&self, a: &mut [f32; H1], i: u16, sign: f32) {
+        let row = &self.w[i as usize * H1..][..H1];
+        for k in 0..H1 { a[k] += sign * row[k]; }
+    }
+    pub fn forward(&self, f: &[u16]) -> Act { self.finish(self.accumulate(f)) }
+    pub fn finish(&self, mut a1: [f32; H1]) -> Act {
+        let w = &self.w[..];
         for x in &mut a1 { *x = x.max(0.0); }
         let mut a2 = [0f32; H2];
         for j in 0..H2 {

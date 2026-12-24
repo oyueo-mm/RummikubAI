@@ -1,12 +1,13 @@
-//! Self-play TD(lambda) training. Usage: train OUT ITERS GAMES_PER_ITER [INIT] [START_SEED]
+//! Self-play TD(lambda) training. Usage: train OUT MINUTES GAMES_PER_ITER [INIT|-] [START_SEED]
+//! Environment: T threads, LAMBDA, LR, EPS.
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
 type Sample = (Vec<u16>, f32);
-const LAMBDA: f32 = 0.8;
+fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
-fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, out: &mut Vec<Sample>) -> u32 {
+fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
     let mut g = Game::new(seed);
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Vec<u16>>; 2] = Default::default();
@@ -41,7 +42,7 @@ fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, out: &mut V
         for f in std::mem::take(&mut chain[p]).into_iter().rev() {
             let v = net.map(|n| n.forward(&f).y);
             out.push((f, t));
-            if let Some(v) = v { t = LAMBDA * t + (1.0 - LAMBDA) * v; }
+            if let Some(v) = v { t = lambda * t + (1.0 - lambda) * v; }
         }
     }
     g.turn
@@ -49,7 +50,7 @@ fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, out: &mut V
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let (out, iters, games) = (&a[1], a[2].parse::<usize>().unwrap(), a[3].parse::<u64>().unwrap());
+    let (out, minutes, games) = (&a[1], a[2].parse::<f32>().unwrap(), a[3].parse::<u64>().unwrap());
     let init = a.get(4).filter(|s| *s != "-");
     let mut net = init.map_or_else(|| Net::random(1), |p| Net::load(p));
     let mut have = init.is_some();
@@ -59,8 +60,10 @@ fn main() {
     let mut buffer: Vec<Sample> = vec![];
     let mut rng = Rng::new(99);
     let t0 = Instant::now();
-    for it in 0..iters {
-        let frac = it as f32 / iters as f32;
+    let (lambda, lr, eps) = (env("LAMBDA", 0.8), env("LR", 1e-3), env("EPS", 0.06));
+    for it in 0.. {
+        let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
+        if frac >= 1.0 { break; }
         let end = counter.load(Relaxed) + games;
         let cur = if have { Some(&net) } else { None };
         let parts: Vec<(Vec<Sample>, u64)> = std::thread::scope(|s| {
@@ -69,7 +72,7 @@ fn main() {
                 loop {
                     let k = counter.fetch_add(1, Relaxed);
                     if k >= end { break; }
-                    turns += self_play(cur, k, &mut ag, 0.06 * (1.0 - frac), &mut v) as u64;
+                    turns += self_play(cur, k, &mut ag, eps * (1.0 - frac), lambda, &mut v) as u64;
                 }
                 (v, turns)
             })).collect();
@@ -85,7 +88,7 @@ fn main() {
         // Each fresh sample is visited about four times in total.
         const BATCH: usize = 512;
         let steps = if have { fresh * 4 / BATCH } else { fresh * 6 / BATCH };
-        let lr0 = 1e-3 * (1.0 - 0.9 * frac);
+        let lr0 = lr * (1.0 - 0.9 * frac);
         let mut loss = 0.0f64;
         for _ in 0..steps {
             let picks: Vec<(usize, usize)> = (0..BATCH).map(|_| (rng.below(buffer.len()), rng.below(24))).collect();
