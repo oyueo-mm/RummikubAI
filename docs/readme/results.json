@@ -3,64 +3,64 @@
   "weights": "r5half + 끝내기 확률 계산",
   "groups": [
     {
-      "title": "다른 사람이 만든 AI (직전 버전의 결과, 다시 재는 중)",
+      "title": "다른 사람이 만든 AI",
       "rows": [
+        {
+          "name": "tactician",
+          "about": "3장 이상일 때만 냄",
+          "games": 600,
+          "score": 100.0,
+          "low": 99.4,
+          "high": 100.0,
+          "time": "19ms / 0.4ms"
+        },
         {
           "name": "rummi-online",
           "about": "몬테카를로 탐색",
           "games": 400,
-          "score": 96.3,
-          "low": 94.4,
-          "high": 98.1,
-          "time": "17ms / 45ms"
+          "score": 99.8,
+          "low": 99.3,
+          "high": 100.0,
+          "time": "23ms / 20ms"
         },
         {
           "name": "filiphalys02",
           "about": "정수계획 + 신경망",
           "games": 400,
-          "score": 95.5,
-          "low": 93.5,
-          "high": 97.5,
-          "time": "17ms / 88ms"
-        },
-        {
-          "name": "tactician",
-          "about": "3장 이상일 때만 냄",
-          "games": 600,
-          "score": 92.8,
-          "low": 90.7,
-          "high": 95.0,
-          "time": "13ms / 1ms"
-        },
-        {
-          "name": "m5",
-          "about": "신경망 + 끝내기 계산",
-          "games": 800,
-          "score": 60.6,
-          "low": 57.1,
-          "high": 64.1,
-          "time": "59ms / 121ms"
-        },
-        {
-          "name": "tactician99",
-          "about": "참는 봇 + 조커 아끼기",
-          "games": 2000,
-          "score": 51.8,
-          "low": 49.6,
-          "high": 54.0,
-          "time": "17ms / 15ms"
+          "score": 99.5,
+          "low": 98.8,
+          "high": 100.0,
+          "time": "22ms / 38ms"
         },
         {
           "name": "hoarder99",
           "about": "다 낼 수 있을 때까지 참음",
           "games": 2000,
-          "score": 50.4,
-          "low": 48.3,
-          "high": 52.5,
-          "time": "18ms / 7ms"
+          "score": 95.4,
+          "low": 94.5,
+          "high": 96.3,
+          "time": "26ms / 3ms"
+        },
+        {
+          "name": "tactician99",
+          "about": "참는 봇 + 조커 아끼기",
+          "games": 2000,
+          "score": 93.8,
+          "low": 92.8,
+          "high": 94.8,
+          "time": "21ms / 4ms"
+        },
+        {
+          "name": "m5",
+          "about": "신경망 + 끝내기 계산",
+          "games": 800,
+          "score": 90.9,
+          "low": 88.9,
+          "high": 93.0,
+          "time": "93ms / 84ms"
         }
       ],
-      "source": "직전 버전(r2l60)의 결과입니다. 지금 버전은 다시 대결하는 중입니다. 네이티브, 시드 73000000부터. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
+      "source": "네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 생각하는 시간은 똑같이 맞추지 않았습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
       "title": "이 저장소의 AI",

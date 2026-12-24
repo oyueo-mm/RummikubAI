@@ -41,7 +41,7 @@
 
 ## 2026-12-24 외부 AI 대결
 
-- 기본 AI(끝내기 확률 계산 포함)는 공개 AI 6종 중 4종을 이기고 hoarder99·tactician99와는 우열이 불분명하다. 계산을 넣기 전에는 3종에게 졌다. 수치는 [bench/external](../bench/external/README.md).
+- 기본 AI(`r5half`, 끝내기 확률 계산 포함)는 공개 AI 6종을 모두 이긴다(2026-12-25 3차, 최저 m5 90.9%). 직전 버전은 hoarder99·tactician99와 우열이 불분명했다. 생각 시간은 맞추지 않았고 사람 상대 실력은 미측정이다. 수치는 [bench/external](../bench/external/README.md).
 
 ## 2026-12-24 가치망
 

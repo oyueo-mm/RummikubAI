@@ -21,7 +21,9 @@
 - [x] 외부 AI 6종과 직접 대결 (`bench/external/`). r2l60은 hoarder99·tactician99·m5에게 진다.
 - [x] 5차 학습의 `r5half`로 기본 AI 교체 (2026-12-25).
 - [x] 끝내기 확률 계산을 더한 기본 AI를 새 시드로 재대결. m5는 60.6%로 이기고, hoarder99·tactician99는 50.4%·51.8%로 우열 불분명.
-- [ ] 다음 기본 AI가 hoarder99·tactician99를 신뢰구간까지 50% 넘게 이기는지 확정(`run.sh`에 3차 추가).
+- [x] 새 기본 AI `r5half`로 3차 재대결. 외부 AI 6종 모두 신뢰구간까지 50%를 넘겼다(최저 m5 90.9%).
+- [ ] 더미가 빈 뒤 타일 합으로 질 것이 확실한 마지막 패스를 두지 않기(`policy.rs`). 근거는 [bench/external](../bench/external/README.md) 3차.
+- [ ] 같은 생각 시간으로 외부 AI와 대결.
 
 ## 2026-11-24 연구 완료(부분 기능에 한정)
 
