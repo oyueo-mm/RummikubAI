@@ -35,6 +35,9 @@ export function thinkingTime(steps,random=Math.random){
   const tiles=steps.reduce((n,s)=>n+s.placed.length+s.carried.length,0);
   return Math.round(Math.min(2600,700+steps.length*160+tiles*50)+random()*700);
 }
-/** Pause between two melds. Long turns speed up so that nobody waits for more than a few seconds. */
-export const pauseBetween=(random=Math.random)=>Math.round(300+random()*420);
-export const turnSpeed=steps=>{const tiles=steps.reduce((n,s)=>n+s.placed.length+s.carried.length,0);return Math.max(1,(tiles*210+steps.length*900)/5000);};
+/** Pause between two melds, long enough to read the one that just landed. */
+export const pauseBetween=(random=Math.random)=>Math.round(330+random()*300);
+/** A turn of many melds goes a little faster, never so fast that they blur: someone in a hurry can press to skip. */
+export const turnSpeed=steps=>Math.min(1.3,Math.max(1,steps.length/9));
+/** Sizes of the melds still to come. Their room is kept free from the start, so that what already lies there stays put. */
+export const comingMelds=(steps,i)=>steps.at(-1).board.slice(steps[i].board.length).map(meld=>meld.length);

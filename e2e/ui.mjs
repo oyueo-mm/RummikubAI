@@ -37,6 +37,8 @@ const start=async(context,state,options={})=>{
 const ids=(page,selector)=>page.$$eval(selector+' [data-tile]',els=>els.map(e=>e.dataset.tile));
 const myTurn=page=>page.waitForSelector('.my-turn');
 const still=page=>page.waitForFunction(()=>!document.querySelector('.motion-layer')?.childElementCount&&!document.getAnimations().some(a=>a.effect.getTiming().iterations!==Infinity));
+/** Firefox can deliver a click a moment after the press was sent, so the turn number is awaited, not read once. */
+const turnShown=(page,n)=>page.waitForFunction(n=>document.querySelector('.scrub output').textContent.startsWith(n+' /'),n);
 const save=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-save')));
 const centre=async(page,selector)=>{const b=await page.locator(selector).boundingBox();return[b.x+b.width/2,b.y+b.height/2];};
 const drag=async(page,from,to)=>{await page.mouse.move(...from);await page.mouse.down();await page.mouse.move(from[0]+12,from[1]-12);await page.mouse.move(...to,{steps:4});await page.mouse.up();};
@@ -117,6 +119,14 @@ const checks={
     const quick=await start(await browser.newContext(DESKTOP),state);await quick.waitForTimeout(200);const from=Date.now();await quick.click('#boardViewport',{position:{x:20,y:20}});await myTurn(quick);
     assert.ok(Date.now()-from<400);assert.equal(await quick.locator('#boardViewport [data-tile]').count(),10);assert.equal(await quick.locator('.is-selected').count(),0);
   },
+  async 'a turn of many melds stays readable: what lies on the table does not move, and it can be skipped'(browser){
+    const other=[...run('red',1,3),...run('blue',1,3),...run('yellow',1,3),...run('black',1,3),...run('red',5,7),...run('blue',5,7),...run('yellow',5,7),...run('black',5,7)],state=saved({hand:run('red',9,12),other,board:[run('black',9,12)],mode:'exact-max'});state.game.active=1;
+    const page=await start(await browser.newContext(DESKTOP),state),mark=tile(pickTile('black',9)),count=()=>page.locator('#boardViewport [data-tile]').count();
+    await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);await page.waitForTimeout(900);
+    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth].join()),first=await place(),from=await count(),began=Date.now();
+    await page.waitForFunction(n=>document.querySelectorAll('#boardViewport [data-tile]').length>=n+6,from);assert.ok(Date.now()-began>900,'two more melds take a second or longer');assert.equal(await place(),first);
+    await page.click('[data-action="skip"]');await page.waitForSelector('.is-over,.my-turn',{timeout:1000});assert.equal(await count(),28);
+  },
   async 'a whole game can be played to its result, tiles conserved every turn'(browser){
     const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),page=await start(context);
     await page.click('[data-mode="greedy"]');await page.click('[data-action="start-ai"]');
@@ -191,9 +201,9 @@ const checks={
     await page.waitForFunction(()=>document.querySelectorAll('.records li').length>=12);
     assert.ok(await page.evaluate(()=>window.kept.el.isConnected&&window.kept.board.isConnected&&document.activeElement===window.kept.el&&scrollY===0));
     await page.click('[data-action="watch-toggle"]');const count=await page.locator('.records li').count();
-    await page.click('[data-watch-seek="4"]');assert.match(await page.locator('.scrub output').innerText(),/^4 \//);
-    await page.keyboard.press('ArrowLeft');assert.match(await page.locator('.scrub output').innerText(),/^3 \//);
-    await page.click('[data-action="watch-step"]');assert.match(await page.locator('.scrub output').innerText(),/^4 \//);
+    await page.click('[data-watch-seek="4"]');await turnShown(page,4);
+    await page.keyboard.press('ArrowLeft');await turnShown(page,3);
+    await page.click('[data-action="watch-step"]');await turnShown(page,4);
     assert.equal(await page.locator('.records li').count(),count,'stepping through the past keeps the record');
     await page.click('[data-action="watch-reveal"]');assert.equal(await page.locator('.seat-tiles .face').count(),0);
     await page.click('[data-action="watch-toggle"]');await page.click('[data-tab="home"]');await page.waitForTimeout(400);
@@ -269,7 +279,7 @@ const checks={
     // One move from the end; the record is a real finished game so that it can be sent.
     await page.evaluate(s=>localStorage.setItem('rummikubai-save',JSON.stringify(s)),{...state,tape:null,game:{...state.game,bag:rest.slice(10),racks:[[used[0]],rest.slice(0,10)],board:[used.slice(1)],opened:[true,true]}});
     await page.reload();await page.click(tile(used[0]));await page.click('.meld');await page.click('[data-action="commit"]');await page.waitForSelector('.dialog.result');
-    await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
+    await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="close"]');await page.click('[data-tab="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
     await page.click('.home-links [data-action="share"]');
     await page.click('[data-action="copy-link"]');assert.match(await page.locator('.toast').innerText(),/길게/);assert.ok(await page.evaluate(()=>{const f=document.querySelector('.link');return f.selectionEnd-f.selectionStart===f.value.length;}));
   },
@@ -290,7 +300,7 @@ const cutOff=/results\.json due to access control checks/;
 const trace=()=>{window.presses=[];for(const type of ['pointerdown','pointerup','click'])window.addEventListener(type,e=>{const el=e.target.closest?.('[data-action],[data-k]')||e.target;window.presses.push(Math.round(e.timeStamp)+' '+type+' '+(el.dataset?.action||el.dataset?.k||el.nodeName));window.presses.splice(0,window.presses.length-12);},true);};
 const scene=page=>page.evaluate(()=>[location.hash,[...document.querySelectorAll('main,[aria-modal],.toast,.my-turn')].map(e=>e.className).join(' | '),window.presses?.join(', ')].join('\n    ')).catch(e=>e.message);
 const one=async([name,check])=>{
-  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);c.on('weberror',e=>errors.push(e.error().message));c.on('console',m=>{if(m.type()==='error'&&!cutOff.test(m.text()))errors.push(m.text());});return c;}};
+  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);const note=text=>{if(!cutOff.test(text))errors.push(text);};c.on('weberror',e=>note(e.error().message));c.on('console',m=>{if(m.type()==='error')note(m.text());});return c;}};
   const began=Date.now();
   try{await check(watch);assert.deepEqual(errors,[]);console.log('ok   '+name+' ('+(Date.now()-began)+'ms)');}
   catch(error){failed++;console.log('FAIL '+name+'\n'+String(error.stack).split('\n').slice(0,9).join('\n'));for(const page of contexts.flatMap(c=>c.pages()))console.log('  page '+await scene(page));if(errors.length)console.log('  errors '+errors.join(' | '));}

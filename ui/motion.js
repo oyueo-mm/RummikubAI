@@ -84,11 +84,14 @@ export function replay(root,before,{order=[],origin=null,back=null,speed=1,stage
     (from.area===zoneOf(el)&&!moved.has(id)?slides:flights).push({el,from,to,rank:sequence.get(id)??0});
   }
   flights.sort((a,b)=>a.rank-b.rank);
+  // Tiles from a hidden hand arrive side by side, as the meld a person carries, not as a stack.
+  const hidden=human?flights.filter(m=>m.from.appears):[],middle=hidden.reduce((sum,m)=>sum+m.to.left,0)/(hidden.length||1),level=hidden.reduce((sum,m)=>sum+m.to.top,0)/(hidden.length||1);
+  for(const m of hidden){const scale=m.from.width/m.to.width;m.from={...m.from,left:m.from.left+(m.to.left-middle)*scale,top:m.from.top+(m.to.top-level)*scale};}
   const lift=staged&&flights.some(m=>!m.from.appears)?ms(260):0,opens=staged&&flights.length&&slides.some(m=>m.from.area==='board');
-  const slide=ms(staged?380:230),flight=ms(staged?420:order.length?380:230),even=ms(staged?Math.min(130,1000/Math.max(1,flights.length)):18);
+  const slide=ms(staged?380:230),flight=ms(human?520:staged?420:order.length?380:230),even=ms(staged?Math.min(130,1000/Math.max(1,flights.length)):18);
   const first=lift+(opens?slide*.85:0),starts=[];
-  // A group picked up from the table is set down together; tiles from the hand follow one by one.
-  for(const [i,m] of flights.entries())starts.push(i?starts[i-1]+(human?ms(moved.has(m.el.dataset.tile)?70:150+Math.random()*150):even):first);
+  // A meld is set down as one group, its tiles only a moment apart.
+  for(const [i,m] of flights.entries())starts.push(i?starts[i-1]+(human?ms(55):even):first);
   for(const m of slides)run(m.el,[{transform:shift(m.from,m.to)},{transform:'none'}],{delay:opens&&m.from.area==='board'?lift:opens?first:0,duration:slide,easing:staged?TRAVEL:SETTLE});
   flights.forEach((m,i)=>{
     const start=starts[i];fly(m.el,m.from,m.to,{start,flight,lift,raise:staged||order.length>0});
