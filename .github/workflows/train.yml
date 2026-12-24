@@ -48,6 +48,8 @@ jobs:
           LR: ${{ matrix.v.lr }}
           SEED: ${{ matrix.v.seed }}
           INIT: ${{ matrix.v.init || '-' }}
+          OPP: ${{ matrix.v.opp || '-' }}
+          MIX: ${{ matrix.v.mix || 0 }}
           MINUTES: ${{ fromJSON(needs.plan.outputs.config).minutes }}
           GAMES: ${{ fromJSON(needs.plan.outputs.config).games }}
         run: ./core/target/release/train value.bin "$MINUTES" "$GAMES" "$INIT" "$SEED"

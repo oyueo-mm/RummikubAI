@@ -1,5 +1,5 @@
 //! Self-play TD(lambda) training. Usage: train OUT MINUTES GAMES_PER_ITER [INIT|-] [START_SEED]
-//! Environment: T threads, LAMBDA, LR, EPS.
+//! Environment: T threads, LAMBDA, LR, EPS, OPP frozen opponent weights, MIX share of games against it.
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
@@ -7,13 +7,20 @@ use std::time::Instant;
 type Sample = (Vec<u16>, f32);
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
-fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
+/// With `opp`, one seat (alternating by seed) is played by those frozen weights and not learned from.
+fn self_play(net: Option<&Net>, opp: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
     let mut g = Game::new(seed);
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Vec<u16>>; 2] = Default::default();
+    let frozen = opp.map(|n| (n, (seed / 2 % 2) as usize));
     while !g.finished && g.turn < 250 {
         let o = g.obs();
         let p = g.active;
+        if let Some((n, _)) = frozen.filter(|x| x.1 == p) {
+            let mv = ag.choose(n, &o);
+            g.play(mv.as_ref());
+            continue;
+        }
         let mv: Option<Counts> = match net {
             Some(n) => {
                 let v = ag.evaluate(n, &o);
@@ -33,7 +40,8 @@ fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32
         g.active = 1 - p;
         a.opened = g.opened[p];
         let mut f = vec![];
-        features(&a, ag.solver.playable_singles(&a.table), &mut f);
+        let left = ag.left(&a);
+        features(&a, ag.solver.playable_singles(&a.table), left, &mut f);
         chain[p].push(f);
     }
     if !g.finished { return g.turn; }
@@ -55,6 +63,8 @@ fn main() {
     let mut net = init.map_or_else(|| Net::random(1), |p| Net::load(p));
     let mut have = init.is_some();
     let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
+    let opp = std::env::var("OPP").ok().filter(|p| !p.is_empty() && p != "-").map(|p| Net::load(&p));
+    let mix = env("MIX", 0.0);
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
     let mut adam = Adam::new();
     let mut buffer: Vec<Sample> = vec![];
@@ -72,7 +82,8 @@ fn main() {
                 loop {
                     let k = counter.fetch_add(1, Relaxed);
                     if k >= end { break; }
-                    turns += self_play(cur, k, &mut ag, eps * (1.0 - frac), lambda, &mut v) as u64;
+                    let against = if have && Rng::new(k ^ 0x5EED).f32() < mix { opp.as_ref() } else { None };
+                    turns += self_play(cur, against, k, &mut ag, eps * (1.0 - frac), lambda, &mut v) as u64;
                 }
                 (v, turns)
             })).collect();

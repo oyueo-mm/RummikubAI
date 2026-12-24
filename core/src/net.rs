@@ -7,12 +7,14 @@ use crate::solver::NT;
 pub const H1: usize = 192;
 pub const H2: usize = 32;
 const B: usize = 6 * NT;
-pub const NF: usize = B + 21 + 21 + 29 + 2 + 3 + 21 + 6 + 21 + 27;
+const NF_V1: usize = B + 21 + 21 + 29 + 2 + 3 + 21 + 6 + 21 + 27;
+pub const NF: usize = NF_V1 + 21;
 pub const NP: usize = NF * H1 + H1 + H1 * H2 + H2 + H2 + 1;
 
 /// Active features of an afterstate (`o` already reflects the move). `singles` is
-/// `Solver::playable_singles(&o.table)`.
-pub fn features(o: &Obs, singles: u64, f: &mut Vec<u16>) {
+/// `Solver::playable_singles(&o.table)`; `left` is how many tiles would stay in hand after the
+/// largest legal placement on this table (the distance to going out at once).
+pub fn features(o: &Obs, singles: u64, left: usize, f: &mut Vec<u16>) {
     f.clear();
     let mut on = |i: usize| f.push(i as u16);
     let (mut mine, mut theirs) = (0usize, 0usize);
@@ -39,7 +41,8 @@ pub fn features(o: &Obs, singles: u64, f: &mut Vec<u16>) {
     on(b + o.opp_streak.min(5) as usize); b += 6;
     on(b + (total(&o.hand) - mine).min(20)); b += 21; // tiles not directly playable
     let unseen = (o.opp_n + o.bag_n) as usize;
-    on(b + (theirs * 26 / unseen.max(1)).min(26)); // share of hidden tiles that are playable
+    on(b + (theirs * 26 / unseen.max(1)).min(26)); b += 27; // share of hidden tiles that are playable
+    on(b + left.min(20));
 }
 
 /// Apply a colour permutation to a feature list (training augmentation).
@@ -127,8 +130,11 @@ impl Net {
     }
     pub fn load(p: &str) -> Self {
         let b = std::fs::read(p).unwrap();
-        assert_eq!(b.len(), NP * 4, "weight file has the wrong shape");
-        Net { w: b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect() }
+        let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+        // Files from before the `left` inputs: those inputs start with no effect.
+        if w.len() == NP - (NF - NF_V1) * H1 { w.splice(NF_V1 * H1..NF_V1 * H1, vec![0.0; (NF - NF_V1) * H1]); }
+        assert_eq!(w.len(), NP, "weight file has the wrong shape");
+        Net { w }
     }
 }
 
