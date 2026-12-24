@@ -1,6 +1,6 @@
 """Self-play speed on Modal by thread count. Run from the repository root: modal run core/cloud/modal_bench.py
 
-Cost guard: one container, no retries, killed after TIMEOUT seconds. At the December 2026 list price
+Cost guard: a single container, no retries, killed after TIMEOUT seconds. At the December 2026 list price
 (0.0000131 USD per core-second, 0.00000222 USD per GiB-second) that is at most about 0.35 USD.
 """
 import modal
