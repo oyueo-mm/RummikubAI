@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {buildTiles,createGame,playerObservation,takeAiTurn,validateMeld,verifyHumanMove,solveBoardRearrangement} from '../engine.js';
-import {CORE_MODELS,corePlan,coreReady} from '../research/rummi-core.js';
+import {buildTiles,createGame,drawFor,endTurn,playerObservation,takeAiTurn,validateMeld,verifyHumanMove,solveBoardRearrangement} from '../engine.js';
+import {CORE_MODELS,corePlan,coreReady,streak} from '../research/rummi-core.js';
 const t=(id,color,value)=>({id,color,value});
 const check=g=>{const ids=[...g.bag,...g.racks.flat(),...g.board.flat()].map(x=>x.id);assert.equal(ids.length,106);assert.equal(new Set(ids).size,106);assert.ok(g.board.every(m=>validateMeld(m).valid));};
 
@@ -74,4 +74,15 @@ test('a failing core hands the turn to the JavaScript AI',()=>{
   console.warn=()=>warned++;CORE_MODELS['value-net']={get worlds(){throw Error('core failure');}};
   try{const r=takeAiTurn(g,0,'value-net');assert.equal(g.active,1);assert.notEqual(r.action,'none');assert.equal(warned,1);check(g);}
   finally{console.warn=warn;CORE_MODELS['value-net']=config;}
+});
+
+test('turns in a row without a meld are counted beyond the kept history',()=>{
+  const game=createGame(7);
+  for(let i=0;i<60;i++){drawFor(game,game.active);endTurn(game);}
+  const obs=playerObservation(game);
+  assert.ok(obs.history.length<60);
+  assert.equal(streak(obs,0),30);
+  assert.equal(streak(obs,1),30);
+  const old={...obs,history:obs.history.map(({dry,...e})=>e)};
+  assert.equal(streak(old,0),12);
 });

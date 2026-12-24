@@ -38,8 +38,10 @@ function opponentDraws(obs){
   }
   return events;
 }
-function streak(obs,player){
-  let n=0;const own=(obs.history||[]).filter(e=>e.player===player);
+export function streak(obs,player){
+  let n=0;const own=(obs.history||[]).filter(e=>e.player===player),last=own[own.length-1];
+  // The log keeps only the last 24 turns; its entries carry the full count.
+  if(last?.dry!==undefined)return Math.min(255,last.dry);
   for(let i=own.length-1;i>=0&&own[i].action!=='meld';i--)n++;
   return n;
 }
