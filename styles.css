@@ -236,9 +236,9 @@ label.button:focus-within{outline:3px solid #7aa2ff;outline-offset:2px}
 .home-choice b{font-size:17px}.home-choice small{color:var(--muted);font-size:13px}
 .strength h2{font-size:26px;letter-spacing:-.03em}
 .strength header p{margin:4px 0 16px;color:var(--muted)}
-.strength li{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) 68px 64px;align-items:center;gap:16px;min-height:54px;border-top:1px solid var(--line)}
+.strength li{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) 76px 64px;align-items:center;gap:16px;min-height:54px;border-top:1px solid var(--line)}
 .strength li span{display:flex;flex-direction:column;min-width:0}.strength li small{color:var(--muted);font-size:13px}
-.strength li>small,.strength strong{text-align:right;font-variant-numeric:tabular-nums}.strength strong{font-size:18px}
+.strength li>small,.strength strong{text-align:right;font-variant-numeric:tabular-nums}.strength strong{font-size:18px;white-space:nowrap}
 .score-bar{position:relative;height:12px;border-radius:3px;background:#e4e9f0;overflow:hidden}
 .score-bar i{display:block;height:100%;background:var(--blue)}
 .score-bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
