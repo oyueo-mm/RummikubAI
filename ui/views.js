@@ -42,7 +42,7 @@ function playBoard(s){
   return '<div class="meld-grid">'+melds+slot+'</div>';
 }
 function opponent(s){
-  const count=s.game.racks[s.other].length-s.laid,backs='<i></i>'.repeat(Math.min(count,30));
+  const count=s.game.racks[s.other].length-s.laid,backs='<i></i>'.repeat(count);
   const said=s.thinking?'<span class="said is-thinking" role="status" aria-label="생각하는 중"><i></i><i></i><i></i></span>':s.said?'<span class="said" role="status">'+escapeHTML(s.said)+'</span>':'';
   return '<div class="opponent'+(s.thinking?' on-turn':'')+'"><span class="avatar">'+(s.local?s.other+1:ICONS.robot)+'</span><b>'+escapeHTML(s.local?'플레이어 '+(s.other+1):opponentName(s.mode))+'</b><span class="backs" aria-hidden="true" data-anchor="opponent">'+backs+'</span><span class="count" data-anchor="opponent" aria-label="손패 '+count+'개">'+count+'</span></div>'+said;
 }
@@ -73,18 +73,31 @@ export function playView(s){
 }
 
 /* ---------- home ---------- */
+/** Results against other people's AIs, from docs/readme/results.json. Only a finished, winning rematch of the current AI allows the word "best". */
+export function strengthOf(results){
+  const group=results?.groups?.[0],rows=group?.rows||[],previous=/직전 버전/.test(group?.source||'');
+  return{rows,previous,proven:rows.length>0&&!previous&&rows.every(row=>row.low>50)};
+}
 export function homeView(s){
-  const choice=(action,icon,title,meta)=>'<button type="button" class="home-choice" data-action="'+action+'">'+icon+'<span><b>'+title+'</b><small>'+meta+'</small></span>'+ICONS.arrow+'</button>';
-  return '<div class="home"><div class="home-content"><h1>'+NAME+'</h1>'+
+  const choice=(action,icon,title,meta)=>'<button type="button" class="home-choice" data-action="'+action+'">'+icon+'<span><b>'+title+'</b><small>'+meta+'</small></span></button>';
+  const {rows,previous,proven}=strengthOf(s.results),held=s.demo.rack.length;
+  return '<div class="home"><section class="hero"><div class="hero-text"><h1>최고 성능'+(proven?'':'에 도전하는')+'<br>'+NAME+' 인공지능</h1>'+
+    '<p class="hero-lead">'+(proven?'직접 붙여 본 공개 AI '+rows.length+'종을 모두 이겼어요.':'29만 판을 두며 배웠어요.')+' 참았다가 한 번에 끝내요.</p>'+
     (s.canResume?'<button type="button" class="home-resume" data-k="resume" data-action="resume"><span>이어하기</span><small>'+s.resumeLabel+'</small></button>':'')+
-    '<section class="home-ai" data-k="ai"><button type="button" class="home-start" data-action="start-ai">'+ICONS.robot+'<b>AI와 플레이</b>'+ICONS.arrow+'</button>'+
-    levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p></section>'+
+    '<div class="home-ai" data-k="ai">'+levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p>'+
+    '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button></div></div>'+
+    '<div class="showcase" aria-hidden="true"><div class="home-table" data-area="board" id="homeTable"><div class="meld-grid">'+s.demo.board.map(m=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+'</div></div>'+
+    '<div class="showcase-rack"><p><b>'+(held?'AI의 손패 '+held+'개':s.demo.total+'개를 한 번에 냈어요')+'</b><span>실제로 둔 판의 '+s.demo.turn+'턴</span></p><div class="showcase-tiles" data-area="rack">'+s.demo.rack.map(showTile).join('')+'</div></div></div></section>'+
+    '<div class="home-more"><section class="home-modes" data-k="modes">'+
+    choice('start-watch',ICONS.watch,'AI 대국 관전','두 AI의 패를 모두 보며')+
     choice('start-local',ICONS.people,'사람과 플레이','같은 기기 · 2인')+
-    choice('start-watch',ICONS.watch,'AI 대국 관전','모델끼리 자동 대국')+
-    (s.games?choice('games',ICONS.history,'지난 대국','다시 보기 · 링크로 보내기'):'')+
-    '<div class="home-links" data-k="links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button></div>'+
+    (s.games?choice('games',ICONS.history,'지난 대국','다시 보기 · 링크로 보내기'):'')+'</section>'+
+    (rows.length?'<section class="strength" data-k="strength"><header><h2>얼마나 강한가요?</h2><p>다른 사람들이 만들어 공개한 루미큐브 AI '+rows.length+'종과 직접 붙여 봤어요.'+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+
+      rows.map(row=>'<li><span><b>'+escapeHTML(row.name)+'</b><small>'+escapeHTML(row.about)+'</small></span><i class="score-bar" aria-hidden="true"><i style="width:'+row.score+'%"></i></i><strong>'+row.score.toFixed(1)+'%</strong><small>'+row.games.toLocaleString('ko-KR')+'판</small></li>').join('')+
+      '</ul><p class="strength-note">같은 패로 자리를 바꿔 두 번씩 둔 점수율이에요. 가운데 선이 50%예요. <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md" target="_blank" rel="noopener noreferrer">자세히 보기</a></p></section>':'')+
+    '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button></div>'+
     (s.collects?'<label class="share" data-k="share"><input type="checkbox" data-setting="share"'+(s.share?' checked':'')+'><span>둔 판을 AI 학습용으로 보내기<small>이름 같은 개인 정보는 보내지 않아요</small></span></label>':'')+
-    '</div><div class="home-table" data-area="board" id="homeTable" aria-hidden="true"><div class="meld-grid">'+s.demo.map((m,i)=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+'</div></div></div>';
+    '</div></div></div>';
 }
 const showTile=t=>'<span class="tile '+t.color+'" data-k="'+t.id+'" data-tile="'+t.id+'">'+face(t)+'</span>';
 
@@ -159,14 +172,11 @@ export function gamesView(s){
   const row=(r,i)=>'<li data-k="'+escapeHTML(r.id)+'"><button type="button" data-game="'+i+'"><b>'+escapeHTML(recordOutcome(r))+'</b><span>'+escapeHTML(r.mode==='ai'?recordNames(r)[1]:'사람과 플레이')+'</span><small>'+timeLabel(r.at)+' · '+r.turns.length+'턴</small></button></li>';
   return dialog('지난 대국','<ol class="games">'+s.games.map(row).join('')+'</ol>','<label class="button">기보 파일 열기<input type="file" class="sr" accept=".json,application/json" data-record-file></label><button type="button" class="button is-main" data-action="close">닫기</button>','games-list');
 }
-const copyOrSend=(native,copy)=>native?'<button type="button" class="button" data-action="send-link">링크 보내기</button>':copy;
-/** Send the site, or one whole game, to someone. */
-export function shareView({url,record,native,files,image,challenge,copied}){
-  const copy='<button type="button" class="button'+(native||record?'':' is-main')+'" data-action="copy-link">'+(copied?'복사했어요':'링크 복사')+'</button>';
-  return dialog(record?'이 판 보내기':'친구에게 보내기',(record?(image?'<img class="card-image" src="'+image+'" alt="결과 이미지">':'')+'<p>링크를 열면 이 판을 다시 보거나 같은 패로 둘 수 있어요.</p>':(QR[url]?QR[url]+'<p class="qr-note">휴대폰 카메라로 비추면 바로 열려요.</p>':'')+'<label class="toggle"><input type="checkbox" data-setting="challenge"'+(challenge?' checked':'')+'><span>'+levelOf('value-net')+' 도전으로 바로 열기</span></label>')+
-    '<input class="link" readonly value="'+escapeHTML(url)+'" aria-label="보낼 링크">'+
-    (record?'<button type="button" class="text-button" data-action="record-save">기보 파일로 저장</button>':'<button type="button" class="text-button" data-action="story-image">스토리용 이미지 '+(files?'보내기':'저장')+'</button>'),
-    (record?copyOrSend(native,copy)+'<button type="button" class="button is-main" data-action="send-image">'+(files?'이미지 보내기':'이미지 저장')+'</button>':copy+(native?'<button type="button" class="button is-main" data-action="send-link">앱으로 보내기</button>':'')),'share-link'+(record?' has-image':''));
+/** Send the site, or one whole game, to someone. The system's own sheet is only offered on phones. */
+export function shareView({url,record,native,challenge,copied}){
+  return dialog(record?'이 판 보내기':'친구에게 보내기',(record?'<p>링크를 열면 이 판을 다시 보거나 같은 패로 둘 수 있어요.</p>':(QR[url]?QR[url]+'<p class="qr-note">휴대폰 카메라로 비추면 바로 열려요.</p>':'')+'<label class="toggle"><input type="checkbox" data-setting="challenge"'+(challenge?' checked':'')+'><span>'+levelOf('value-net')+' 도전으로 바로 열기</span></label>')+
+    '<input class="link" readonly value="'+escapeHTML(url)+'" aria-label="보낼 링크">'+(record?'<button type="button" class="text-button" data-action="record-save">기보 파일로 저장</button>':''),
+    (native?'<button type="button" class="button" data-action="send-link">보내기</button>':'')+'<button type="button" class="button is-main" data-action="copy-link">'+(copied?'복사했어요':'링크 복사')+'</button>','share-link');
 }
 /** What a person sees first after opening the link of a game: playing the deal yourself is more fun before watching it. */
 export function sharedView({record}){

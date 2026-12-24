@@ -257,7 +257,7 @@ const checks={
     await page.click('.rematch-dialog [data-action="close"]');assert.ok((await save(page)).game.turn>=3);
     const bad=await start(await browser.newContext(DESKTOP),null,{hash:hash.slice(0,80)});assert.match(await bad.locator('.toast').innerText(),/링크/);assert.equal(await bad.locator('.home').count(),1);
   },
-  async 'the challenge link works inside an app browser: one press starts the strongest level, and a win can be shown off'(browser){
+  async 'the challenge link works inside an app browser: one press starts the strongest level, and a refused clipboard still leaves the link to copy'(browser){
     const userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.0 (iPhone15,2; iOS 18_5; ko_KR)';
     const page=await(await browser.newContext({...PHONE,viewport:{width:390,height:640},userAgent})).newPage();
     // App browsers often offer no share sheet and refuse the clipboard.
@@ -269,10 +269,7 @@ const checks={
     await page.evaluate(s=>localStorage.setItem('rummikubai-save',JSON.stringify(s)),{...state,tape:null,game:{...state.game,bag:rest.slice(10),racks:[[used[0]],rest.slice(0,10)],board:[used.slice(1)],opened:[true,true]}});
     await page.reload();await page.click(tile(used[0]));await page.click('.meld');await page.click('[data-action="commit"]');await page.waitForSelector('.dialog.result');
     await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
-    const game=createGame(3),record=startRecord(game,{mode:'ai',ai:'exact-max',id:'x'});while(!game.finished){const p=game.active,{action}=takeAiTurn(game,p,'exact-max');recordTurn(record,p,action,game);}closeRecord(record,game);
-    await page.evaluate(h=>{location.hash=h;},'#g='+encodeGame(record));await page.click('[data-action="watch-shared"]');await page.click('[data-action="share-game"]');
-    assert.deepEqual(await page.locator('.card-image').evaluate(async img=>{await img.decode();return[img.naturalWidth,img.naturalHeight];}),[1080,1920]);
-    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="send-image"]')]);assert.equal(file.suggestedFilename(),'rummikub.png');
+    await page.click('.home-links [data-action="share"]');
     await page.click('[data-action="copy-link"]');assert.match(await page.locator('.toast').innerText(),/길게/);assert.ok(await page.evaluate(()=>{const f=document.querySelector('.link');return f.selectionEnd-f.selectionStart===f.value.length;}));
   },
   async 'dialogs trap focus, close with Escape and give focus back'(browser){
