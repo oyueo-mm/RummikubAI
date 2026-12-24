@@ -1,0 +1,12 @@
+{
+  "note": "Round 3: continue from l60, the strongest of round 1. Edit and push on a claude/** or research/** branch to start.",
+  "weights_run": 51552082508,
+  "minutes": 270,
+  "games": 2500,
+  "variants": [
+    {"name": "r3l60", "init": "core/trained/value-l60/value.bin", "seed": 11000000000, "lambda": 0.6, "lr": 0.0005},
+    {"name": "r3l50", "init": "core/trained/value-l60/value.bin", "seed": 12000000000, "lambda": 0.5, "lr": 0.0005},
+    {"name": "r3l70", "init": "core/trained/value-l60/value.bin", "seed": 13000000000, "lambda": 0.7, "lr": 0.0005},
+    {"name": "r3l60hi", "init": "core/trained/value-l60/value.bin", "seed": 14000000000, "lambda": 0.6, "lr": 0.001}
+  ]
+}

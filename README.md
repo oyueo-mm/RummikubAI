@@ -6,6 +6,14 @@
 
 > **개발 인수인계:** [.context/NEXT_CHAT.md](.context/NEXT_CHAT.md) · [현재 상태](.context/STATUS.md) · [2인전 SOTA 로드맵](.context/ROADMAP_2P_SOTA.md) · [새 연구 실험](.context/RESEARCH_PHASES.md). 관전 부분 갱신·뽑기 순서 보존은 코드 수준에서 반영했지만 실브라우저 E2E 검증은 아직 미완료입니다.
 
+## v0.9 — 자기대국으로 학습한 가치망 (2026-12-24)
+
+- **Exact Max:** 한 턴에 놓을 수 있는 최대 타일 수를 정확히 계산합니다. 솔버는 Rust로 작성해 WebAssembly로 실행합니다(`core/`).
+- **Value Net (기본 상대):** 자기대국 TD(λ)로 학습한 작은 신경망이 각 수의 승률을 예측합니다. 낼 수 있어도 일부러 뽑는 수까지 비교합니다.
+- **Strategic+ 상대 새 시드 400판:** Value Net 380승 20패, 95.0% (95% 구간 93.0~97.0%). 수당 평균 계산 시간은 둘 다 약 15ms입니다.
+- **재현:** `node bench/matchup.mjs 100 62000000 value-net strategic-plus` (시작 시드 62000000, 62000100, 62000200, 62000300)
+- 비교할 공개 벤치마크를 찾지 못해 SOTA라고 주장하지 않습니다. 사람을 상대로 한 실력은 측정하지 않았습니다.
+
 ## v0.8 연구 프로토타입 — 10개 AI 모델 (2026-11-24)
 
 - 새 AI: **Global Cover β**, **Belief UCT β**, **Belief PUCT β**, **Apprentice β**. 기존 6종은 유지.

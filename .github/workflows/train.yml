@@ -1,0 +1,65 @@
+name: Train value network
+# Runs only when the experiment file is edited on a research branch, or by hand. Never scheduled.
+on:
+  push:
+    branches: ['claude/**', 'research/**']
+    paths: ['core/experiments/run.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read # reuse weights that an earlier training run published
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      config: ${{ steps.read.outputs.config }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "config=$(jq -c . core/experiments/run.json)" >> "$GITHUB_OUTPUT"
+  train:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        v: ${{ fromJSON(needs.plan.outputs.config).variants }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and build the core
+        run: |
+          cd core
+          cargo test --release
+          RUSTFLAGS="-C target-cpu=native" cargo build --release
+      # Weights land in core/trained/<artifact name>/value.bin.
+      - if: fromJSON(needs.plan.outputs.config).weights_run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: value-*
+          path: core/trained
+          run-id: ${{ fromJSON(needs.plan.outputs.config).weights_run }}
+          github-token: ${{ github.token }}
+      - name: Self-play training
+        env:
+          LAMBDA: ${{ matrix.v.lambda }}
+          LR: ${{ matrix.v.lr }}
+          SEED: ${{ matrix.v.seed }}
+          INIT: ${{ matrix.v.init || '-' }}
+          MINUTES: ${{ fromJSON(needs.plan.outputs.config).minutes }}
+          GAMES: ${{ fromJSON(needs.plan.outputs.config).games }}
+        run: ./core/target/release/train value.bin "$MINUTES" "$GAMES" "$INIT" "$SEED"
+      - name: Evaluate against the exact max-tiles policy
+        run: ./core/target/release/arena net:value.bin greedy 4000 30000000
+      - name: Evaluate against the starting weights
+        if: matrix.v.init
+        env:
+          INIT: ${{ matrix.v.init }}
+        run: ./core/target/release/arena net:value.bin "net:$INIT" 1000 31000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: value-${{ matrix.v.name }}
+          path: value.bin
+          retention-days: 30

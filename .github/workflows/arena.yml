@@ -1,0 +1,64 @@
+name: Native arena
+# Paired-seat matches between native agents. Runs only when the experiment file is edited, or by hand.
+on:
+  push:
+    branches: ['claude/**', 'research/**']
+    paths: ['core/experiments/arena.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read # reuse weights that an earlier training run published
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matches: ${{ steps.read.outputs.matches }}
+      run: ${{ steps.read.outputs.run }}
+      export: ${{ steps.read.outputs.export }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "matches=$(jq -c .matches core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+          echo "run=$(jq -r '.weights_run // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+          echo "export=$(jq -r '.export // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+  # Prints one trained weight file as base64 so a session can read it through the GitHub API.
+  export:
+    needs: plan
+    if: needs.plan.outputs.export != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.plan.outputs.export }}
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ github.token }}
+      - run: sha256sum value.bin && echo BEGIN-WEIGHTS && base64 -w 4000 value.bin && echo END-WEIGHTS
+  arena:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        m: ${{ fromJSON(needs.plan.outputs.matches) }}
+    steps:
+      - uses: actions/checkout@v4
+      # Weights land in core/trained/<artifact name>/value.bin.
+      - if: needs.plan.outputs.run != ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: value-*
+          path: core/trained
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ github.token }}
+      - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
+      - env:
+          A: ${{ matrix.m.a }}
+          B: ${{ matrix.m.b }}
+          PAIRS: ${{ matrix.m.pairs }}
+          SEED: ${{ matrix.m.seed }}
+        run: cd core && ./target/release/arena "$A" "$B" "$PAIRS" "$SEED"

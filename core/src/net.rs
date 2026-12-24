@@ -1,0 +1,147 @@
+//! Small value network: P(win) for the player who has just moved, from public information
+//! plus their own hand. Inputs are sparse binary features.
+use crate::game::{penalty, total, Obs};
+use crate::rng::Rng;
+use crate::solver::NT;
+
+pub const H1: usize = 192;
+pub const H2: usize = 32;
+const B: usize = 6 * NT;
+pub const NF: usize = B + 21 + 21 + 29 + 2 + 3 + 21 + 6 + 21 + 27;
+pub const NP: usize = NF * H1 + H1 + H1 * H2 + H2 + H2 + 1;
+
+/// Active features of an afterstate (`o` already reflects the move). `singles` is
+/// `Solver::playable_singles(&o.table)`.
+pub fn features(o: &Obs, singles: u64, f: &mut Vec<u16>) {
+    f.clear();
+    let mut on = |i: usize| f.push(i as u16);
+    let (mut mine, mut theirs) = (0usize, 0usize);
+    for t in 0..NT {
+        let (h, u) = (o.hand[t], 2 - o.hand[t] - o.table[t]);
+        if h >= 1 { on(t); }
+        if h == 2 { on(NT + t); }
+        if u >= 1 { on(2 * NT + t); }
+        if u == 2 { on(3 * NT + t); }
+        if singles >> t & 1 == 1 {
+            if h >= 1 { on(4 * NT + t); mine += 1; }
+            if u >= 1 { on(5 * NT + t); theirs += u as usize; }
+        }
+    }
+    let mut b = B;
+    on(b + (o.opp_n as usize).min(20)); b += 21;
+    on(b + total(&o.hand).min(20)); b += 21;
+    on(b + (o.bag_n as usize / 4).min(20)); b += 21;
+    if o.bag_n < 8 { on(b + o.bag_n as usize); } b += 8;
+    if o.opened { on(b); }
+    if o.opp_opened { on(b + 1); } b += 2;
+    on(b + o.passes.min(2) as usize); b += 3;
+    on(b + (penalty(&o.hand) as usize / 10).min(20)); b += 21;
+    on(b + o.opp_streak.min(5) as usize); b += 6;
+    on(b + (total(&o.hand) - mine).min(20)); b += 21; // tiles not directly playable
+    let unseen = (o.opp_n + o.bag_n) as usize;
+    on(b + (theirs * 26 / unseen.max(1)).min(26)); // share of hidden tiles that are playable
+}
+
+/// Apply a colour permutation to a feature list (training augmentation).
+pub fn permute(f: &mut [u16], p: &[usize; 4]) {
+    for x in f.iter_mut() {
+        let i = *x as usize;
+        if i < B && i % NT < 52 {
+            let (blk, t) = (i / NT, i % NT);
+            *x = (blk * NT + p[t / 13] * 13 + t % 13) as u16;
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct Net { pub w: Vec<f32> }
+
+pub struct Act { pub a1: [f32; H1], pub a2: [f32; H2], pub y: f32 }
+
+const O1: usize = NF * H1;
+const O2: usize = O1 + H1;
+const O3: usize = O2 + H1 * H2;
+const O4: usize = O3 + H2;
+
+impl Net {
+    pub fn random(seed: u64) -> Self {
+        let mut r = Rng::new(seed);
+        let mut w = vec![0.0; NP];
+        for x in &mut w[..O1] { *x = (r.f32() - 0.5) * 0.2; }
+        for x in &mut w[O2..O3] { *x = (r.f32() - 0.5) * 0.25; }
+        Net { w }
+    }
+    /// First-layer sums before the nonlinearity; can be updated incrementally.
+    pub fn accumulate(&self, f: &[u16]) -> [f32; H1] {
+        let mut a1 = [0f32; H1];
+        a1.copy_from_slice(&self.w[O1..O2]);
+        for &i in f { self.shift(&mut a1, i, 1.0); }
+        a1
+    }
+    #[inline]
+    pub fn shift(&self, a: &mut [f32; H1], i: u16, sign: f32) {
+        let row = &self.w[i as usize * H1..][..H1];
+        for k in 0..H1 { a[k] += sign * row[k]; }
+    }
+    pub fn forward(&self, f: &[u16]) -> Act { self.finish(self.accumulate(f)) }
+    pub fn finish(&self, mut a1: [f32; H1]) -> Act {
+        let w = &self.w[..];
+        for x in &mut a1 { *x = x.max(0.0); }
+        let mut a2 = [0f32; H2];
+        for j in 0..H2 {
+            let row = &w[O2 + j * H1..][..H1];
+            let mut acc = [0f32; 8];
+            for k in 0..H1 / 8 { for l in 0..8 { acc[l] += row[k * 8 + l] * a1[k * 8 + l]; } }
+            a2[j] = (acc.iter().sum::<f32>() + w[O3 + j]).max(0.0);
+        }
+        let mut z = w[O4 + H2];
+        for j in 0..H2 { z += w[O4 + j] * a2[j]; }
+        Act { a1, a2, y: 1.0 / (1.0 + (-z).exp()) }
+    }
+    /// Accumulate the cross-entropy gradient; returns the loss.
+    pub fn backward(&self, f: &[u16], target: f32, g: &mut [f32]) -> f32 {
+        let a = self.forward(f);
+        let w = &self.w[..];
+        let dz = a.y - target;
+        let mut d1 = [0f32; H1];
+        g[O4 + H2] += dz;
+        for j in 0..H2 {
+            if a.a2[j] <= 0.0 { continue; }
+            g[O4 + j] += dz * a.a2[j];
+            let d = dz * w[O4 + j];
+            g[O3 + j] += d;
+            let (row, gr) = (&w[O2 + j * H1..][..H1], &mut g[O2 + j * H1..][..H1]);
+            for k in 0..H1 { d1[k] += d * row[k]; gr[k] += d * a.a1[k]; }
+        }
+        for k in 0..H1 { if a.a1[k] <= 0.0 { d1[k] = 0.0; } g[O1 + k] += d1[k]; }
+        for &i in f {
+            let gr = &mut g[i as usize * H1..][..H1];
+            for k in 0..H1 { gr[k] += d1[k]; }
+        }
+        let y = a.y.clamp(1e-6, 1.0 - 1e-6);
+        -(target * y.ln() + (1.0 - target) * (1.0 - y).ln())
+    }
+    pub fn save(&self, p: &str) {
+        let b: Vec<u8> = self.w.iter().flat_map(|x| x.to_le_bytes()).collect();
+        std::fs::write(p, b).unwrap();
+    }
+    pub fn load(p: &str) -> Self {
+        let b = std::fs::read(p).unwrap();
+        assert_eq!(b.len(), NP * 4, "weight file has the wrong shape");
+        Net { w: b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect() }
+    }
+}
+
+pub struct Adam { m: Vec<f32>, v: Vec<f32>, t: i32 }
+impl Adam {
+    pub fn new() -> Self { Adam { m: vec![0.0; NP], v: vec![0.0; NP], t: 0 } }
+    pub fn step(&mut self, w: &mut [f32], g: &[f32], lr: f32) {
+        self.t += 1;
+        let (c1, c2) = (1.0 - 0.9f32.powi(self.t), 1.0 - 0.999f32.powi(self.t));
+        for i in 0..NP {
+            self.m[i] = 0.9 * self.m[i] + 0.1 * g[i];
+            self.v[i] = 0.999 * self.v[i] + 0.001 * g[i] * g[i];
+            w[i] -= lr * (self.m[i] / c1) / ((self.v[i] / c2).sqrt() + 1e-8);
+        }
+    }
+}

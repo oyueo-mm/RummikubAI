@@ -1,0 +1,119 @@
+//! Self-play TD(lambda) training. Usage: train OUT MINUTES GAMES_PER_ITER [INIT|-] [START_SEED]
+//! Environment: T threads, LAMBDA, LR, EPS.
+use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::Instant;
+
+type Sample = (Vec<u16>, f32);
+fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
+
+fn self_play(net: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
+    let mut g = Game::new(seed);
+    let mut r = Rng::new(seed ^ 0xABCD_EF01);
+    let mut chain: [Vec<Vec<u16>>; 2] = Default::default();
+    while !g.finished && g.turn < 250 {
+        let o = g.obs();
+        let p = g.active;
+        let mv: Option<Counts> = match net {
+            Some(n) => {
+                let v = ag.evaluate(n, &o);
+                let i = if v[0] < 2.0 && r.f32() < eps { r.below(v.len()) } else { argmax(&v) };
+                ag.cands.get(i).copied()
+            }
+            None => {
+                candidates(&mut ag.solver, &o, &mut ag.cands);
+                let k = ag.cands.len();
+                if r.f32() < 0.15 { ag.cands.get(r.below(k + 1)).copied() } else { ag.cands.first().copied() }
+            }
+        };
+        g.play(mv.as_ref());
+        if g.finished && g.winner == Some(p) && g.n[p] == 0 { break; }
+        g.active = p;
+        let mut a = g.obs();
+        g.active = 1 - p;
+        a.opened = g.opened[p];
+        let mut f = vec![];
+        features(&a, ag.solver.playable_singles(&a.table), &mut f);
+        chain[p].push(f);
+    }
+    if !g.finished { return g.turn; }
+    for p in 0..2 {
+        let mut t = g.score(p);
+        for f in std::mem::take(&mut chain[p]).into_iter().rev() {
+            let v = net.map(|n| n.forward(&f).y);
+            out.push((f, t));
+            if let Some(v) = v { t = lambda * t + (1.0 - lambda) * v; }
+        }
+    }
+    g.turn
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (out, minutes, games) = (&a[1], a[2].parse::<f32>().unwrap(), a[3].parse::<u64>().unwrap());
+    let init = a.get(4).filter(|s| *s != "-");
+    let mut net = init.map_or_else(|| Net::random(1), |p| Net::load(p));
+    let mut have = init.is_some();
+    let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
+    let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
+    let mut adam = Adam::new();
+    let mut buffer: Vec<Sample> = vec![];
+    let mut rng = Rng::new(99);
+    let t0 = Instant::now();
+    let (lambda, lr, eps) = (env("LAMBDA", 0.8), env("LR", 1e-3), env("EPS", 0.06));
+    for it in 0.. {
+        let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
+        if frac >= 1.0 { break; }
+        let end = counter.load(Relaxed) + games;
+        let cur = if have { Some(&net) } else { None };
+        let parts: Vec<(Vec<Sample>, u64)> = std::thread::scope(|s| {
+            let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
+                let (mut ag, mut v, mut turns) = (Agent::new(), vec![], 0u64);
+                loop {
+                    let k = counter.fetch_add(1, Relaxed);
+                    if k >= end { break; }
+                    turns += self_play(cur, k, &mut ag, eps * (1.0 - frac), lambda, &mut v) as u64;
+                }
+                (v, turns)
+            })).collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        counter.store(end, Relaxed);
+        let turns: u64 = parts.iter().map(|p| p.1).sum();
+        let tg = t0.elapsed().as_secs_f32();
+        let mut fresh = 0;
+        for (v, _) in parts { fresh += v.len(); buffer.extend(v); }
+        let cap = fresh * 6;
+        if !have { /* keep everything */ } else if buffer.len() > cap { let d = buffer.len() - cap; buffer.drain(..d); }
+        // Each fresh sample is visited about four times in total.
+        const BATCH: usize = 512;
+        let steps = if have { fresh * 4 / BATCH } else { fresh * 6 / BATCH };
+        let lr0 = lr * (1.0 - 0.9 * frac);
+        let mut loss = 0.0f64;
+        for _ in 0..steps {
+            let picks: Vec<(usize, usize)> = (0..BATCH).map(|_| (rng.below(buffer.len()), rng.below(24))).collect();
+            let gs: Vec<(Vec<f32>, f32)> = std::thread::scope(|s| {
+                let hs: Vec<_> = picks.chunks(BATCH / threads).map(|c| { let (net, buffer) = (&net, &buffer); s.spawn(move || {
+                    let (mut g, mut l) = (vec![0f32; NP], 0.0);
+                    for &(i, mut k) in c {
+                        let mut rest = vec![0, 1, 2, 3];
+                        let mut p = [0; 4];
+                        for j in 0..4 { p[j] = rest.remove(k % (4 - j)); k /= 4 - j; }
+                        let mut f = buffer[i].0.clone();
+                        permute(&mut f, &p);
+                        l += net.backward(&f, buffer[i].1, &mut g);
+                    }
+                    (g, l)
+                })}).collect();
+                hs.into_iter().map(|h| h.join().unwrap()).collect()
+            });
+            let mut g = vec![0f32; NP];
+            for (x, l) in gs { loss += l as f64; for i in 0..NP { g[i] += x[i] / BATCH as f32; } }
+            adam.step(&mut net.w, &g, lr0);
+        }
+        have = true;
+        net.save(out);
+        println!("it {it} fresh {fresh} buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
+            buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
+    }
+}
