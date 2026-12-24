@@ -16,7 +16,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 }
 
 /// With an empty bag a second pass in a row ends the game, and the opponent holds exactly the unseen tiles.
-fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
+pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
     pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![] } }

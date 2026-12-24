@@ -1,9 +1,17 @@
 {
-  "note": "r6pool finished after r5half was chosen and was never compared with it: fresh seeds, written before the run. The fleet match screens round 9 while it trains.",
-  "weights_run": "51619751973",
-  "weights_tag": "fleet-51660703875",
+  "note": "Screening: look one or two turns ahead once the bag is empty, against the same AI without it.",
   "matches": [
-    {"a": "safe:trained/value-r6pool/value.bin:64:8", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 56000000},
-    {"a": "safe:trained/fleet.bin:64:8", "b": "safe:weights/value.bin:64:8", "pairs": 1000, "seed": 33500000}
+    {
+      "a": "safe:weights/value.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8",
+      "pairs": 500,
+      "seed": 33600000
+    },
+    {
+      "a": "safe:weights/value.bin:64:8:8-3",
+      "b": "safe:weights/value.bin:64:8",
+      "pairs": 300,
+      "seed": 33600000
+    }
   ]
 }
