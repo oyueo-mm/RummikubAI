@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 2 # leave runner slots for CI and Pages
+      max-parallel: 3 # leave runner slots for CI and Pages
       matrix:
         m: ${{ fromJSON(needs.plan.outputs.matches) }}
     steps:
