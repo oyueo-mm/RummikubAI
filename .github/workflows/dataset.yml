@@ -1,5 +1,5 @@
 name: Position dataset
-# Self-play positions with results, for comparing network sizes offline (notebooks/net_size.ipynb).
+# Self-play positions with results, for comparing network sizes offline (research/net_size).
 # Runs only when core/experiments/dataset.json is edited on the AI branch, or by hand.
 on:
   push:
