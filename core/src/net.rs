@@ -8,7 +8,11 @@ pub const H1: usize = 192;
 pub const H2: usize = 32;
 const B: usize = 6 * NT;
 const NF_V1: usize = B + 21 + 21 + 29 + 2 + 3 + 21 + 6 + 21 + 27;
-pub const NF: usize = NF_V1 + 21;
+const NF_V2: usize = NF_V1 + 21;
+/// Inputs for large hands and long waits, added when training found that waiting wins: the older
+/// inputs above stop at 20 tiles, 200 points and 5 draws in a row.
+const WIDE: usize = 25;
+pub const NF: usize = NF_V2 + 6 * WIDE;
 pub const NP: usize = NF * H1 + H1 + H1 * H2 + H2 + H2 + 1;
 
 /// Active features of an afterstate (`o` already reflects the move). `singles` is
@@ -42,7 +46,12 @@ pub fn features(o: &Obs, singles: u64, left: usize, f: &mut Vec<u16>) {
     on(b + (total(&o.hand) - mine).min(20)); b += 21; // tiles not directly playable
     let unseen = (o.opp_n + o.bag_n) as usize;
     on(b + (theirs * 26 / unseen.max(1)).min(26)); b += 27; // share of hidden tiles that are playable
-    on(b + left.min(20));
+    on(b + left.min(20)); b += 21;
+    for (x, seen) in [(o.opp_n as usize, 20), (total(&o.hand), 20), (total(&o.hand) - mine, 20), (left, 20),
+        (penalty(&o.hand) as usize / 10, 20), (o.opp_streak as usize, 5)] {
+        if x > seen { on(b + (x - seen - 1).min(WIDE - 1)); }
+        b += WIDE;
+    }
 }
 
 /// Apply a colour permutation to a feature list (training augmentation).
@@ -131,8 +140,10 @@ impl Net {
     pub fn load(p: &str) -> Self {
         let b = std::fs::read(p).unwrap();
         let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
-        // Files from before the `left` inputs: those inputs start with no effect.
-        if w.len() == NP - (NF - NF_V1) * H1 { w.splice(NF_V1 * H1..NF_V1 * H1, vec![0.0; (NF - NF_V1) * H1]); }
+        // Files from before some inputs were added: those inputs start with no effect.
+        for old in [NF_V1, NF_V2] {
+            if w.len() == NP - (NF - old) * H1 { w.splice(old * H1..old * H1, vec![0.0; (NF - old) * H1]); }
+        }
         assert_eq!(w.len(), NP, "weight file has the wrong shape");
         Net { w }
     }
