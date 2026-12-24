@@ -1,0 +1,23 @@
+name: Network size check
+# CPU run of research/net_size: a smoke test of every model on few positions, then the small nets on more.
+on:
+  push:
+    branches: ['claude/project-thread-ow4sqk', 'research/**']
+    paths: ['research/net_size/compare.py', '.github/workflows/net-size.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install --break-system-packages torch numpy --index-url https://download.pytorch.org/whl/cpu
+          cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin dump
+          mkdir data
+          ./target/release/dump data/test.bin 300 95000000000
+          ./target/release/dump data/train0.bin 1200 95100000000
+          gzip data/*.bin
+          python3 ../research/net_size/compare.py --data data --out out --epochs 1 --batch 512
