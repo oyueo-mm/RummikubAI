@@ -1,7 +1,7 @@
 //! Two-player game on count vectors. After opening, rearrangement is unrestricted, so only the
 //! *counts* on the table matter, never how they are currently partitioned into melds.
 use crate::rng::Rng;
-use crate::solver::{meld_score, Counts, Solver, JOKER, NT};
+use crate::solver::{has_partners, meld_score, Counts, Job, Solver, JOKER, NO_FLOOR, NT};
 
 pub fn value_of(t: usize) -> u32 { if t == JOKER { 30 } else { (t % 13 + 1) as u32 } }
 pub fn penalty(h: &Counts) -> u32 { (0..NT).map(|t| h[t] as u32 * value_of(t)).sum() }
@@ -124,6 +124,12 @@ pub fn max_tiles_weights() -> [i32; NT] {
 /// Exact "place as many tiles as possible" policy.
 pub fn greedy(s: &mut Solver, o: &Obs) -> Option<Counts> { best_play(s, o, &max_tiles_weights()) }
 
+/// Whether tile `t` could possibly be placed if it were in hand (the opening uses hand tiles only).
+pub fn joins_meld(o: &Obs, t: usize) -> bool {
+    let near = |k: usize| o.hand[k] + if o.opened { o.table[k] } else { 0 };
+    has_partners(t, near(JOKER), |k| near(k) > 0)
+}
+
 /// Diverse legal placements: the maximum play, maximal plays that avoid one tile type, and the
 /// smallest plays that contain one tile type.
 pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
@@ -133,22 +139,52 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
     out.push(b);
     if total(&b) == total(&o.hand) { return; } // immediate win
     let singles = if o.opened { s.playable_singles(&o.table) } else { 0 };
-    let mut add = |m: Option<Counts>| if let Some(m) = m { if !out.contains(&m) { out.push(m); } };
+    let single = |t: usize| singles >> t & 1 == 1;
+    let small: [i16; NT] = std::array::from_fn(|k| if k == JOKER { -300 } else { -100 + value_of(k) as i16 });
+    let mut found = vec![];
+    if o.opened {
+        let mut jobs = vec![];
+        for t in 0..NT {
+            if b[t] > 0 {
+                let mut hi = o.hand;
+                hi[t] = 0;
+                jobs.push(Job { w: MOST, lo: [0; NT], hi, floor: 0 });
+            }
+            if o.hand[t] > 0 && !single(t) && joins_meld(o, t) {
+                let mut lo = [0; NT];
+                lo[t] = 1;
+                let mut w = small;
+                w[t] = 5_000; // two copies rather than one
+                let floor = if b[t] > 0 { (0..NT).map(|k| w[k] as i32 * b[k] as i32).sum() } else { NO_FLOOR };
+                jobs.push(Job { w, lo, hi: o.hand, floor });
+            }
+        }
+        s.solve_many(&o.table, &o.hand, &jobs, &mut found);
+    }
+    let mut found = found.into_iter();
+    let mut add = |m: Option<Counts>| if let Some(m) = m.filter(|m| total(m) > 0) { if !out.contains(&m) { out.push(m); } };
     for t in 0..NT {
         if o.hand[t] == 0 { continue; }
         if b[t] > 0 {
-            let mut w = base;
-            w[t] = -20_000;
-            add(best_play(s, o, &w));
+            if o.opened { add(found.next().unwrap().map(|x| x.1)); } else {
+                let mut w = base;
+                w[t] = -20_000;
+                add(best_play(s, o, &w));
+            }
         }
-        if singles >> t & 1 == 1 {
+        if single(t) {
             let mut m = [0u8; NT];
             m[t] = 1;
             add(Some(m));
-            continue;
+        } else if joins_meld(o, t) {
+            if o.opened { add(found.next().unwrap().map(|x| x.1)); } else {
+                let mut w = small.map(|x| x as i32);
+                w[t] = 10_000;
+                add(best_play(s, o, &w));
+            }
         }
-        let mut w: [i32; NT] = std::array::from_fn(|k| if k == JOKER { -300 } else { -100 + value_of(k) as i32 });
-        w[t] = 10_000;
-        add(best_play(s, o, &w));
     }
 }
+
+/// As many tiles as possible, then the highest values, in the small numbers `solve_many` wants.
+pub const MOST: [i16; NT] = { let mut w = [600; NT]; let mut t = 0; while t < JOKER { w[t] += (t % 13) as i16 + 1; t += 1; } w };

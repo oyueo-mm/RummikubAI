@@ -1,19 +1,9 @@
 //! One-ply policy: evaluate every candidate afterstate with the value network.
-use crate::game::{candidates, greedy, total, Obs};
+use crate::game::{candidates, greedy, joins_meld, total, Obs, MOST};
 use crate::net::{features, Net};
-use crate::solver::{Counts, Solver, JOKER, NT};
+use crate::solver::{Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
 
-pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16> }
-/// Necessary condition for one more tile `t` to be placed: enough partners on the table and in hand.
-fn joins_meld(o: &Obs, t: usize) -> bool {
-    let have = |k: usize| (o.hand[k] + o.table[k] > 0) as u8;
-    let jokers = o.hand[JOKER] + o.table[JOKER];
-    if t == JOKER || jokers >= 2 { return true; }
-    let (c, v) = (t / 13 * 13, t % 13);
-    let need = 2 - jokers;
-    (v.saturating_sub(2)..=v.min(10)).any(|a| (a..a + 3).filter(|&x| x != v).map(|x| have(c + x)).sum::<u8>() >= need)
-        || (0..4).filter(|x| x * 13 != c).map(|x| have(x * 13 + v)).sum::<u8>() >= need
-}
+pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>> }
 impl Default for Agent { fn default() -> Self { Self::new() } }
 
 pub fn after_play(o: &Obs, m: &Counts) -> Obs {
@@ -24,30 +14,39 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![] } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![] } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))
     }
     pub fn eval(&mut self, net: &Net, o: &Obs) -> f32 {
         let s = self.solver.playable_singles(&o.table);
-        self.eval_with(net, o, s)
-    }
-    fn eval_with(&mut self, net: &Net, o: &Obs, singles: u64) -> f32 {
         let left = self.left(o);
+        self.eval_with(net, o, s, left)
+    }
+    fn eval_with(&mut self, net: &Net, o: &Obs, singles: u64, left: usize) -> f32 {
         features(o, singles, left, &mut self.f);
         net.forward(&self.f).y
     }
 
     /// Value of drawing: average over the unseen tile we might get.
-    pub fn draw_value(&mut self, net: &Net, o: &Obs) -> f32 {
+    pub fn draw_value(&mut self, net: &Net, o: &Obs) -> f32 { self.draw_value_from(net, o, 0) }
+    /// `known`: hand tiles that are known to fit on the table now.
+    fn draw_value_from(&mut self, net: &Net, o: &Obs, known: usize) -> f32 {
         let mut a = o.clone();
         a.streak = a.streak.saturating_add(1);
         if o.bag_n == 0 { a.passes += 1; return self.eval(net, &a); }
         a.bag_n -= 1; a.passes = 0;
         let u = o.unseen();
         let singles = self.solver.playable_singles(&o.table);
-        let left0 = self.left(o);
+        let joins: Vec<bool> = (0..NT).map(|t| u[t] > 0 && joins_meld(o, t)).collect();
+        let hand = total(&o.hand);
+        // Tiles left in hand after the best play that follows each draw.
+        let most = if o.opened {
+            let want = (0..JOKER).filter(|&t| joins[t]).fold(0, |a, t| a | 1u64 << t);
+            Some(self.solver.most_placed_with_extra(&o.table, &o.hand, want, known))
+        } else { None };
+        let left0 = most.map_or_else(|| self.left(o), |m| hand - m[NO_EXTRA] as usize);
         let (mut s, mut n) = (0.0, 0.0);
         // The 53 possible draws share most inputs: update the first layer incrementally.
         let mut base: Vec<u16> = vec![];
@@ -55,7 +54,16 @@ impl Agent {
         for t in 0..NT {
             if u[t] == 0 { continue; }
             a.hand[t] += 1;
-            let left = if o.opened && !joins_meld(o, t) { left0 + 1 } else { self.left(&a) };
+            let left = match most {
+                _ if !joins[t] => left0 + 1,
+                Some(m) if t < JOKER => hand + 1 - m[t] as usize,
+                _ => {
+                    if o.opened { self.solver.floor = 1000 * known as i32; }
+                    let l = self.left(&a);
+                    self.solver.floor = NO_FLOOR;
+                    l
+                }
+            };
             features(&a, singles, left, &mut self.f);
             self.f.sort_unstable();
             let mut x = match acc { None => { base.clone_from(&self.f); let x = net.accumulate(&base); acc = Some(x); x } Some(x) => x };
@@ -78,10 +86,36 @@ impl Agent {
     pub fn evaluate(&mut self, net: &Net, o: &Obs) -> Vec<f32> {
         let mut c = std::mem::take(&mut self.cands);
         candidates(&mut self.solver, o, &mut c);
-        let mut v: Vec<f32> = c.iter().map(|m| {
-            if total(m) == total(&o.hand) { 2.0 } else { self.eval(net, &after_play(o, m)) }
+        let (hand, most) = (total(&o.hand), c.first().map_or(0, |m| total(m)));
+        // Tiles left after the largest play that contains each candidate.
+        let mut left = vec![usize::MAX; c.len()];
+        if o.opened {
+            let mut jobs = vec![];
+            for (i, m) in c.iter().enumerate() {
+                let holds = |b: &&Counts| (0..NT).all(|t| m[t] <= b[t]);
+                let known = c.iter().filter(holds).map(total).max().unwrap();
+                if known == most { left[i] = hand - most; } else {
+                    jobs.push(Job { w: MOST, lo: *m, hi: o.hand, floor: 600 * known as i32 });
+                }
+            }
+            self.solver.solve_many(&o.table, &o.hand, &jobs, &mut self.found);
+            let mut found = self.found.iter();
+            for l in left.iter_mut().filter(|l| **l == usize::MAX) {
+                *l = hand - found.next().unwrap().as_ref().map(|x| total(&x.1)).unwrap();
+            }
+        }
+        // One shared pass pays when the plays have much in common: after the opening, without jokers.
+        let mut after = vec![];
+        let shared = o.opened && o.hand[JOKER] + o.table[JOKER] == 0;
+        if shared { self.solver.singles_after(&o.table, &c, &mut after); }
+        let mut v: Vec<f32> = c.iter().zip(left).enumerate().map(|(i, (m, left))| {
+            if total(m) == hand { return 2.0; }
+            let a = after_play(o, m);
+            let singles = if shared { after[i] } else { self.solver.playable_singles(&a.table) };
+            let left = if o.opened { left } else { self.left(&a) };
+            self.eval_with(net, &a, singles, left)
         }).collect();
-        v.push(if v.first() == Some(&2.0) { 0.0 } else { self.draw_value(net, o) });
+        v.push(if v.first() == Some(&2.0) { 0.0 } else { self.draw_value_from(net, o, if o.opened { most } else { 0 }) });
         self.cands = c;
         v
     }
@@ -106,7 +140,7 @@ mod tests {
             let mut g = Game::new(seed);
             while !g.finished {
                 let o = g.obs();
-                if o.opened && g.turn % 4 == 0 {
+                if g.turn % 4 == 0 {
                     let left = ag.left(&o);
                     let u = o.unseen();
                     for t in (0..NT).filter(|&t| u[t] > 0 && !joins_meld(&o, t)) {
@@ -114,6 +148,15 @@ mod tests {
                         a.hand[t] += 1;
                         assert_eq!(ag.left(&a), left + 1);
                         skipped += 1;
+                    }
+                    if o.opened {
+                        let m = ag.solver.most_placed_with_extra(&o.table, &o.hand, (0..NT).filter(|&t| u[t] > 0).fold(0, |a, t| a | 1 << t), 0);
+                        assert_eq!(total(&o.hand) - m[NO_EXTRA] as usize, left);
+                        for t in (0..NT).filter(|&t| u[t] > 0) {
+                            let mut a = o.clone();
+                            a.hand[t] += 1;
+                            assert_eq!(total(&a.hand) - m[t] as usize, ag.left(&a), "seed {seed} turn {} tile {t}", g.turn);
+                        }
                     }
                 }
                 // Hold tiles back now and then so that hands grow.

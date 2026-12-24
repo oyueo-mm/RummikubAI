@@ -5,6 +5,7 @@
   "games": 2500,
   "variants": [
     {"name": "r4left60", "init": "core/weights/value.bin", "seed": 21000000000, "lambda": 0.6, "lr": 0.0005},
+    {"name": "r4left40", "init": "core/weights/value.bin", "seed": 22000000000, "lambda": 0.4, "lr": 0.0005},
     {"name": "r4mix", "init": "core/weights/value.bin", "opp": "core/trained/value-l80/value.bin", "mix": 0.3, "seed": 23000000000, "lambda": 0.6, "lr": 0.0005},
     {"name": "r4exploit", "init": "core/weights/value.bin", "opp": "core/weights/value.bin", "mix": 1, "seed": 24000000000, "lambda": 0.6, "lr": 0.0005}
   ]

@@ -20,7 +20,7 @@ jobs:
         run: echo "config=$(jq -c . core/experiments/run.json)" >> "$GITHUB_OUTPUT"
   train:
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.v.runner || 'ubuntu-latest' }}
     timeout-minutes: 355
     strategy:
       fail-fast: false
@@ -51,7 +51,8 @@ jobs:
           OPP: ${{ matrix.v.opp || '-' }}
           MIX: ${{ matrix.v.mix || 0 }}
           MINUTES: ${{ fromJSON(needs.plan.outputs.config).minutes }}
-          GAMES: ${{ fromJSON(needs.plan.outputs.config).games }}
+          GAMES: ${{ matrix.v.games || fromJSON(needs.plan.outputs.config).games }}
+          REPLAY: ${{ matrix.v.replay || 6 }}
         run: ./core/target/release/train value.bin "$MINUTES" "$GAMES" "$INIT" "$SEED"
       - name: Evaluate against the exact max-tiles policy
         run: ./core/target/release/arena net:value.bin greedy 4000 30000000
@@ -59,7 +60,7 @@ jobs:
         if: matrix.v.init
         env:
           INIT: ${{ matrix.v.init }}
-        run: ./core/target/release/arena net:value.bin "net:$INIT" 1000 31000000
+        run: ./core/target/release/arena net:value.bin "net:$INIT" 3000 31000000
       - uses: actions/upload-artifact@v4
         with:
           name: value-${{ matrix.v.name }}

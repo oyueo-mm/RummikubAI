@@ -1,5 +1,6 @@
 //! Self-play TD(lambda) training. Usage: train OUT MINUTES GAMES_PER_ITER [INIT|-] [START_SEED]
-//! Environment: T threads, LAMBDA, LR, EPS, OPP frozen opponent weights, MIX share of games against it.
+//! Environment: T threads, LAMBDA, LR, EPS, OPP frozen opponent weights, MIX share of games against it,
+//! REPLAY how many iterations of samples the replay buffer holds.
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
@@ -94,7 +95,7 @@ fn main() {
         let tg = t0.elapsed().as_secs_f32();
         let mut fresh = 0;
         for (v, _) in parts { fresh += v.len(); buffer.extend(v); }
-        let cap = fresh * 6;
+        let cap = fresh * env("REPLAY", 6.0) as usize;
         if !have { /* keep everything */ } else if buffer.len() > cap { let d = buffer.len() - cap; buffer.drain(..d); }
         // Each fresh sample is visited about four times in total.
         const BATCH: usize = 512;
