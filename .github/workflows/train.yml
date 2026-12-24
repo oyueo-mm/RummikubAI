@@ -2,7 +2,7 @@ name: Train value network
 # Runs only when the experiment file is edited on a research branch, or by hand. Never scheduled.
 on:
   push:
-    branches: ['claude/**', 'research/**']
+    branches: ['claude/project-thread-ow4sqk', 'research/**'] # not every claude/ branch: new ones would rerun the last experiment
     paths: ['core/experiments/run.json']
   workflow_dispatch:
 permissions:

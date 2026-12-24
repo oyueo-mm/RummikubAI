@@ -2,7 +2,7 @@ name: Self-play speed
 # Compares free runner types. Runs only when this file is edited on a research branch, or by hand.
 on:
   push:
-    branches: ['claude/**', 'research/**']
+    branches: ['claude/project-thread-ow4sqk', 'research/**'] # not every claude/ branch: new ones would rerun the last experiment
     paths: ['.github/workflows/bench.yml']
   workflow_dispatch:
 permissions:

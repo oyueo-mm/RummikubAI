@@ -2,7 +2,7 @@ name: Native arena
 # Paired-seat matches between native agents. Runs only when the experiment file is edited, or by hand.
 on:
   push:
-    branches: ['claude/**', 'research/**']
+    branches: ['claude/project-thread-ow4sqk', 'research/**'] # not every claude/ branch: new ones would rerun the last experiment
     paths: ['core/experiments/arena.json']
   workflow_dispatch:
 permissions:
