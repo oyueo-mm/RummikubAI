@@ -1,0 +1,10 @@
+{
+  "tag": "positions-r2l60",
+  "shards": [
+    {"name": "test", "games": 10000, "seed": 90000000000},
+    {"name": "train0", "games": 40000, "seed": 91000000000},
+    {"name": "train1", "games": 40000, "seed": 92000000000},
+    {"name": "train2", "games": 40000, "seed": 93000000000},
+    {"name": "train3", "games": 40000, "seed": 94000000000}
+  ]
+}

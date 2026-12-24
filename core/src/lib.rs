@@ -1,3 +1,4 @@
+pub mod endgame;
 pub mod game;
 pub mod net;
 pub mod policy;
