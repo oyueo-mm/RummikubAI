@@ -1,8 +1,30 @@
 {
-  "note": "Pushing this file on a training branch starts Modal. Same fields as run.json, plus cores (per variant, also the thread count) and max_usd (nothing starts when the worst case costs more). No variants: nothing runs.",
-  "minutes": 60,
-  "games": 500,
+  "note": "Round 8 on Modal: r7safe with more compute, and how much the later result should count. Waiting for 40 turns may need a larger lambda than 0.6.",
+  "weights_run": 51619751973,
+  "minutes": 200,
+  "games": 1000,
   "cores": 32,
-  "max_usd": 5,
-  "variants": []
+  "max_usd": 11.2,
+  "variants": [
+    {
+      "name": "r8l60",
+      "init": "core/weights/value.bin",
+      "lr": 0.001,
+      "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
+      "mix": 0.5,
+      "safe": 32,
+      "lambda": 0.6,
+      "seed": 41000000000
+    },
+    {
+      "name": "r8l85",
+      "init": "core/weights/value.bin",
+      "lr": 0.001,
+      "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
+      "mix": 0.5,
+      "safe": 32,
+      "lambda": 0.85,
+      "seed": 42000000000
+    }
+  ]
 }

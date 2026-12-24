@@ -33,6 +33,7 @@ def train(run: str, v: dict, minutes: float, threads: int) -> bytes:
     env = os.environ | {
         "T": str(threads), "LAMBDA": str(v["lambda"]), "LR": str(v["lr"]), "OPP": v.get("opp") or "-",
         "MIX": str(v.get("mix", 0)), "TEACH": str(v.get("teach", 0)), "REPLAY": str(v.get("replay", 6)),
+        "SAFE": str(v.get("safe", 0)),
         "RUSTFLAGS": "-C target-cpu=native", "CARGO_TARGET_DIR": "/tmp/target",
     }
     subprocess.run("/root/.cargo/bin/cargo build --release --bin train", shell=True, check=True, cwd="/repo/core", env=env)
