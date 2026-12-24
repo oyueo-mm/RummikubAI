@@ -1,13 +1,8 @@
 {
-  "note": "Round 5 confirmation on fresh seeds, written before the run. Candidate r5half (half self-play, half against hoarder), chosen on the training run's screening against greedy, hoarder and r2l60. The last two compare it with r5all and measure the go-out check on top of it.",
-  "weights_run": "51604099214",
-  "export": "value-r5half",
+  "note": "The shipped default (r5half with the go-out check) against each rule bot, on fresh seeds written before the run. No selection depends on it.",
   "matches": [
-    {"a": "net:trained/value-r5half/value.bin", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 54000000},
-    {"a": "net:trained/value-r5half/value.bin", "b": "patient", "pairs": 1500, "seed": 54100000},
-    {"a": "net:trained/value-r5half/value.bin", "b": "hoarder", "pairs": 1500, "seed": 54200000},
-    {"a": "net:trained/value-r5half/value.bin", "b": "greedy", "pairs": 1500, "seed": 54300000},
-    {"a": "net:trained/value-r5half/value.bin", "b": "net:trained/value-r5all/value.bin", "pairs": 1500, "seed": 54400000},
-    {"a": "safe:trained/value-r5half/value.bin:64:8", "b": "net:trained/value-r5half/value.bin", "pairs": 1500, "seed": 54500000}
+    {"a": "safe:weights/value.bin:64:8", "b": "patient", "pairs": 1000, "seed": 55100000},
+    {"a": "safe:weights/value.bin:64:8", "b": "hoarder", "pairs": 1000, "seed": 55200000},
+    {"a": "safe:weights/value.bin:64:8", "b": "greedy", "pairs": 1000, "seed": 55300000}
   ]
 }
