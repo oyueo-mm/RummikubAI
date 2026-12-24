@@ -1,5 +1,5 @@
 {
-  "note": "Round 7, all from r5half (core/weights), which was still changing its style when round 5 stopped. r7league: half of the games against a fixed copy of r5half, r6teach, hoarder and patient. r7low: the same with a lower learning rate. r7self: self-play only, the control.",
+  "note": "Round 7, all from r5half (core/weights), which was still changing its style when round 5 stopped. r7league: half of the games against a fixed copy of r5half, r6teach, hoarder and patient. r7low: the same with a lower learning rate. r7self: self-play only, the control. Restarted with twice the speed for waiting hands (first start: run 51651710952).",
   "weights_run": 51619751973,
   "minutes": 250,
   "games": 500,

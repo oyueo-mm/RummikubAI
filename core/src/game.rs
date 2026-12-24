@@ -155,7 +155,10 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
     let single = |t: usize| singles >> t & 1 == 1;
     let small: [i16; NT] = std::array::from_fn(|k| if k == JOKER { -300 } else { -100 + value_of(k) as i16 });
     let mut found = vec![];
-    if o.opened {
+    // Before the opening the same questions are asked without the table; answers that miss the
+    // 30 points are solved again below.
+    let table = if o.opened { o.table } else { [0; NT] };
+    {
         let mut jobs = vec![];
         for t in 0..NT {
             if b[t] > 0 {
@@ -172,14 +175,16 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
                 jobs.push(Job { w, lo, hi: o.hand, floor });
             }
         }
-        s.solve_many(&o.table, &o.hand, &jobs, &mut found);
+        s.solve_many(&table, &o.hand, &jobs, &mut found);
     }
-    let mut found = found.into_iter();
+    let mut found = found.into_iter().map(|x| x.map(|x| x.1));
+    let legal = |m: &Option<Counts>| o.opened || m.map_or(false, |m| (0..JOKER).map(|k| m[k] as u32 * value_of(k)).sum::<u32>() >= 30);
     let mut add = |m: Option<Counts>| if let Some(m) = m.filter(|m| total(m) > 0) { if !out.contains(&m) { out.push(m); } };
     for t in 0..NT {
         if o.hand[t] == 0 { continue; }
         if b[t] > 0 {
-            if o.opened { add(found.next().unwrap().map(|x| x.1)); } else {
+            let m = found.next().unwrap();
+            if legal(&m) { add(m); } else {
                 let mut w = base;
                 w[t] = -20_000;
                 add(best_play(s, o, &w));
@@ -190,7 +195,8 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
             m[t] = 1;
             add(Some(m));
         } else if joins_meld(o, t) {
-            if o.opened { add(found.next().unwrap().map(|x| x.1)); } else {
+            let m = found.next().unwrap();
+            if legal(&m) { add(m); } else {
                 let mut w = small.map(|x| x as i32);
                 w[t] = 10_000;
                 add(best_play(s, o, &w));

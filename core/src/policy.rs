@@ -43,11 +43,12 @@ impl Agent {
         let joins: Vec<bool> = (0..NT).map(|t| u[t] > 0 && joins_meld(o, t)).collect();
         let hand = total(&o.hand);
         // Tiles left in hand after the best play that follows each draw.
-        let most = if o.opened {
+        // Before the opening the pass ignores the 30 points, so it only bounds the answer from above.
+        let most = {
             let want = (0..JOKER).filter(|&t| joins[t]).fold(0, |a, t| a | 1u64 << t);
-            Some(self.solver.most_placed_with_extra(&o.table, &o.hand, want, known))
-        } else { None };
-        let left0 = most.map_or_else(|| self.left(o), |m| hand - m[NO_EXTRA] as usize);
+            self.solver.most_placed_with_extra(if o.opened { &o.table } else { &[0; NT] }, &o.hand, want, known)
+        };
+        let left0 = if o.opened { hand - most[NO_EXTRA] as usize } else { self.left(o) };
         let (mut s, mut n) = (0.0, 0.0);
         // The 53 possible draws share most inputs: update the first layer incrementally.
         let mut base: Vec<u16> = vec![];
@@ -55,9 +56,10 @@ impl Agent {
         for t in 0..NT {
             if u[t] == 0 { continue; }
             a.hand[t] += 1;
-            let left = match most {
+            let left = match most[t.min(NO_EXTRA)] as usize {
                 _ if !joins[t] => left0 + 1,
-                Some(m) if t < JOKER => hand + 1 - m[t] as usize,
+                // 20 tiles are always worth 30 points: at worst 2 jokers, all the 1s and 2s and two 3s.
+                m if t < JOKER && (o.opened || m >= 20 || m == hand - left0) => hand + 1 - m,
                 _ => {
                     if o.opened { self.solver.floor = 1000 * known as i32; }
                     let l = self.left(&a);
@@ -90,12 +92,12 @@ impl Agent {
         let (hand, most) = (total(&o.hand), c.first().map_or(0, |m| total(m)));
         // Tiles left after the largest play that contains each candidate.
         let mut left = vec![usize::MAX; c.len()];
-        if o.opened {
+        {
             let mut jobs = vec![];
             for (i, m) in c.iter().enumerate() {
                 let holds = |b: &&Counts| (0..NT).all(|t| m[t] <= b[t]);
                 let known = c.iter().filter(holds).map(total).max().unwrap();
-                if known == most { left[i] = hand - most; } else {
+                if o.opened && known == most { left[i] = hand - most; } else {
                     jobs.push(Job { w: MOST, lo: *m, hi: o.hand, floor: 600 * known as i32 });
                 }
             }
@@ -105,15 +107,14 @@ impl Agent {
                 *l = hand - found.next().unwrap().as_ref().map(|x| total(&x.1)).unwrap();
             }
         }
-        // One shared pass pays when the plays have much in common: after the opening, without jokers.
+        // One shared pass pays when the plays have much in common: without jokers.
         let mut after = vec![];
-        let shared = o.opened && o.hand[JOKER] + o.table[JOKER] == 0;
+        let shared = o.hand[JOKER] + o.table[JOKER] == 0;
         if shared { self.solver.singles_after(&o.table, &c, &mut after); }
         let mut v: Vec<f32> = c.iter().zip(left).enumerate().map(|(i, (m, left))| {
             if total(m) == hand { return 2.0; }
             let a = after_play(o, m);
             let singles = if shared { after[i] } else { self.solver.playable_singles(&a.table) };
-            let left = if o.opened { left } else { self.left(&a) };
             self.eval_with(net, &a, singles, left)
         }).collect();
         v.push(if v.first() == Some(&2.0) { 0.0 } else { self.draw_value_from(net, o, if o.opened { most } else { 0 }) });
@@ -197,5 +198,45 @@ mod tests {
             }
         }
         assert!(skipped > 200, "{skipped}");
+    }
+
+    /// Before the opening several questions are answered together without the 30 points; they must
+    /// agree with one solve per question.
+    #[test]
+    fn answers_before_the_opening_match_single_solves() {
+        let mut ag = Agent::new();
+        let mut checked = [0; 2];
+        for seed in 500..530 {
+            let mut g = Game::new(seed);
+            while !g.finished && g.turn < 70 {
+                let o = g.obs();
+                let mut c = vec![];
+                candidates(&mut ag.solver, &o, &mut c);
+                let best = c.first().map_or(0, |m| total(m));
+                assert_eq!(best, total(&o.hand) - ag.left(&o));
+                let jobs: Vec<Job> = c.iter().map(|m| Job { w: MOST, lo: *m, hi: o.hand, floor: 0 }).collect();
+                let mut found = vec![];
+                ag.solver.solve_many(&o.table, &o.hand, &jobs, &mut found);
+                for (m, f) in c.iter().zip(&found) {
+                    let a = after_play(&o, m);
+                    assert_eq!(total(&o.hand) - total(&f.as_ref().unwrap().1), ag.left(&a));
+                    let mut h = o.clone();
+                    h.hand = *m;
+                    assert_eq!(ag.left(&h), 0, "an opening candidate must be playable as a whole");
+                    checked[0] += 1;
+                }
+                let u = o.unseen();
+                let most = ag.solver.most_placed_with_extra(&[0; NT], &o.hand, (0..JOKER).filter(|&t| u[t] > 0).fold(0, |a, t| a | 1 << t), 0);
+                for t in (0..JOKER).filter(|&t| u[t] > 0) {
+                    let mut a = o.clone();
+                    a.hand[t] += 1;
+                    let real = total(&a.hand) - ag.left(&a);
+                    assert!(real <= most[t] as usize);
+                    if most[t] >= 20 || most[t] as usize == best { assert_eq!(real, most[t] as usize); checked[1] += 1; }
+                }
+                g.play(None); // nobody opens, so hands grow
+            }
+        }
+        assert!(checked[0] > 5000 && checked[1] > 5000, "{checked:?}");
     }
 }
