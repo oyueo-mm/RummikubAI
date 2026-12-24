@@ -137,7 +137,7 @@ impl Agent {
         order.truncate(keep);
         let u = o.unseen();
         let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();
-        let n = o.opp_n as usize;
+        let n = (o.opp_n as usize).min(tiles.len());
         let mut out = vec![0usize; order.len()];
         for _ in 0..worlds {
             for i in 0..n { let k = i + r.below(tiles.len() - i); tiles.swap(i, k); }
