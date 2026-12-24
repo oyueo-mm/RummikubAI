@@ -26,7 +26,7 @@
 
 ### 진행 중·다음 단계
 
-1. [2차 학습](https://github.com/oyueo-mm/RummikubAI/actions/runs/51568443173)(l80에서 시작), 3차 학습(l60에서 시작, 270분) 결과를 `node scripts/harness/runs.mjs <run id>`로 확인.
+1. [2차 학습](https://github.com/oyueo-mm/RummikubAI/actions/runs/51568443173)(l80에서 시작), 4차 학습(l60에서 시작, 150분, 빨라진 코드. 3차는 느린 코드라 취소) 결과를 `node scripts/harness/runs.mjs <run id>`로 확인.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
 4. PR 10을 구현하지 않은 검증자가 확인했다(4f272495, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.
