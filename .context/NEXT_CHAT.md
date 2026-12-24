@@ -18,15 +18,18 @@
 | 탐색(중간본) vs 가치망(중간본) | 5200000~ | 50 | 52% [37.6, 66.4] | **결론 불가**, 표본 부족 |
 | **l60** vs strategic-plus (웹 엔진) | 62000000~, 62000100~, 62000200~, 62000300~ | 400 | **95.0% [93.0, 97.0]** | 확정, 수당 둘 다 약 15ms |
 | l80 vs exact-max | 50000000~ | 6000 | 74.9% [73.8, 75.9] | 확정 |
-| l60 vs exact-max | 30000000~ | 8000 | 87.8% | 선별용 수치 |
+| **l60** vs exact-max | 51000000~ | 6000 | **86.8% [85.9, 87.6]** | 확정, 수당 18.7ms vs 0.05ms |
+| l60 vs l80 | 51100000~ | 6000 | 73.7% [72.6, 74.8] | 확정 |
+| 탐색(48세계, 지평선 1) vs l60 | 44000000~ | 600 | 39.3% [35.4, 43.3] | **탐색이 더 약함**. 롤아웃 상대가 exact-max라서 모으는 전략을 과소평가하는 것으로 추정 |
 
 - `core/weights/value.bin`은 1차 학습의 `l60`이다. 외부 공개 벤치마크를 찾지 못했다. SOTA는 주장하지 않는다.
 
 ### 진행 중·다음 단계
 
-1. [l60 확정 평가와 탐색 선별](https://github.com/oyueo-mm/RummikubAI/actions/runs/51575170014), [2차 학습](https://github.com/oyueo-mm/RummikubAI/actions/runs/51568443173)(l80에서 시작), 3차 학습(l60에서 시작, 270분) 결과를 `node scripts/harness/runs.mjs <run id>`로 확인.
+1. [2차 학습](https://github.com/oyueo-mm/RummikubAI/actions/runs/51568443173)(l80에서 시작), 3차 학습(l60에서 시작, 270분) 결과를 `node scripts/harness/runs.mjs <run id>`로 확인.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
-3. 짧은 지평선(1~2수) 탐색이 가치망보다 강하면 `belief-net` 설정을 바꾼다.
+3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
+4. PR 10을 구현하지 않은 검증자가 확인했다(4f272495, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.
 
 - 학습 재실행: `core/experiments/run.json` 수정 후 푸시(공개 저장소 무료 러너, 예약 없음).
 - 네이티브 빌드는 `RUSTFLAGS="-C target-cpu=native"`.
