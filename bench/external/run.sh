@@ -15,6 +15,8 @@ case ${ROUND:-3} in
   *) echo "unknown round" >&2; exit 1 ;;
 esac
 OUT=$OUT/round${ROUND:-3}; mkdir -p "$OUT"
+# m5 multiplies matrices with numpy, whose threads fight with the games running side by side.
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
 for name; do
   case $name in  # pairs of round 1, pairs of later rounds, seed offset
@@ -24,6 +26,10 @@ for name; do
     m5)          b="$master 'value:models/m5.npz?t=24&det=1'";   n="200 400 300000" ;;
     filiphalys02) b="ext:node ../bench/external/filiphalys02.mjs $EXT/filiphalys02_Rummikub-AI"; n="200 200 400000" ;;
     rummi-online) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD"; n="200 200 500000" ;;
+    # The same AIs with more threat worlds, options and candidates, or simulations, so that they think
+    # at least as long as ours on average. filiphalys02 already does; the rule bots cannot use time.
+    m5-time)     b="$master 'value:models/m5.npz?t=400&tk=24&n=96&det=1'"; n="400 400 900000" ;;
+    rummi-online-time) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD 192"; n="200 200 910000" ;;
     held-mixed)  b=held-mixed; n="1000 1000 600000" ;;
     held-late)   b=held-late;  n="1000 1000 700000" ;;
     held-big)    b=held-big;   n="1000 1000 800000" ;;

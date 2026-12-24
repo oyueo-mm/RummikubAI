@@ -1,13 +1,15 @@
 // Runs the bot of github.com/roman-luraschi/rummikub (rummi-online.com) for core/src/bin/versus.rs.
-// Usage: node rummi_online.mjs REPO DIFFICULTY ESBUILD_MODULE     (its strongest is "extreme")
+// Usage: node rummi_online.mjs REPO DIFFICULTY ESBUILD_MODULE [SIMULATIONS]     (its strongest is
+// "extreme", 48 simulations a move; more of them give it more time to think)
 // Its rules let a run wrap around (12 13 1 2). Ours do not, so the bundle below switches that off
-// in four places. Everything else, including its time limit per move, is unchanged.
+// in four places. Everything else, including its time limit per move, is unchanged
+// unless SIMULATIONS is given.
 import path from 'node:path';
 import readline from 'node:readline';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const [repo, difficulty, esbuild] = process.argv.slice(2);
+const [repo, difficulty, esbuild, simulations] = process.argv.slice(2);
 const dir = path.resolve(repo, 'web/src/engine');
 const patches = {
   'runs.ts': [['const wrapGap = unique[0] + NUM_RANKS - unique[n - 1];\n  return [...gaps, wrapGap]', 'return [...gaps]']],
@@ -31,7 +33,8 @@ const out = await build({
     });
   } }],
 });
-const { RummyBot, SeededRng, openSlots, tryMakeMeld } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
+const { CONFIGS, RummyBot, SeededRng, openSlots, tryMakeMeld } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].contents).toString('base64')}`);
+if (simulations) CONFIGS[difficulty].simulationCount = +simulations;
 
 const id = (t, copy) => ({ id: t === 52 ? 104 + copy : copy * 52 + t });
 const type = t => (t.id >= 104 ? 52 : t.id % 52);
