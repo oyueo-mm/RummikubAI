@@ -1,13 +1,10 @@
 {
-  "note": "Round 4: 3.5x faster self-play and the tiles-left input, all from l60. r4big is the control for iteration size (2500 games, as before); the others refresh the policy every 500 games.",
-  "weights_run": 51552082508,
+  "note": "Round 5, first part: from r2l60, which loses to the draw-until-you-can-finish rule bot (31% of 300 games). Learn against that bot, half or all of the games.",
+  "weights_run": 51568443173,
   "minutes": 150,
   "games": 500,
   "variants": [
-    {"name": "r4fast", "init": "core/weights/value.bin", "seed": 21000000000, "lambda": 0.6, "lr": 0.0005},
-    {"name": "r4big", "init": "core/weights/value.bin", "games": 2500, "seed": 22000000000, "lambda": 0.6, "lr": 0.0005},
-    {"name": "r4mix40", "init": "core/weights/value.bin", "opp": "core/trained/value-l80/value.bin", "mix": 0.3, "seed": 23000000000, "lambda": 0.4, "lr": 0.0005},
-    {"name": "r4fast40", "init": "core/weights/value.bin", "seed": 24000000000, "lambda": 0.4, "lr": 0.0005},
-    {"name": "r4fast20", "init": "core/weights/value.bin", "seed": 25000000000, "lambda": 0.2, "lr": 0.0005}
+    {"name": "r5half", "init": "core/weights/value.bin", "opp": "hoarder", "mix": 0.5, "seed": 31000000000, "lambda": 0.6, "lr": 0.001},
+    {"name": "r5all", "init": "core/weights/value.bin", "opp": "hoarder", "mix": 1, "seed": 32000000000, "lambda": 0.6, "lr": 0.001}
   ]
 }

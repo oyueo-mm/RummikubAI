@@ -124,6 +124,12 @@ pub fn max_tiles_weights() -> [i32; NT] {
 /// Exact "place as many tiles as possible" policy.
 pub fn greedy(s: &mut Solver, o: &Obs) -> Option<Counts> { best_play(s, o, &max_tiles_weights()) }
 
+/// Rule bot after `hoarder99` of github.com/ngh3651/rummikub-master: opens as soon as it can, then
+/// only draws until the whole hand can go down at once or the bag is empty.
+pub fn hoarder(s: &mut Solver, o: &Obs) -> Option<Counts> {
+    greedy(s, o).filter(|m| !o.opened || o.bag_n == 0 || total(m) == total(&o.hand))
+}
+
 /// Whether tile `t` could possibly be placed if it were in hand (the opening uses hand tiles only).
 pub fn joins_meld(o: &Obs, t: usize) -> bool {
     let near = |k: usize| o.hand[k] + if o.opened { o.table[k] } else { 0 };

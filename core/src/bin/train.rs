@@ -1,15 +1,17 @@
 //! Self-play TD(lambda) training. Usage: train OUT MINUTES GAMES_PER_ITER [INIT|-] [START_SEED]
-//! Environment: T threads, LAMBDA, LR, EPS, OPP frozen opponent weights, MIX share of games against it,
+//! Environment: T threads, LAMBDA, LR, EPS, OPP opponents separated by commas (weight files or `hoarder`),
+//! MIX share of games against them,
 //! REPLAY how many iterations of samples the replay buffer holds.
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
 type Sample = (Vec<u16>, f32);
+enum Foe { Net(Net), Hoarder }
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
-/// With `opp`, one seat (alternating by seed) is played by those frozen weights and not learned from.
-fn self_play(net: Option<&Net>, opp: Option<&Net>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
+/// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
+fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
     let mut g = Game::new(seed);
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Vec<u16>>; 2] = Default::default();
@@ -18,7 +20,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Net>, seed: u64, ag: &mut Agent, ep
         let o = g.obs();
         let p = g.active;
         if let Some((n, _)) = frozen.filter(|x| x.1 == p) {
-            let mv = ag.choose(n, &o);
+            let mv = match n { Foe::Net(n) => ag.choose(n, &o), Foe::Hoarder => hoarder(&mut ag.solver, &o) };
             g.play(mv.as_ref());
             continue;
         }
@@ -64,7 +66,8 @@ fn main() {
     let mut net = init.map_or_else(|| Net::random(1), |p| Net::load(p));
     let mut have = init.is_some();
     let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
-    let opp = std::env::var("OPP").ok().filter(|p| !p.is_empty() && p != "-").map(|p| Net::load(&p));
+    let foes: Vec<Foe> = std::env::var("OPP").unwrap_or_default().split(',').filter(|p| !p.is_empty() && *p != "-")
+        .map(|p| if p == "hoarder" { Foe::Hoarder } else { Foe::Net(Net::load(p)) }).collect();
     let mix = env("MIX", 0.0);
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
     let mut adam = Adam::new();
@@ -83,7 +86,8 @@ fn main() {
                 loop {
                     let k = counter.fetch_add(1, Relaxed);
                     if k >= end { break; }
-                    let against = if have && Rng::new(k ^ 0x5EED).f32() < mix { opp.as_ref() } else { None };
+                    let mut r = Rng::new(k ^ 0x5EED);
+                    let against = if have && !foes.is_empty() && r.f32() < mix { Some(&foes[r.below(foes.len())]) } else { None };
                     turns += self_play(cur, against, k, &mut ag, eps * (1.0 - frac), lambda, &mut v) as u64;
                 }
                 (v, turns)

@@ -56,6 +56,8 @@ jobs:
         run: ./core/target/release/train value.bin "$MINUTES" "$GAMES" "$INIT" "$SEED"
       - name: Evaluate against the exact max-tiles policy
         run: ./core/target/release/arena net:value.bin greedy 4000 30000000
+      - name: Evaluate against the bot that draws until it can finish
+        run: ./core/target/release/arena net:value.bin hoarder 2000 32000000
       - name: Evaluate against the starting weights
         if: matrix.v.init
         env:
