@@ -1,4 +1,4 @@
-import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,applyAiTurn,drawFor,endTurn,AI_MODELS} from './engine.js';
+import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,drawFor,endTurn,AI_MODELS} from './engine.js';
 import {CORE_MODELS,corePlan,coreReady} from './research/rummi-core.js';
 import {WEIGHTS_BASE64} from './research/rummi-data.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
@@ -10,11 +10,12 @@ import {patch} from './ui/dom.js';
 import {anchor,capture,replay,settle} from './ui/motion.js';
 import {fitBoard,fitRack,stableBoard} from './ui/layout.js';
 import {pauseBetween,thinkingTime,turnSpeed,turnSteps} from './ui/steps.js';
+import {showcase} from './ui/showcase.js';
+import {createThinker} from './ui/think.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from './ui/record.js';
 import {decodeGame,encodeGame} from './ui/share.js';
 import {CHALLENGE_QUERY,NAME} from './ui/brand.js';
 import {createCollector} from './ui/collect.js';
-import {drawChallenge,drawResult} from './ui/card.js';
 import {challengeView,compareView,gamesView,handoffView,helpView,homeView,newGameView,opponentName,playView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
 import {isSavedGame} from './ui/save.js';
 
@@ -38,6 +39,8 @@ let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=600
 let demo=null,demoTimer=null;
 /* A turn on show: melds appear one by one while `game` still holds the position before it. */
 let act=null,laid=0,stage=null;
+/* The turn being computed: a press meanwhile (hurry) shows it at once; `asked` tells answers that came too late. */
+const thinker=createThinker();let hurry=false,asked=0;
 /* Two players on one device: what the other player just laid. */
 let passed=[];
 /* The running game's record, the reel under review, and when the current turn began. */
@@ -66,14 +69,14 @@ function mainView(){
   if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
   if(tab==='spectate'||tab==='review'){const shown=stage||reel();return spectateView({watch:shown,fresh:stage?.fresh,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
-  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo:demo.game.board,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
+  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo,results,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
 }
 function overlayView(){
   if(modal==='new')return newGameView({mode:prefs.choice,gameMode:pending,inProgress:inProgress()});
   if(modal==='help')return helpView({marks:prefs.marks});
   if(modal==='games')return gamesView({games:pastGames()});
-  if(modal==='challenge')return challengeView({tally:tallyText('value-net'),hand:demo.game.racks[0].slice(0,5)});
-  if(modal==='share')return shareView({...sending,native:!!navigator.share});
+  if(modal==='challenge')return challengeView({tally:tallyText('value-net'),hand:show.rack.slice(-5)});
+  if(modal==='share')return shareView({...sending,native:!!navigator.share&&matchMedia('(pointer: coarse)').matches});
   if(modal==='shared')return sharedView({record:shared.record});
   if(modal==='rematch')return rematchView();
   if(tab!=='play')return '';
@@ -116,7 +119,7 @@ function layout(){
     board('#watchBoard',shown.board.map(m=>m.length),Math.min(56,Math.floor(tall*.07)));
     const list=root.querySelector('.records ol'),current=list?.querySelector('[aria-current]');
     if(current){const top=current.offsetTop-list.offsetTop;if(top<list.scrollTop||top+current.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=top-list.clientHeight/2;}
-  }else if(tab==='home')board('#homeTable',demo.game.board.map(m=>m.length),wide<700?36:54);
+  }else if(tab==='home')board('#homeTable',show.after.map(m=>m.length),wide<700?34:46);
 }
 function clearNotice(){clearTimeout(noticeTimer);noticeTimer=null;notice=null;}
 function inform(text='',error=false,action=null){clearNotice();if(error)audio.play('error');if(text){notice={text,error,action};noticeTimer=setTimeout(()=>{notice=null;root.querySelector('.toast')?.remove();},action?6000:3000);}render({});}
@@ -194,8 +197,7 @@ function outcomeText(record){
   return record.result==='draw'?me+' 대 '+other+' 무승부, '+turns:(record.result?other:me)+' 승리, '+turns;
 }
 function openShare(record=null){
-  const mine=sending={record,url:pageAddress()+(record?'#g='+encodeGame(record):''),challenge:false,copied:false};
-  {const canvas=document.createElement('canvas');if(record)drawResult(canvas,record,replayRecord(record));else drawChallenge(canvas,demo.game.board);sending.image=canvas.toDataURL('image/png');fetch(sending.image).then(r=>r.blob()).then(blob=>{if(sending!==mine)return;sending.file=new File([blob],'rummikub.png',{type:'image/png'});sending.files=!!navigator.canShare?.({files:[sending.file]});if(modal==='share')render({});}).catch(()=>{});}
+  sending={record,url:pageAddress()+(record?'#g='+encodeGame(record):''),challenge:false,copied:false};
   modal='share';render();
 }
 async function copyLink(){
@@ -206,11 +208,6 @@ async function sendLink(){
   const {record,url}=sending;
   try{await navigator.share({title:NAME,text:record?NAME+' 한 판 · '+outcomeText({...record,app:'link'}):sending.challenge?NAME+' 매우 어려움 AI, 깰 수 있어?':'AI와 두는 '+NAME,url});}
   catch(e){if(e?.name!=='AbortError')copyLink();}
-}
-async function sendImage(){
-  if(sending.files)try{return await navigator.share({files:[sending.file]});}catch(e){if(e?.name==='AbortError')return;}
-  const link=document.createElement('a');link.href=sending.image;link.download='rummikub.png';link.click();
-  if(matchMedia('(pointer: coarse)').matches)inform('저장되지 않으면 이미지를 길게 눌러 주세요.');
 }
 /** Tiles fall once over the result of a won game. */
 function celebrate(){
@@ -255,7 +252,7 @@ function perform(steps,{delay=0,speed=1,show,finish}){
   };
   if(delay)mine.timer=setTimeout(next,delay);else next();
 }
-function dropAct(){if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;}
+function dropAct(){asked++;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;}
 
 function clearHint(){suggested=new Set();hintPlan=null;}
 function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
@@ -265,6 +262,7 @@ function freshGame(from=null){
   clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=from?from.mode:pending;mode=from?.ai||prefs.choice;
   game={...createGame(),...(from?dealOf(from):{})};rival=from&&outcomeText(from);game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
   tape=startRecord(game,{mode:gameMode,ai:mode,engine:engineOf(mode),app:VERSION,id:crypto.randomUUID()});if(from)tape.again=1;lastRecord=null;beginTurn();
+  if(gameMode==='ai')thinker.warm();
   handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';passed=[];zoom=1;resetDraft();clearNotice();saveGame();
   if(tab==='play')render();else goTab('play');
 }
@@ -285,11 +283,11 @@ function afterHumanTurn(motion,note='',placed=[]){
 /** The AI thinks, then lays its melds one after another. Pressing the table jumps to the end of its turn. */
 function aiTurn(motion={}){
   const ref=game;busy=true;const wait=render(motion);clearTimeout(nextAiTimer);
-  nextAiTimer=setTimeout(()=>{
+  hurry=false;const began=performance.now(),answer=thinker.ask(game,mode).catch(error=>({error}));
+  nextAiTimer=setTimeout(async()=>{
+    const {error,game:next,result}=await answer,held=game.racks[1].length;
     if(ref!==game||gameMode!=='ai')return;
-    const next=structuredClone(game),held=game.racks[1].length;let result;
-    try{result=applyAiTurn(next,mode);}
-    catch(e){busy=false;notice={text:'AI 오류: '+e.message,error:true};render();return;}
+    if(error){busy=false;notice={text:'AI 오류: '+error.message,error:true};render();return;}
     const steps=turnSteps(game.board,next.board),placed=steps.flatMap(s=>s.placed),speed=turnSpeed(steps),motionOf=step=>({order:step.placed,carried:step.carried,from:'opponent',staged:true,human:true,speed,onLand:()=>audio.play('ai')});
     if(steps.length)next.board=steps.at(-1).board;
     const commit=()=>{
@@ -301,13 +299,15 @@ function aiTurn(motion={}){
     const drawMotion=()=>{const from=anchor(root,'bag'),to=anchor(root,'opponent');return{late:'.said',back:result.action==='draw'&&from&&to?{from,to}:null,onLand:()=>audio.play('draw')};};
     const finish=()=>{const onTable=new Set(draftBoard().flat().map(t=>t.id));commit();if(tab==='play')render(steps.length?{order:placed.filter(id=>!onTable.has(id)),from:'opponent',onLand:()=>audio.play('ai')}:drawMotion());};
     if(tab!=='play')return commit();
-    perform(steps,{delay:thinkingTime(steps),speed,finish,show(step,last){
+    const spent=performance.now()-began-wait-60;
+    perform(steps,{delay:Math.max(1,thinkingTime(steps)-spent),speed,finish,show(step,last){
       if(!step){commit();return render(drawMotion());}
       if(last){commit();return render({...motionOf(step),late:'.said'});}
       laid+=step.placed.length;recent=new Set([...recent,...step.placed]);
       draft={...draft,board:step.board.map((tiles,i)=>({key:'original-'+i,tiles}))};
       return render(motionOf(step));
     }});
+    if(hurry)act?.finish();
   },wait+60);
 }
 function submitTurn(){
@@ -386,12 +386,16 @@ function stopReel(){pauseWatch();dropAct();}
 function newWatch(seed=watchSeed,models=watch.models){stopReel();watchSeed=seed;watch=createSpectator(seed,models);render();}
 /** Recorded turns are replayed from the record; new turns are only computed at the end of it.
  *  Melds are reordered for display only: `engine` keeps the order the models see, so a seed always gives the same match. */
-function watchNext(){
-  dropAct();const r=reel();
+async function watchNext(){
+  dropAct();const mine=asked;const r=reel();
   if(reelEnded(r)){pauseWatch();render();return;}
   const previous=r.game;
-  try{if(r.cursor<r.records.length)seekSpectator(r,r.cursor+1);else{r.game=structuredClone(r.engine||r.game);stepSpectator(r);r.engine=structuredClone(r.game);}}
-  catch(e){pauseWatch();inform('관전 중 오류: '+e.message,true);return;}
+  try{if(r.cursor<r.records.length)seekSpectator(r,r.cursor+1);else{
+    const position=structuredClone(r.engine||r.game),played=await thinker.ask(position,r.models[position.active]);
+    if(mine!==asked||reel()!==r)return;
+    r.game=position;stepSpectator(r,g=>{Object.assign(g,played.game);return played.result;});r.engine=structuredClone(r.game);
+  }}
+  catch(e){if(mine!==asked)return;pauseWatch();inform('관전 중 오류: '+e.message,true);return;}
   if(reelEnded(r))pauseWatch();
   const {last}=r,steps=turnSteps(previous.board,r.game.board),speed=watchSpeed*turnSpeed(steps),placed=[];
   if(steps.length){r.game.board=steps.at(-1).board;r.frames[r.cursor].board=r.game.board.map(m=>m.slice());}
@@ -422,23 +426,27 @@ function toggleWatch(){
 }
 
 /* ---------- home table: the engine playing itself ---------- */
-function newDemo(seed){demo=createSpectator(seed,['exact-max','exact-max']);while(!spectatorFinished(demo)&&demo.game.board.length<5)stepSpectator(demo);}
+const show=showcase();
+let results=null;
+fetch(new URL('./docs/readme/results.json',import.meta.url)).then(r=>r.ok?r.json():null).then(found=>{results=found;if(found&&tab==='home')render({});}).catch(()=>{});
+function setDemo(step){
+  const gone=new Set(show.steps.slice(0,step).flatMap(s=>s.placed));
+  demo={step,turn:show.turn,total:show.rack.length,board:step?show.steps[step-1].board:show.before,rack:show.rack.filter(t=>!gone.has(t.id))};
+}
 function stopDemo(){clearTimeout(demoTimer);demoTimer=null;}
 function startDemo(){
-  stopDemo();if(!demo)newDemo(7);
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  stopDemo();const still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!demo||still)setDemo(0);
+  if(still)return;
   demoTimer=setTimeout(()=>{
     if(tab!=='home')return;
     if(!document.hidden&&!modal){
-      const table=root.querySelector('#homeTable'),before=capture(root);
-      if(spectatorFinished(demo)||demo.game.board.flat().length>44)newDemo(demo.seed+1);
-      else do stepSpectator(demo);while(demo.last.action!=='meld'&&!spectatorFinished(demo));
-      demo.game.board=stableBoard(demo.frames.at(-2)?.board||[],demo.game.board);
-      const box=table?.getBoundingClientRect();
-      if(box?.width)render({before,order:demo.last?.placed||[],origin:{x:box.left+box.width/2,y:box.bottom-24,size:22},staged:true});
+      const before=capture(root),next=demo.step===show.steps.length?0:demo.step+1;setDemo(next);
+      const {placed=[],carried=[]}=show.steps[next-1]||{};
+      render(next?{before,order:placed,carried,staged:true,human:true,speed:1.6}:null);
     }
     startDemo();
-  },2600);
+  },demo.step===0?2600:demo.step===show.steps.length?5000:950);
 }
 
 /* ---------- comparing ---------- */
@@ -485,8 +493,6 @@ const ACTIONS={
   'record-save':()=>saveRecordFile(sending.record),
   'share-game':()=>openShare(tab==='review'?review.record:lastRecord),
   'copy-link':copyLink,
-  'send-image':sendImage,
-  'story-image':sendImage,
   accept:()=>{prefs.choice='value-net';savePrefs();modal=null;requestGame('ai');},
   'send-link':sendLink,
   'watch-shared':()=>openReview(shared.record,shared.link),
@@ -501,7 +507,7 @@ const ACTIONS={
   close:()=>{if(modal==='shared')setHash('');if(modal==='help'&&challenged)modal='challenge';else if(modal){if(modal==='challenge')leaveChallenge();modal=null;}else resultOpen=false;render();},
   sound:()=>{audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render({});},
   'watch-toggle':toggleWatch,
-  'watch-step':()=>{if(!watchRunning&&!reelEnded(reel()))watchNext();},
+  'watch-step':()=>{if(!watchRunning&&!act&&!reelEnded(reel()))watchNext();},
   'watch-back':()=>{if(!watchRunning&&reel().cursor)watchSeek(reel().cursor-1);},
   'watch-new':()=>{newWatch(watchSeed+1);toggleWatch();},
   'watch-replay':()=>{watchSeek(0);toggleWatch();},
@@ -590,6 +596,7 @@ function showHighlight(hit){clearHighlight();if(!hit?.element)return;highlight=h
 /** A finished gesture has already been handled, so only the click it produces is ignored. */
 document.addEventListener('pointerdown',()=>{suppressClick=false;},true);
 root.addEventListener('pointerdown',ev=>{
+  if(tab==='play'&&busy&&!act&&ev.target.closest('.play'))hurry=true;
   if(tab==='play'&&act&&!modal&&ev.target.closest('.play')){act.finish();suppressClick=true;return;}
   if(!canPlay())return;
   const board=ev.target.closest('#boardViewport'),tile=ev.target.closest('[data-tile]');

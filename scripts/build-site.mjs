@@ -4,7 +4,7 @@
 import fs from 'node:fs';import path from 'node:path';
 const [out,version]=process.argv.slice(2);
 if(!out||!/^[\w-]+$/.test(version||''))throw Error('Usage: build-site.mjs <directory> <version>');
-const top=['icon.svg','icon.png','og.png','manifest.webmanifest'],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css'];
+const top=['icon.svg','icon.png','og.png','manifest.webmanifest'],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css','docs/readme/results.json'];
 for(const folder of ['ui','research'])for(const name of fs.readdirSync(folder))if(name.endsWith('.js'))code.push(folder+'/'+name);
 const copy=(name,to)=>{const target=path.join(out,to);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(name,target);};
 for(const name of top)copy(name,name);
