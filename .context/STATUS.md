@@ -6,6 +6,10 @@
 - 부분 갱신, 단계별 AI 움직임, 자동 타일 크기, 이어하기, 난이도 4단계, 힌트 놓아 보기, 도움말, 턴 이동 막대, Worker 비교.
 - Node 시험 109건과 Chromium 시험 12건 통과. 실제 휴대폰과 Safari·Firefox는 미확인.
 
+## 2026-12-24 외부 AI 대결
+
+- 기본 AI `r2l60`은 공개 AI 6종 중 3종에게 이기고 3종(hoarder99, tactician99, m5)에게 진다. 수치는 [bench/external](../bench/external/README.md).
+
 ## 2026-12-24 가치망
 
 - AI 13종. 기본 상대와 관전·비교 기본값은 `value-net`이다.
