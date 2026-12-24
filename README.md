@@ -69,27 +69,31 @@ flowchart LR
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="800" alt="Value Net 대 Strategic+ 97.0%, Value Net 대 Exact Max 93.3%, Exact Max 대 Strategic+ 83.0%">
+  <img src="docs/readme/results-light.svg" width="800" alt="Value Net 대 Strategic+ 97.8%, Value Net 대 Exact Max 96.8%, Value Net 대 Hoarder 51.8%, Value Net 대 Patient 50.2%, Exact Max 대 Strategic+ 83.0%">
 </picture>
 
 | 모델 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (모델 / 상대) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Value Net | Strategic+ | **97.0%** | 95.4–98.6% | 400판 | 약 15ms / 약 20ms |
-| Value Net | Exact Max | **93.3%** | 92.7–93.9% | 6,000판 | 7.5ms / 0.01ms |
+| Value Net | Strategic+ | **97.8%** | 96.3–99.2% | 400판 | 약 19ms / 약 17ms |
+| Value Net | Exact Max | **96.8%** | 96.2–97.4% | 3,000판 | 10.6ms / 0.01ms |
+| Value Net | Hoarder | **51.8%** | 50.0–53.6% | 3,000판 | 9.0ms / 0.4ms |
+| Value Net | Patient | **50.2%** | 48.5–52.0% | 3,000판 | 12.2ms / 0.5ms |
 | Exact Max | Strategic+ | **83.0%** | 80.2–85.7% | 600판 | 0.5ms / 14.9ms |
 
 <details>
 <summary>측정에 쓴 시드와 실행 환경</summary>
 
-- **Value Net 대 Strategic+:** 웹 엔진, 시드 63000000·63000100·63000200·63000300부터 각 100판
-- **Value Net 대 Exact Max:** 네이티브(ARM), 시드 52100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51597840556)
+- **Value Net 대 Strategic+:** 웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판
+- **Value Net 대 Exact Max:** 네이티브(ARM), 시드 53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886)
+- **Value Net 대 Hoarder:** 네이티브(ARM), 시드 53100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). 첫 등록 뒤에는 한 번에 다 낼 수 있을 때까지 뽑기만 하는 규칙 봇
+- **Value Net 대 Patient:** 네이티브(ARM), 시드 53200000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). Hoarder와 같되 더미가 비어도 기다리는 규칙 봇
 - **Exact Max 대 Strategic+:** 웹 엔진, 시드 300000·300100·300200부터 각 200판
 - 기록 갱신일: 2026-12-24
 
 </details>
 <!-- results:end -->
 
-- 위 표의 상대는 모두 이 저장소에서 만든 AI입니다. 다른 사람이 만든 AI 6종과도 붙였는데 3종은 이기고(86~95%) 3종에게는 졌습니다(29~44%). 자세한 결과는 [외부 AI와 대결](bench/external/README.md)에 있습니다. 사람과의 실력은 재지 않았으므로 최고 수준(SOTA)이라고 주장하지 않습니다.
+- 위 표의 상대는 모두 이 저장소에서 만든 AI입니다. 끝내기 확률 계산을 넣기 전 버전을 다른 사람이 만든 AI 6종과도 붙였는데 3종은 이기고(86~95%) 3종에게는 졌습니다(29~44%). 자세한 결과는 [외부 AI와 대결](bench/external/README.md)에 있습니다. 사람과의 실력은 재지 않았으므로 최고 수준(SOTA)이라고 주장하지 않습니다.
 - Exact Max와의 대국은 같은 계산 시간을 준 비교가 아닙니다. Value Net이 훨씬 더 오래 계산합니다.
 
 Node.js 20 이상이 있으면 첫 번째 줄의 앞 100판을 그대로 재현할 수 있습니다. 1~2분 걸립니다.

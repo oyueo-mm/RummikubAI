@@ -24,12 +24,17 @@
 | **r2l60** vs l60 | 52000000~ | 6000 | **70.2% [69.0, 71.3]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51597840556) |
 | **r2l60** vs exact-max | 52100000~ | 6000 | **93.3% [92.7, 93.9]** | 확정 |
 | **r2l60** vs strategic-plus (웹 엔진) | 63000000~, +100, +200, +300 | 400 | **97.0% [95.4, 98.6]** | 확정, 수당 약 15ms vs 20ms |
+| **safe**(r2l60 + 끝내기 확률) vs r2l60 | 53000000~ | 3000 | **58.4% [56.8, 60.0]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886) |
+| **safe** vs hoarder / patient / greedy | 53100000~ / 53200000~ / 53300000~ | 각 3000 | **51.8% [50.0, 53.6] / 50.2% [48.5, 52.0] / 96.8% [96.2, 97.4]** | 확정. r2l60만으로는 patient 상대 24.7% |
+| **safe** vs strategic-plus (웹 엔진) | 65000000~, +100, +200, +300 | 400 | **97.8% [96.3, 99.2]** | 확정, 수당 약 19ms vs 17ms |
 
+- 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)다.
 - `core/weights/value.bin`은 2차 학습의 `r2l60`이다(l80 18만 판 + λ 0.6으로 5만 2천 판). 이전 `l60`은 커밋 b09c231에 있다. 외부 AI 6종 중 3종에게 진다([bench/external](../bench/external/README.md)). SOTA는 주장하지 않는다.
 
 ### 진행 중·다음 단계
 
 1. 5차 학습([1부](https://github.com/oyueo-mm/RummikubAI/actions/runs/51604099214): r5half·r5all, 2부: `run.json`의 r5half40·r5self, 모두 r2l60에서 시작, 150분) 결과를 `runs.mjs`로 확인하고 exact-max, hoarder, r2l60 상대로 새 시드에서 확정. 4차는 75분 만에 취소(모두 l60 출발이라 hoarder를 만나지 못함. 배포가 밀린 주원인은 중복 실행이었음).
+   6차([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751973)): greedy·hoarder·patient를 절반 섞음, r6teach는 처음에 patient의 수로 배움. 5차 2부는 취소했지만 가중치는 아티팩트로 남아 있음.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
 4. PR 10을 구현하지 않은 검증자가 확인했다(4f272495, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.

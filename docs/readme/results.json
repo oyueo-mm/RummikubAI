@@ -1,26 +1,46 @@
 {
   "updated": "2026-12-24",
-  "weights": "r2l60",
+  "weights": "r2l60 + 끝내기 확률 계산",
   "rows": [
     {
       "a": "Value Net",
       "b": "Strategic+",
       "games": 400,
-      "score": 97.0,
-      "low": 95.4,
-      "high": 98.6,
-      "time": "약 15ms / 약 20ms",
-      "source": "웹 엔진, 시드 63000000·63000100·63000200·63000300부터 각 100판"
+      "score": 97.8,
+      "low": 96.3,
+      "high": 99.2,
+      "time": "약 19ms / 약 17ms",
+      "source": "웹 엔진, 시드 65000000·65000100·65000200·65000300부터 각 100판"
     },
     {
       "a": "Value Net",
       "b": "Exact Max",
-      "games": 6000,
-      "score": 93.3,
-      "low": 92.7,
-      "high": 93.9,
-      "time": "7.5ms / 0.01ms",
-      "source": "네이티브(ARM), 시드 52100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51597840556)"
+      "games": 3000,
+      "score": 96.8,
+      "low": 96.2,
+      "high": 97.4,
+      "time": "10.6ms / 0.01ms",
+      "source": "네이티브(ARM), 시드 53300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886)"
+    },
+    {
+      "a": "Value Net",
+      "b": "Hoarder",
+      "games": 3000,
+      "score": 51.8,
+      "low": 50.0,
+      "high": 53.6,
+      "time": "9.0ms / 0.4ms",
+      "source": "네이티브(ARM), 시드 53100000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). 첫 등록 뒤에는 한 번에 다 낼 수 있을 때까지 뽑기만 하는 규칙 봇"
+    },
+    {
+      "a": "Value Net",
+      "b": "Patient",
+      "games": 3000,
+      "score": 50.2,
+      "low": 48.5,
+      "high": 52.0,
+      "time": "12.2ms / 0.5ms",
+      "source": "네이티브(ARM), 시드 53200000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51619751886). Hoarder와 같되 더미가 비어도 기다리는 규칙 봇"
     },
     {
       "a": "Exact Max",
