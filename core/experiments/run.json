@@ -1,11 +1,12 @@
 {
-  "note": "Edit and push on a claude/** or research/** branch to start training on free public runners.",
-  "minutes": 75,
+  "note": "Round 2: continue from l80 and test lower lambda. Edit and push on a claude/** or research/** branch to start.",
+  "weights_run": 51552082508,
+  "minutes": 110,
   "games": 4000,
   "variants": [
-    {"name": "l80", "lambda": 0.8, "lr": 0.001, "seed": 1000000000},
-    {"name": "l100", "lambda": 1.0, "lr": 0.001, "seed": 2000000000},
-    {"name": "l60", "lambda": 0.6, "lr": 0.001, "seed": 3000000000},
-    {"name": "l90slow", "lambda": 0.9, "lr": 0.0005, "seed": 4000000000}
+    {"name": "r2l80", "init": "core/trained/value-l80/value.bin", "seed": 5000000000, "lambda": 0.8, "lr": 0.0005},
+    {"name": "r2l60", "init": "core/trained/value-l80/value.bin", "seed": 6000000000, "lambda": 0.6, "lr": 0.0005},
+    {"name": "r2l70hi", "init": "core/trained/value-l80/value.bin", "seed": 7000000000, "lambda": 0.7, "lr": 0.001},
+    {"name": "s40", "seed": 8000000000, "lambda": 0.4, "lr": 0.001}
   ]
 }
