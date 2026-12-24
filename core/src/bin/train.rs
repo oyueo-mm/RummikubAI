@@ -4,7 +4,9 @@
 //! `patient` with some random ones, so that it first learns what that style is worth.
 //! MIX share of games against them,
 //! SAFE hands sampled for the check of whether the opponent can go out next (as in the shipped AI) when a network moves.
-//! REPLAY how many iterations of samples the replay buffer holds.
+//! REPLAY how many iterations of samples the replay buffer holds,
+//! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
+//! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
 use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
@@ -87,6 +89,7 @@ fn main() {
     let mut rng = Rng::new(99);
     let t0 = Instant::now();
     let (lambda, lr, eps) = (env("LAMBDA", 0.8), env("LR", 1e-3), env("EPS", 0.06));
+    let (sync, every, mut last) = (std::env::var("SYNC").ok(), env("SYNC_MIN", 5.0) * 60.0, 0.0);
     for it in 0.. {
         let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
         if frac >= 1.0 { break; }
@@ -141,6 +144,18 @@ fn main() {
         }
         have = true;
         net.save(out);
+        if let Some(cmd) = sync.as_ref().filter(|_| t0.elapsed().as_secs_f32() - last >= every) {
+            last = t0.elapsed().as_secs_f32();
+            let ok = std::process::Command::new("sh").arg("-c").arg(cmd).status().map_or(false, |s| s.success());
+            let mut all = vec![net.clone()];
+            let size = (NP * 4) as u64;
+            for f in std::fs::read_dir("peers").into_iter().flatten().flatten() {
+                if f.metadata().map_or(false, |m| m.len() == size) { all.push(Net::load(f.path().to_str().unwrap())); }
+            }
+            net = Net::average(&all);
+            net.save(out);
+            println!("sync ok={ok} with {} others", all.len() - 1);
+        }
         println!("it {it} fresh {fresh} buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
             buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
     }

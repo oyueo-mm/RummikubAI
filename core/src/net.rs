@@ -137,6 +137,12 @@ impl Net {
         let b: Vec<u8> = self.w.iter().flat_map(|x| x.to_le_bytes()).collect();
         std::fs::write(p, b).unwrap();
     }
+    /// Mean of several networks that were trained from the same start.
+    pub fn average(nets: &[Net]) -> Self {
+        let mut w = vec![0.0; NP];
+        for n in nets { for (a, b) in w.iter_mut().zip(&n.w) { *a += b / nets.len() as f32; } }
+        Net { w }
+    }
     pub fn load(p: &str) -> Self {
         let b = std::fs::read(p).unwrap();
         let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();

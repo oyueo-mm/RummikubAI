@@ -1,0 +1,16 @@
+{
+  "note": "Round 9: one network on 8 free runners, from r5half, with the wide inputs and the go-out check.",
+  "name": "r9fleet",
+  "workers": 8,
+  "weights_run": 51619751973,
+  "init": "core/weights/value.bin",
+  "minutes": 180,
+  "sync_minutes": 6,
+  "games": 300,
+  "lambda": 0.75,
+  "lr": 0.001,
+  "mix": 0.5,
+  "safe": 32,
+  "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
+  "seed": 50000000000
+}

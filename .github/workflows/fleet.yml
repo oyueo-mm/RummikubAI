@@ -1,0 +1,98 @@
+name: Train on many runners
+# One network, several free runners: each plays and learns on its own and every few minutes they average their
+# weights (scripts/harness/fleet-sync.sh). Then the mean is evaluated against the default AI and the rule bots.
+# Runs only when the experiment file is edited on a research branch, or by hand. Never scheduled.
+on:
+  push:
+    branches: ['claude/project-thread-ow4sqk', 'research/**']
+    paths: ['core/experiments/fleet.json']
+  workflow_dispatch:
+permissions:
+  contents: write # weights travel as assets of a prerelease
+  actions: read
+concurrency: fleet
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      config: ${{ steps.read.outputs.config }}
+      ids: ${{ steps.read.outputs.ids }}
+      tag: ${{ steps.read.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: fleet-${{ github.run_id }}
+        run: |
+          echo "config=$(jq -c . core/experiments/fleet.json)" >> "$GITHUB_OUTPUT"
+          echo "ids=$(jq -c '[range(.workers)]' core/experiments/fleet.json)" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Training weights ($TAG)" --notes "Weights in progress, written by fleet.yml."
+  worker:
+    needs: plan
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJSON(needs.plan.outputs.ids) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      WORKER: ${{ matrix.i }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
+      - if: fromJSON(needs.plan.outputs.config).weights_run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: value-*
+          path: core/trained
+          run-id: ${{ fromJSON(needs.plan.outputs.config).weights_run }}
+          github-token: ${{ github.token }}
+      - name: Self-play training
+        run: |
+          get() { jq -r ".$1 // \"$2\"" core/experiments/fleet.json; }
+          export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) \
+            MIX=$(get mix 0) SAFE=$(get safe 0) REPLAY=$(get replay 6) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
+          ./core/target/release/train value.bin "$(get minutes)" "$(get games 500)" "$(get init -)" $(( $(get seed) + WORKER * 100000000 ))
+          sh scripts/harness/fleet-sync.sh
+  mean:
+    needs: [plan, worker]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin average && cd ..
+          gh release download "$TAG" --dir last
+          ./core/target/release/average value.bin last/*.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: value-${{ fromJSON(needs.plan.outputs.config).name }}
+          path: value.bin
+          retention-days: 30
+  screen:
+    needs: [plan, mean]
+    if: always() && needs.mean.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        against: ['safe:core/weights/value.bin:64:8', patient, hoarder]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: value-${{ fromJSON(needs.plan.outputs.config).name }}
+      - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
+      - env:
+          B: ${{ matrix.against }}
+        run: ./core/target/release/arena safe:value.bin:64:8 "$B" 1500 33000000
