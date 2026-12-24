@@ -1,0 +1,27 @@
+name: Modal
+# Runs a job on Modal (paid by the free monthly credit). Only when a file in core/cloud is edited on this branch, or by hand.
+on:
+  push:
+    branches: ['claude/project-thread-uvb3ti']
+    paths: ['core/cloud/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: modal # never two paid jobs at once
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the token is registered
+        run: |
+          for name in MODAL_TOKEN_ID MODAL_TOKEN_SECRET; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not registered"; missing=1; fi
+          done
+          exit ${missing:-0}
+      - run: pip install modal==1.7.1
+      - run: modal run core/cloud/modal_bench.py
