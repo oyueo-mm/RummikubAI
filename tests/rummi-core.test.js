@@ -68,3 +68,10 @@ test('untouched melds stay as they are when a play does not need them',()=>{
   const {plan}=corePlan(obs,CORE_MODELS['exact-max']);
   assert.equal(plan.used,1);assert.deepEqual(plan.board[0].map(x=>x.id),['a','b','c']);
 });
+
+test('a failing core hands the turn to the JavaScript AI',()=>{
+  const g=createGame(5),warn=console.warn,config=CORE_MODELS['value-net'];let warned=0;
+  console.warn=()=>warned++;CORE_MODELS['value-net']={get worlds(){throw Error('core failure');}};
+  try{const r=takeAiTurn(g,0,'value-net');assert.equal(g.active,1);assert.notEqual(r.action,'none');assert.equal(warned,1);check(g);}
+  finally{console.warn=warn;CORE_MODELS['value-net']=config;}
+});

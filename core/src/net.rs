@@ -39,7 +39,7 @@ pub fn features(o: &Obs, singles: u64, f: &mut Vec<u16>) {
     on(b + o.opp_streak.min(5) as usize); b += 6;
     on(b + (total(&o.hand) - mine).min(20)); b += 21; // tiles not directly playable
     let unseen = (o.opp_n + o.bag_n) as usize;
-    on(b + theirs * 26 / unseen.max(1)); // share of hidden tiles that are playable
+    on(b + (theirs * 26 / unseen.max(1)).min(26)); // share of hidden tiles that are playable
 }
 
 /// Apply a colour permutation to a feature list (training augmentation).
