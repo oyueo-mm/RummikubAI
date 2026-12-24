@@ -39,7 +39,7 @@
 
 ### 진행 중·다음 단계
 
-1. 7차 학습(`run.json`: r7league, r7low, r7self, 모두 r5half에서 시작, 250분) 결과를 `runs.mjs`로 확인. 5차는 끝날 때까지 판당 턴 수가 계속 늘고 있어서 더 배울 여지가 있다. 6차 r6teach는 patient 87.2%, hoarder 87.1%, r2l60 77.6%로 r5half보다 약하다.
+1. 진행 중(모두 r5half에서 시작): 7차 `run.json` r7safe·r7plain·r7self([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51657362570)), 8차 `modal.json` r8l60·r8l85([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51660217309)), 9차 `fleet.json` r9fleet([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51660703875)). 모두 배포판과 `safe` 대 `safe`로 비교한다. 6차 r6teach는 patient 87.2%, hoarder 87.1%, r2l60 77.6%로 r5half보다 약하다.
    신경망 크기 비교(`research/net_size`, 코랩 T4): 작은 망(10만)과 비교해 63만은 -0.0001 ± 0.0006, 891만은 0.0005 ± 0.0006으로 차이 없음. 축 방향 Transformer는 측정 중.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
