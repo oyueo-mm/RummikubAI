@@ -88,7 +88,7 @@ export function homeView(s){
   const choice=(action,icon,title,meta)=>'<button type="button" class="home-choice" data-action="'+action+'">'+icon+'<span><b>'+title+'</b><small>'+meta+'</small></span></button>';
   const {rows,previous,proven}=strengthOf(s.results),held=s.demo.rack.length;
   return '<div class="home"><section class="hero"><div class="hero-text"><h1>최고 성능'+(proven?'':'에 도전하는')+'<br>'+NAME+' 인공지능</h1>'+
-    '<p class="hero-lead">'+(proven?'직접 붙여 본 공개 AI '+rows.length+'종을 모두 이겼어요.':'29만 판을 두며 배웠어요.')+' 참았다가 한 번에 끝내요.</p>'+
+    '<p class="hero-lead">'+(proven?'직접 붙여 본 공개 AI '+rows.length+'종을 모두 이겼어요.':'31만 판을 두며 배웠어요.')+' 참았다가 한 번에 끝내요.</p>'+
     (s.canResume?'<button type="button" class="home-resume" data-k="resume" data-action="resume"><span>이어하기</span><small>'+s.resumeLabel+'</small></button>':'')+
     '<div class="home-ai" data-k="ai">'+levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p>'+
     '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button>'+

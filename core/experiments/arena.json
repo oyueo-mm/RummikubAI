@@ -1,6 +1,8 @@
 {
-  "note": "Release: r6pool with the bounded look-ahead for the empty bag (EXACT 3, WORK 120000), against the shipped weights without it. Seeds written before the run. Replaces run 51672521037, which measured the unbounded look-ahead. patient, hoarder and greedy: local, seeds 56800000, 56900000, 57000000, 1000 pairs each.",
+  "note": "Screening of round 8 (Modal, 32 cores, 200 minutes, from r5half) against the shipped AI, both with the look-ahead. Screening seeds.",
+  "weights_run": "51660217309",
   "matches": [
-    {"a": "safe:weights/value.bin:64:8:8", "b": "safe:weights/shipped.bin:64:8", "pairs": 1500, "seed": 56700000}
+    {"a": "safe:trained/value-r8l60/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 33700000},
+    {"a": "safe:trained/value-r8l85/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 33700000}
   ]
 }
