@@ -67,3 +67,8 @@
 - 성능 수치는 `docs/readme/results.json`에만 고치고 `node scripts/readme/results.mjs`로 표와 차트를 만든다. 본문에는 승률을 직접 쓰지 않아 서로 어긋나지 않게 한다.
 - 기본 가중치가 바뀌면 results.json과 함께 README의 학습 판 수(l60: 13회 × 4,000판)도 고친다. 화면이 바뀌면 `node scripts/readme/capture.mjs`로 다시 찍는다.
 - Exact Max 대 Strategic+ 600판을 같은 시드로 재현해 498승 102패, 300쌍 bootstrap 95% 구간 80.2~85.7%를 얻었다.
+
+## 2026-12-24 · 버전 폴더로 배포
+
+- Pages 배포본은 `scripts/build-site.mjs`가 만든다. 코드와 스타일을 `v-<커밋>/`에 넣고 `index.html`만 그 폴더를 가리킨다. 옛 모듈과 새 모듈이 섞여 도는 일을 막기 위해서다. 저장소 파일 구조와 로컬 실행 방법은 그대로다.
+- 새 최상위 파일을 배포하려면 `scripts/build-site.mjs`의 목록에 추가한다. `ui/`와 `research/`의 `.js`는 자동으로 들어간다.

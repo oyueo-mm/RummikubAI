@@ -1,0 +1,17 @@
+/** Assemble the published site: node scripts/build-site.mjs <directory> <version>
+ *  Code and styles live in a folder named after the version. Browsers cache files for minutes, and
+ *  with fixed names a returning visitor could run a mix of old and new modules. */
+import fs from 'node:fs';import path from 'node:path';
+const [out,version]=process.argv.slice(2);
+if(!out||!/^[\w-]+$/.test(version||''))throw Error('Usage: build-site.mjs <directory> <version>');
+const top=['icon.svg','icon.png','manifest.webmanifest'],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css'];
+for(const folder of ['ui','research'])for(const name of fs.readdirSync(folder))if(name.endsWith('.js'))code.push(folder+'/'+name);
+const copy=(name,to)=>{const target=path.join(out,to);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(name,target);};
+for(const name of top)copy(name,name);
+for(const name of code)copy(name,'v-'+version+'/'+name);
+const page=fs.readFileSync('index.html','utf8').replace(/(["'])\.\/((?:[\w-]+\/)*[\w-]+\.(?:js|css))\1/g,(match,quote,name)=>{
+  if(!code.includes(name))throw Error('index.html uses an unpublished file: '+name);
+  return quote+'./v-'+version+'/'+name+quote;
+});
+fs.writeFileSync(path.join(out,'index.html'),page);
+console.log('Built '+(top.length+code.length+1)+' files for version '+version);

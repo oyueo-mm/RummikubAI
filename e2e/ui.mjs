@@ -1,4 +1,4 @@
-/** Real-browser checks of the published page. Usage: node e2e/ui.mjs [name filter] */
+/** Real-browser checks of the page. Usage: [SITE=built-directory] node e2e/ui.mjs [name filter] */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 import {buildTiles,validateMeld} from '../engine.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 
-const site=path.resolve(import.meta.dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+const site=path.resolve(process.env.SITE||path.resolve(import.meta.dirname,'..')),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
   const file=path.join(site,decodeURIComponent(new URL(req.url,'http://x').pathname).replace(/\/$/,'/index.html'));
   if(!file.startsWith(site+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}
