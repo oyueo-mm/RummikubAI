@@ -9,9 +9,9 @@
 
 [AI가 수를 고르는 방법](#ai가-수를-고르는-방법) · [성능](#성능) · [조작법](#조작법) · [직접 실행하기](#직접-실행하기) · [한계](#한계)
 
-![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 59턴에 남은 7개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 53턴에 23개를 한 번에 내려놓고 55턴에 이긴다.](docs/readme/spectate.gif)
 
-*Value Net(아래쪽)은 낼 수 있어도 모으는 편이 유리하다고 보면 일부러 뽑습니다. 이 대국에서는 19번을 그렇게 참다가 마지막 턴에 7개를 한 번에 내려놓고 이겼습니다.*
+*Value Net(아래쪽)은 낼 수 있어도 모으는 편이 유리하다고 보면 일부러 뽑습니다. 이 대국에서는 20번을 그렇게 참다가 53턴에 23개를 한 번에 내려놓고, 다음 차례에 이겼습니다.*
 
 ## 할 수 있는 것
 
@@ -95,7 +95,7 @@ flowchart LR
 Node.js 20 이상이 있으면 첫 번째 줄의 앞 100판을 그대로 재현할 수 있습니다. 1~2분 걸립니다.
 
 ```bash
-node bench/matchup.mjs 100 62000000 value-net strategic-plus
+node bench/matchup.mjs 100 63000000 value-net strategic-plus
 ```
 
 인자는 대국 수(짝수), 시작 시드, 모델 A, 모델 B입니다. 모델 이름은 [`engine.js`](engine.js)의 `AI_MODELS`에 있습니다.

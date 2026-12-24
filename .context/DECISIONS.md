@@ -65,7 +65,7 @@
 
 - README는 처음 온 사람이 플레이하고, AI의 원리와 성능 근거를 확인하는 문서로 쓴다. 버전별 설명은 `CHANGELOG.md`에 둔다.
 - 성능 수치는 `docs/readme/results.json`에만 고치고 `node scripts/readme/results.mjs`로 표와 차트를 만든다. 본문에는 승률을 직접 쓰지 않아 서로 어긋나지 않게 한다.
-- 기본 가중치가 바뀌면 results.json과 함께 README의 학습 판 수(l60: 13회 × 4,000판)도 고친다. 화면이 바뀌면 `node scripts/readme/capture.mjs`로 다시 찍는다.
+- 기본 가중치가 바뀌면 results.json과 함께 README의 학습 판 수, 재현 명령의 시드, 관전 영상 설명도 고친다. 화면이나 가중치가 바뀌면 `node scripts/readme/capture.mjs`로 다시 찍는다.
 - Exact Max 대 Strategic+ 600판을 같은 시드로 재현해 498승 102패, 300쌍 bootstrap 95% 구간 80.2~85.7%를 얻었다.
 
 ## 2026-12-24 · 버전 폴더로 배포
