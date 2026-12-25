@@ -3,7 +3,7 @@
 //! are then those of the new games only.
 //!
 //! Usage: versus A B PAIRS SEED [LOG]   (agent = greedy | hoarder | patient | net:PATH |
-//! safe:PATH:WORLDS:KEEP | held-mixed | held-late | held-big | ext:COMMAND)
+//! safe:PATH:WORLDS:KEEP[:K1] (K1: moves looked at once the bag is empty, as in the web game) | held-mixed | held-late | held-big | ext:COMMAND)
 //!
 //! An `ext` program gets one JSON line per turn and answers with one line: `D` (draw or pass) or
 //! `P 1 2 3|14 27 40`, the melds of the whole table after its move (before it has opened: only
@@ -41,13 +41,13 @@ impl Ext {
     }
 }
 
-enum P { Greedy, Hoarder, Patient, HeldMixed, HeldLate, HeldBig, Net(Net), Safe(Net, usize, usize), Ext(String) }
+enum P { Greedy, Hoarder, Patient, HeldMixed, HeldLate, HeldBig, Net(Net), Safe(Net, usize, usize, Option<usize>), Ext(String) }
 fn parse(s: &str) -> P {
     match s.split_once(':') {
         Some(("net", p)) => P::Net(Net::load(p)),
         Some(("safe", p)) => {
             let x: Vec<&str> = p.split(':').collect();
-            P::Safe(Net::load(x[0]), x[1].parse().unwrap(), x[2].parse().unwrap())
+            P::Safe(Net::load(x[0]), x[1].parse().unwrap(), x[2].parse().unwrap(), x.get(3).map(|k| k.parse().unwrap()))
         }
         Some(("ext", c)) => P::Ext(c.into()),
         _ => match s {
@@ -189,7 +189,8 @@ fn main() {
                             P::HeldLate => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n <= 10 || total(m) == total(&o.hand)),
                             P::HeldBig => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n == 0 || total(m) >= 8 || total(m) == total(&o.hand)),
                             P::Net(n) => ag.choose(n, &o),
-                            P::Safe(n, w, k) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
+                            P::Safe(n, _, _, Some(k)) if o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, &[*k]).0,
+                            P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Ext(_) => {
                                 let q = format!("{{\"new\":{},\"seed\":{},\"seat\":{p},\"turn\":{},\"hand\":{},\"table\":{},\"melds\":{},\"opp_n\":{},\"bag_n\":{},\"opened\":{},\"opp_opened\":{},\"passes\":{},\"events\":{}}}",
                                     std::mem::take(&mut fresh[p]), (seed + k) * 2 + seat as u64, g.turn, list(o.hand), list(o.table), melds_json(&melds),
