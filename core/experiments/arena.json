@@ -1,7 +1,8 @@
 {
-  "note": "Does a wider or deeper look-ahead win more against miser? Same games as the shipped setting, which scored 81.9% [79.9, 83.9] (seeds 34600000). An outside match says 8 moves instead of 2 is worth 66.5% to 81.0% against Adaptive Hoarder.",
+  "note": "Round 12 after about 2 hours 50 minutes of 4 hours, against miser and the shipped AI. Screening seeds. Two jobs beside the training.",
+  "weights_tag": "fleet-51752449168",
   "matches": [
-    {"a": "safe:weights/value.bin:64:8:16", "b": "miser", "pairs": 500, "seed": 34600000},
-    {"a": "safe:weights/value.bin:64:8:8-3", "b": "miser", "pairs": 500, "seed": 34600000}
+    {"a": "safe:trained/fleet.bin:64:8:8", "b": "miser", "pairs": 500, "seed": 34600000},
+    {"a": "safe:trained/fleet.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 34800000}
   ]
 }
