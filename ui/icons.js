@@ -26,5 +26,6 @@ export const ICONS={
   save:line('M12 4v11M7 10.5l5 5 5-5M4 20h16'),
   history:line('M4 5v5h5M4.6 10A8 8 0 1 1 4 14M12 8v4.5l3 2'),
   arrow:line('M5 12h14M13 6l6 6-6 6'),
+  lock:icon('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   back:line('M12 4v11M7 10.500l5 5 5-5M5 20h14')
 };

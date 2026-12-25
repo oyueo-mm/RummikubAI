@@ -8,6 +8,7 @@
  *   ms, h    a person's thinking time, and 1 when a hint was shown (absent for the AI)
  *   result   0 or 1 (winner), 'draw', or 'quit' for a game that was left unfinished
  *   left     points left in both hands
+ *   daily    number of the day when it was that day's shared deal (see daily.js)
  *   again    1 when the person chose to play a deal they had already seen
  *   quit     seat that left an unfinished game; it stopped after turns.length turns
  *   engine   hash of the network weights and the options in rummi-core.js that the AI played with
