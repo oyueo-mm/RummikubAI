@@ -51,7 +51,7 @@ function playBoard(s){
     return '<div class="meld'+(valid?'':' invalid')+'" data-k="'+g.key+'" data-zone="meld" data-key="'+g.key+'" role="group" aria-label="'+(valid?'조합':'미완성 조합')+'">'+g.tiles.map((t,i)=>playTile(t,'board',g.key,i,s)).join('')+'</div>';
   }).join('');
   const slot='<button type="button" class="new-meld'+(s.draft.board.length||!s.interactive?'':' is-only')+(s.selection.length&&s.interactive?' is-ready':'')+'" data-k="slot" data-action="newmeld" data-zone="board" aria-label="새 조합으로 놓기"'+off(!s.interactive)+'>'+ICONS.plus+'</button>';
-  return '<div class="meld-grid">'+melds+roomFor(s.coming)+slot+'</div>';
+  return '<div class="meld-grid">'+melds+slot+'</div>';
 }
 function opponent(s){
   const count=s.game.racks[s.other].length-s.laid,backs='<i></i>'.repeat(count);

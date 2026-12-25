@@ -108,12 +108,13 @@ button.tile:focus-visible{outline:3px solid #fff;z-index:2}
 @keyframes think{0%,60%,100%{opacity:.25}30%{opacity:1}}
 .board-viewport,.watch-board,.home-table{--tile-w:var(--board-w,44px)}
 .board-viewport{flex:1;min-height:0;display:flex;overflow:auto;padding:12px 20px;touch-action:none;scrollbar-width:thin;scrollbar-color:var(--table-line) transparent}
-.board-viewport .meld-grid{margin:auto;width:100%}
+.board-viewport{--row-h:calc(var(--tile-w)*1.32 + max(7px,var(--tile-w)*.26))}
+.board-viewport .meld-grid{position:relative;display:block;flex:none;margin:auto;width:calc(var(--u,20)*(var(--tile-w) + 2px)/2 - 2px);height:calc(var(--r,4)*var(--row-h) - max(7px,var(--tile-w)*.26))}
+.board-viewport .meld,.new-meld{position:absolute;left:calc(var(--x,0)*(var(--tile-w) + 2px)/2);top:calc(var(--y,0)*var(--row-h))}
 .meld.invalid::after{content:"";position:absolute;inset:-5px;border:2px dashed #ff9d8f;border-radius:8px;pointer-events:none}
 .meld.drop-over::after{content:"";position:absolute;inset:-5px;border:2px solid #fff;border-radius:8px;pointer-events:none}
-.new-meld{width:calc(var(--tile-w)*2 + 2px);height:calc(var(--tile-w)*1.32);display:grid;place-items:center;border:2px dashed var(--table-line);border-radius:8px;background:none;color:var(--on-table);visibility:hidden}
-.new-meld.is-only,.new-meld.is-ready,.is-dragging .new-meld{visibility:visible}
-.new-meld.is-only{width:calc(var(--tile-w)*3 + 4px)}
+.new-meld{width:calc(var(--n,3)*(var(--tile-w) + 2px) - 2px);height:calc(var(--tile-w)*1.32);display:grid;place-items:center;border:2px dashed var(--table-line);border-radius:8px;background:none;color:var(--on-table);visibility:hidden}
+.new-meld.is-only,.new-meld.is-ready,.is-dragging .new-meld.drop-over{visibility:visible}.is-dragging .new-meld:not(.drop-over),.new-meld.is-off{visibility:hidden}
 .new-meld.is-ready,.new-meld.drop-over{border-color:#fff;color:#fff}
 .new-meld.drop-over{background:#3561cf}
 .drop-before::after,.drop-after::after{content:"";position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:var(--accent)}

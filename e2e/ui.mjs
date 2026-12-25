@@ -96,6 +96,20 @@ const checks={
     assert.equal(await page.locator('.drag-ghost .tile').count(),2,'holding collects the tiles that follow in sequence');await page.mouse.up();
     assert.equal(await page.locator('.drag-ghost').count(),0);
   },
+  async 'a meld lies where the player put it, through undo, the turn of the AI and a reload'(browser){
+    const hand=[...run('red',1,3),...run('blue',1,3),pickTile('black',13)],page=await start(await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),saved({hand,other:[pickTile('red',12),pickTile('blue',9)],board:[run('yellow',4,8)]}));
+    await myTurn(page);const box=await page.locator('#boardViewport').boundingBox(),place=t=>centre(page,tile(t)),near=(a,b,by=40)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<by,a+' is not near '+b);
+    for(const t of run('red',1,3))await page.click(tile(t));
+    const corner=[box.x+box.width-190,box.y+box.height-50];await page.mouse.click(...corner);const red=await place(run('red',1,3)[1]);near(red,corner);
+    const other=[box.x+120,box.y+60];for(const t of run('blue',1,3))await page.click(tile(t));await page.mouse.click(...other);const blue=await place(run('blue',1,3)[1]);near(blue,other);assert.deepEqual(await place(run('red',1,3)[1]),red);
+    // a whole meld can be put elsewhere, which is not a move of its own
+    const whole=run('yellow',4,8),first=await place(whole[0]);for(const t of whole)await page.click(tile(t));await drag(page,first,[first[0],box.y+box.height-50]);const yellow=await place(whole[0]);assert.ok(yellow[1]>first[1]+60);
+    await page.keyboard.press('Control+z');near(await place(whole[0]),first,2);await page.keyboard.press('Control+y');near(await place(whole[0]),yellow,2);
+    await page.click('[data-action="commit"]');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('rummikubai-save'))?.game.turn===11);await myTurn(page);
+    const lying=async()=>[await place(run('red',1,3)[1]),await place(run('blue',1,3)[1]),await place(whole[0])];
+    assert.deepEqual(await lying(),[red,blue,yellow]);await page.reload();await myTurn(page);assert.deepEqual(await lying(),[red,blue,yellow]);
+    const boxes=await page.$$eval('#boardViewport .meld',els=>els.map(e=>e.getBoundingClientRect().toJSON()));for(const a of boxes)for(const b of boxes)assert.ok(a===b||a.right<b.left||b.right<a.left||a.bottom<b.top||b.bottom<a.top);
+  },
   async 'drawn tile lands at the end and the AI answers with motion'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-ai"]');await myTurn(page);
     await page.click('[data-sort="number"]');const before=await ids(page,'.rack');
@@ -137,7 +151,7 @@ const checks={
     const other=[...run('red',1,3),...run('blue',1,3),...run('yellow',1,3),...run('black',1,3),...run('red',5,7),...run('blue',5,7),...run('yellow',5,7),...run('black',5,7)],state=saved({hand:run('red',9,12),other,board:[run('black',9,12)],mode:'exact-max'});state.game.active=1;
     const page=await start(await browser.newContext(DESKTOP),state),mark=tile(pickTile('black',9)),count=()=>page.locator('#boardViewport [data-tile]').count();
     await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);await page.waitForTimeout(900);
-    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth].join()),first=await place(),from=await count(),began=Date.now();
+    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width].map(Math.round).join();}),first=await place(),from=await count(),began=Date.now();
     await page.waitForFunction(n=>document.querySelectorAll('#boardViewport [data-tile]').length>=n+6,from);assert.ok(Date.now()-began>900,'two more melds take a second or longer');assert.equal(await place(),first);
     await page.click('[data-action="skip"]');await page.waitForSelector('.is-over,.my-turn',{timeout:1000});assert.equal(await count(),28);
   },
