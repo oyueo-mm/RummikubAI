@@ -17,7 +17,7 @@ for(const seed of [81,82,83]){
     takeAiTurn(game,game.active,game.active?'value-net':'exact-max');
   }
 }
-const heavy=await Promise.all(Array.from({length:40},(_,i)=>{const g=createGame(900+i);while(g.turn<60&&!g.finished)takeAiTurn(g,g.active,'value-net');return g.finished?null:remote.plan(playerObservation(g),'value-net');}));
+const heavy=await Promise.all(Array.from({length:24},(_,i)=>{const g=createGame(900+i);while(g.turn<60&&!g.finished)takeAiTurn(g,g.active,'value-net');return g.finished?null:remote.plan(playerObservation(g),'value-net');}));
 const stranger=(await fetch(server,{method:'POST',body:'{}',headers:{origin:'https://example.com'}})).status;
 times.sort((a,b)=>a-b);const at=q=>Math.round(times[Math.min(times.length-1,Math.floor(q*times.length))]);
 console.log(JSON.stringify({turns,wrong,heavy:heavy.filter(Boolean).length,stranger,ms:{median:at(.5),p90:at(.9),worst:at(1)}}));

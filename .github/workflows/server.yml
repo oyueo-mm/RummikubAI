@@ -1,44 +1,34 @@
 name: AI server
-# Puts the AI server on Supabase and checks its answers. The daily visit also keeps the free project from being paused.
+# Puts the AI server on Vercel and checks its answers.
 on:
   push:
     branches: [main, 'claude/project-thread-ktq3ny']
     paths: ['server/**', 'research/rummi-*.js', 'research/remote.js', 'core/weights/**', 'scripts/build-server.mjs', '.github/workflows/server.yml']
-  schedule:
-    - cron: '17 3 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: ai-server
 jobs:
   deploy:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+      PROJECT: tile-ai-server
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - id: project
-        run: node server/project.mjs >> "$GITHUB_OUTPUT"
-      - run: node scripts/build-server.mjs supabase/functions/move
-      - run: supabase functions deploy move --project-ref "$REF" --no-verify-jwt --use-api
-        env:
-          REF: ${{ steps.project.outputs.ref }}
-      - run: node server/check.mjs "https://$REF.supabase.co/functions/v1/move?forceFunctionRegion=ap-northeast-2"
-        env:
-          REF: ${{ steps.project.outputs.ref }}
-  visit:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - run: curl -fsS --retry 5 --retry-all-errors "$(node -p "/SERVER='(.*?)'/.exec(require('fs').readFileSync('research/remote.js','utf8'))[1]")"
+      - run: '[ -n "$VERCEL_TOKEN" ] || { echo "VERCEL_TOKEN is missing"; exit 1; }'
+      # Only ever touches this one project of the account.
+      - run: npx --yes vercel@latest link --yes --project "$PROJECT" --token "$VERCEL_TOKEN"
+      - run: node scripts/build-server.mjs .vercel/output
+      - run: npx --yes vercel@latest deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+      - run: npx --yes vercel@latest project inspect "$PROJECT" --token "$VERCEL_TOKEN" || true
+      - run: |
+          node -e "
+            const {projectId,orgId}=JSON.parse(require('fs').readFileSync('.vercel/project.json'));
+            fetch('https://api.vercel.com/v9/projects/'+projectId+'/domains?teamId='+orgId,{headers:{authorization:'Bearer '+process.env.VERCEL_TOKEN}}).then(r=>r.json()).then(x=>console.log('server=https://'+x.domains[0].name+'/api/move'));" | tee -a "$GITHUB_ENV"
+      - run: node server/check.mjs "$server"

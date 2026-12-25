@@ -5,4 +5,4 @@ coverage/
 core/target/
 core/weights/*.bin
 core/weights/*.part
-supabase/functions/
+.vercel/

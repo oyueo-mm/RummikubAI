@@ -358,11 +358,11 @@ const checks={
   },
   async 'without the AI server the game waits, can try again, or goes on with a level that runs on the device'(browser){
     const page=await start(await browser.newContext(DESKTOP));
-    await page.route('**/ai',route=>route.fulfill({status:503}));
+    await page.route('**/ai',route=>route.fulfill({status:500}));
     await page.click('[data-action="start-ai"]');await myTurn(page);await page.click('[data-action="draw"]');await page.waitForSelector('.dialog.server');
     assert.equal((await save(page)).game.active,1,'the turn is still open');await page.click('[data-action="server-retry"]');await page.waitForSelector('.dialog.server',{state:'detached'});await page.waitForSelector('.dialog.server');
     await page.keyboard.press('Escape');await page.unroute('**/ai');await page.click('.toast [data-action="server-retry"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/매우 어려움/);
-    await page.route('**/ai',route=>route.fulfill({status:429}));await page.click('[data-action="draw"]');assert.match(await page.locator('.dialog.server').innerText(),/오늘은 여기까지/);
+    await page.unroute('**/ai');await page.route('**/ai',route=>route.fulfill({status:429}));await page.click('[data-action="draw"]');assert.match(await page.locator('.dialog.server').innerText(),/오늘은 여기까지/);
     await page.click('[data-action="server-swap"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/어려움/);const now=await save(page);assert.equal(now.mode,'exact-max');assert.ok(now.tape.swap>1);
   },
   async 'watching a match while the server thinks about the own game loses neither'(browser){

@@ -2,12 +2,13 @@
 
 ## 2026-12-26 신경망을 서버로 옮김 v2.3 (최신)
 
-- `value-net`(매우 어려움)과 대국 리뷰는 Supabase Edge Function(`server/`, 무료 요금제, 서울)이 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다.
-- 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 하루 1만 국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
+- `value-net`(매우 어려움)과 대국 리뷰는 Vercel 함수(`server/`, 무료 요금제, 서울)가 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다. 옮길 때는 `research/remote.js`의 `SERVER` 한 줄을 바꾼다. `server/handler.js`는 Request→Response라 다른 곳에서도 돈다.
+- 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 주소마다 하루 4,000국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
 - 서버가 답하지 않으면 "다시 시도" 또는 "어려움 AI로 이어 하기"(`tape.swap`, 전적과 실력 점수에서 뺌). 오늘의 판은 다시 시도만 된다.
 - 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
-- `belief-net`은 웹에서 뺐다(`PAGE_MODELS`). 한 수가 최대 24초라 무료 서버의 계산 한도(약 2초)를 넘는다. Node에서는 그대로 쓴다.
-- 배포는 `.github/workflows/server.yml`. 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. 매일 한 번 방문해 무료 프로젝트가 멈추지 않게 한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
+- `belief-net`은 웹에서 뺐다(`PAGE_MODELS`). 한 수가 최대 24초라 무료 계산량을 너무 많이 쓴다. Node에서는 그대로 쓴다.
+- **계산량 상한:** Vercel 무료 한도(CPU 월 4시간)는 계정 전체가 함께 쓰고, 넘으면 호호의 다른 사이트까지 멈출 수 있다. `server/budget.js`가 실제 CPU 시간을 Firebase(`cpu/<비밀 이름>`)에 더해 하루 10분, 한 달 2시간이면 스스로 쉰다. 계수기가 고장 나도 쉰다. 배포판으로 116국면에 2.3초(이 컴퓨터). 규칙은 `database.rules.json`.
+- 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 
 ## 2026-12-25 학습 차수별 Elo
 

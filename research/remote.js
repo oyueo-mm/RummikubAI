@@ -1,13 +1,14 @@
 /** Asks the AI server about positions. Only what the player to move can see is sent. */
 import {CORE_MODELS,encodeQuestion,readAnswer} from './rummi-core.js';
-/** Public address of the server (server/handler.js); the weights stay there. */
+/** Public address of the server (server/handler.js); the weights stay there. Moving the server changes only this line. */
 export const SERVER='';
 /** Questions in one request: the server allows about two seconds of computing, and a hard one takes 0.2. */
 export const MAX_ASKS=4;
 
-/** `code` is 'too-many' when the day's allowance is used up, else 'unreachable'. */
+/** `code`: 'too-many' when this visitor's day is used up, 'resting' when the server has used what the free plan allows, else 'unreachable'. */
+const SAY={'too-many':'오늘 서버에 물어볼 수 있는 횟수를 다 썼어요.',resting:'AI 서버가 잠시 쉬고 있어요.',unreachable:'AI 서버에 연결하지 못했어요.'};
 export class ServerError extends Error{
-  constructor(code){super(code==='too-many'?'오늘 서버에 물어볼 수 있는 횟수를 다 썼어요.':'AI 서버에 연결하지 못했어요.');this.name='ServerError';this.code=code;}
+  constructor(code){super(SAY[code]);this.name='ServerError';this.code=code;}
 }
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
 const base64=bytes=>btoa(String.fromCharCode(...bytes));
@@ -21,6 +22,7 @@ export function createRemote({server=SERVER,send=(url,options)=>fetch(url,option
     try{
       const reply=await send(server,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:stop.signal,body:JSON.stringify({v:1,asks})});
       if(reply.status===429)throw new ServerError('too-many');
+      if(reply.status===503)throw new ServerError('resting');
       const body=reply.ok?await reply.json():null;
       return body?.answers?.length===asks.length?body:null;
     }catch(error){if(error instanceof ServerError)throw error;return null;}

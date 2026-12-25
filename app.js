@@ -517,6 +517,7 @@ function runBenchmark(){
   if(experimentBusy)return;
   const seed=Number(root.querySelector('[data-compare-seed]')?.value);
   if(!Number.isSafeInteger(seed)||seed<0)return inform('시드는 0 이상의 정수여야 합니다.',true);
+  if(compareModels.some(id=>NET_MODELS.has(id)))compareCount=20;
   compareSeed=seed;const run=++compareRun,total=compareCount;
   experiment={a:0,b:0,draw:0,done:0,total,capped:0,outcomes:[]};experimentBusy=true;render();
   let next=0;
