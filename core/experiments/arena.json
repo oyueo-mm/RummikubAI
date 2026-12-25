@@ -1,8 +1,7 @@
 {
-  "note": "Check that encrypted weights are read back: from the shared files and from the finished run. Not a measurement.",
-  "weights_tag": "fleet-51771942922",
-  "weights_run": "51771942922",
+  "note": "Does a wider or deeper look-ahead win more against miser? Same games as the shipped setting, which scored 81.9% [79.9, 83.9] (seeds 34600000). An outside match says 8 moves instead of 2 is worth 66.5% to 81.0% against Adaptive Hoarder.",
   "matches": [
-    {"a": "safe:trained/fleet.bin:64:8:8", "b": "safe:trained/value-sealtest/value.bin:64:8:8", "pairs": 5, "seed": 48500000}
+    {"a": "safe:weights/value.bin:64:8:16", "b": "miser", "pairs": 500, "seed": 34600000},
+    {"a": "safe:weights/value.bin:64:8:8-3", "b": "miser", "pairs": 500, "seed": 34600000}
   ]
 }
