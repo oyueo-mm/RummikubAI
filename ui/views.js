@@ -16,10 +16,10 @@ export const recordNames=r=>r.mode==='ai'?[r.app==='link'?'보낸 사람':'나',
 const recordOutcome=r=>r.result==='quit'?'중단':r.result==='draw'?'무승부':r.mode==='ai'?(r.result===0?'승리':'패배'):'플레이어 '+(r.result+1)+' 승리';
 
 export const LEVELS=[
-  {id:'greedy',label:'쉬움',about:'처음 배울 때 좋아요. 낼 수 있으면 바로 내요'},
-  {id:'strategic-plus',label:'보통',about:'규칙을 아는 사람에게 맞아요. 테이블도 조금 바꿔요'},
-  {id:'exact-max',label:'어려움',about:'테이블 전체를 다시 짜서 늘 가장 많이 내요'},
-  {id:'value-net',label:'매우 어려움',about:'스스로 두며 배운 AI예요. 모았다가 한 번에 내요'}
+  {id:'greedy',label:'쉬움',about:'몸풀기 상대예요. 처음이라면 여기부터'},
+  {id:'strategic-plus',label:'보통',about:'만만하게 보면 져요. 슬슬 진심이에요'},
+  {id:'exact-max',label:'어려움',about:'테이블을 통째로 갈아엎고 탈탈 털어 내요'},
+  {id:'value-net',label:'매우 어려움',about:'31만 판을 두며 자란 괴물이에요. 이겨 보세요'}
 ];
 export const modelInfo=id=>AI_MODELS.find(m=>m.id===id)||AI_MODELS[0];
 export const levelOf=id=>LEVELS.find(level=>level.id===id)?.label||null;
@@ -40,7 +40,7 @@ const modelOptions=selected=>{
 /* ---------- play ---------- */
 function playTile(t,zone,key,index,s){
   const selected=s.selection.includes(t.id),locked=zone==='board'&&!s.opened&&s.locked.has(t.id);
-  const state=(selected?' is-selected':'')+(s.suggested.has(t.id)?' is-hint':'')+(s.recent.has(t.id)?' is-new':'');
+  const state=(selected?' is-selected':'')+(s.recent.has(t.id)?' is-new':'');
   return '<button type="button" class="tile '+t.color+state+'" data-k="'+t.id+'" data-tile="'+t.id+'" data-zone="'+zone+'" data-key="'+escapeHTML(key)+'" data-index="'+index+'" aria-label="'+tileName(t)+'" aria-pressed="'+selected+'"'+muted(locked||!s.interactive)+'>'+face(t)+'</button>';
 }
 /** Room kept for melds that are about to be laid. */
@@ -51,7 +51,7 @@ function playBoard(s){
     return '<div class="meld'+(valid?'':' invalid')+'" data-k="'+g.key+'" data-zone="meld" data-key="'+g.key+'" role="group" aria-label="'+(valid?'조합':'미완성 조합')+'">'+g.tiles.map((t,i)=>playTile(t,'board',g.key,i,s)).join('')+'</div>';
   }).join('');
   const slot='<button type="button" class="new-meld'+(s.draft.board.length||!s.interactive?'':' is-only')+(s.selection.length&&s.interactive?' is-ready':'')+'" data-k="slot" data-action="newmeld" data-zone="board" aria-label="새 조합으로 놓기"'+off(!s.interactive)+'>'+ICONS.plus+'</button>';
-  return '<div class="meld-grid">'+melds+roomFor(s.coming)+slot+'</div>';
+  return '<div class="meld-grid">'+melds+slot+'</div>';
 }
 function opponent(s){
   const count=s.game.racks[s.other].length-s.laid,backs='<i></i>'.repeat(count);
@@ -70,7 +70,6 @@ export function playView(s){
       '<div class="tools" data-k="tools">'+
         tool('data-sort="color"','색상','색상순 정렬',ICONS.byColor,!on)+
         tool('data-sort="number"','숫자','숫자순 정렬','<b class="icon">123</b>',!on)+
-        tool('data-action="hint"','힌트','힌트 (H)',ICONS.hint,!on)+
         tool('data-action="undo"','취소','되돌리기 (Ctrl+Z)',ICONS.undo,!on||atStart)+
         tool('data-action="redo"','다시','다시 실행 (Ctrl+Y)',ICONS.redo,!on||atEnd)+
         tool('data-action="reset"','처음','이번 턴 처음으로',ICONS.reset,!on||atStart)+
@@ -93,26 +92,31 @@ export function strengthOf(results){
 /** The hardest opponents are always in view; the rest unfold. */
 const FOES=5;
 const foe=row=>'<li><span><b>'+escapeHTML(row.name)+'</b><small>'+escapeHTML(row.about)+'</small></span><i class="score-bar" aria-hidden="true"><i style="width:'+row.score+'%"></i></i><strong>'+row.score.toFixed(1)+'%</strong><small>'+row.games.toLocaleString('ko-KR')+'판</small></li>';
+/** Loud words, true numbers: everything counted here comes from the measured results. */
+function boast(hardest){
+  const games=hardest.reduce((sum,row)=>sum+row.games,0),wins=Math.floor(hardest[0].score/10),beaten=hardest.filter(row=>row.score===100).length;
+  return '인터넷을 뒤져 찾은 루미큐브 AI '+hardest.length+'종과 '+games.toLocaleString('ko-KR')+'판을 붙었어요. '+(wins>5?'제일 센 상대도 10판 중 '+wins+'판을 졌어요. ':'')+(beaten?beaten+'종은 한 판도 못 이겼어요.':'');
+}
 export function homeView(s){
   const choice=(action,art,title,meta)=>'<button type="button" class="home-choice" data-action="'+action+'"><i class="choice-art" aria-hidden="true">'+art+'</i><span><b>'+title+'</b><small>'+meta+'</small></span></button>';
   const number=(color,value)=>'<span class="tile '+color+'">'+face({color,value})+'</span>';
   const {rows,previous,proven}=strengthOf(s.results),held=s.demo.rack.length,hardest=[...rows].sort((a,b)=>a.score-b.score);
   return '<div class="home"><section class="hero"><div class="hero-in"><div class="hero-text"><h1>최고 성능'+(proven?'':'에 도전하는')+'<br>'+NAME+' 인공지능</h1>'+
-    '<p class="hero-lead">'+(proven?'직접 붙여 본 공개 AI '+rows.length+'종을 모두 이겼어요.':'31만 판을 두며 배웠어요.')+'</p>'+
+    '<p class="hero-lead">'+(proven?'AI '+rows.length+'종이 덤볐다가 전부 졌어요.<br>다음 도전자는 누구죠?':'31만 판을 두고 왔어요. 덤벼 보세요.')+'</p>'+
     (s.canResume?'<button type="button" class="home-resume" data-k="resume" data-action="resume"><span>이어하기</span><small>'+s.resumeLabel+'</small></button>':'')+
     '<div class="home-ai" data-k="ai">'+levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p>'+
     '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button>'+
     (s.daily.result||s.daily.running?'':'<button type="button" class="home-resume" data-k="daily" data-action="daily"><span>오늘의 판</span><small>모두 같은 패로 하루 한 판</small></button>')+
     (s.collects?'<div class="share-row" data-k="share"><label class="share"><input type="checkbox" data-setting="share"'+(s.share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label><button type="button" data-action="privacy">자세히</button></div>':'')+'</div></div>'+
     '<picture class="hero-art"><source media="(prefers-reduced-motion:reduce)" srcset="./art/hero-still.webp"><img src="./art/hero-move.webp" width="1280" height="960" alt="" fetchpriority="high"></picture></div></section>'+
-    '<div class="home-more"><section class="mine" data-k="mine" aria-label="내 기록">'+dailyCard(s.daily)+ratingCard(s.rating)+'</section><section class="showcase" data-k="showcase"><header><h2>참았다가 한 번에 끝내요</h2><p>실제로 둔 판이에요. '+HELD.turn+'턴에는 '+HELD.count+'개 중 '+HELD.most+'개를 낼 수 있었지만 뽑았고, '+s.demo.turn+'턴에 '+s.demo.total+'개를 모두 냈어요.</p></header>'+
+    '<div class="home-more"><section class="mine" data-k="mine" aria-label="내 기록">'+dailyCard(s.daily)+ratingCard(s.rating)+'</section><section class="showcase" data-k="showcase"><header><h2>'+s.demo.total+'개를 한 방에 쏟아 내요</h2><p>꾸며 낸 장면이 아니에요. '+HELD.most+'개를 낼 수 있는데도 꾹 참더니, 바로 다음 차례에 '+s.demo.total+'개를 몽땅 털고 끝냈어요.</p></header>'+
     '<div class="showcase-stage" aria-hidden="true"><div class="home-table" data-area="board" id="homeTable"><div class="meld-grid">'+s.demo.board.map(m=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+roomFor(s.demo.coming)+'</div></div>'+
-    '<div class="showcase-rack"><b>'+(held?'AI의 손패 '+held+'개':s.demo.total+'개를 한 번에 냈어요')+'</b><div class="showcase-tiles" data-area="rack">'+s.demo.rack.map(showTile).join('')+'</div></div></div></section>'+
+    '<div class="showcase-rack"><b>'+(held?'AI의 손패 '+held+'개':s.demo.total+'개, 한 방에 끝!')+'</b><div class="showcase-tiles" data-area="rack">'+s.demo.rack.map(showTile).join('')+'</div></div></div></section>'+
     '<section class="home-modes" data-k="modes">'+
-    choice('start-watch',star('value-net')+star('exact-max'),'AI 대국 관전','두 AI의 패를 모두 보며')+
+    choice('start-watch',star('value-net')+star('exact-max'),'AI 대국 관전','괴물끼리 붙으면 어떻게 될까요?')+
     choice('start-local',number('red',1)+number('blue',2),'사람과 플레이','같은 기기 · 2인')+
     (s.games?choice('games',number('black',7)+number('yellow',8)+number('red',9),'지난 대국','AI의 리뷰 · 링크로 보내기'):'')+'</section>'+
-    (rows.length?'<section class="strength" data-k="strength"><header><h2>얼마나 강한가요?</h2><p>다른 사람들이 만들어 공개한 루미큐브 AI '+rows.length+'종과 직접 붙여 봤어요.'+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+hardest.slice(0,FOES).map(foe).join('')+'</ul>'+
+    (rows.length?'<section class="strength" data-k="strength"><header><h2>'+(proven?'아직 적수를 못 찾았어요':'얼마나 강하냐고요?')+'</h2><p>'+boast(hardest)+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+hardest.slice(0,FOES).map(foe).join('')+'</ul>'+
       (rows.length>FOES?'<details data-k="more-foes"><summary><span>나머지 '+(rows.length-FOES)+'종도 보기</span><span>접기</span></summary><ul>'+hardest.slice(FOES).map(foe).join('')+'</ul></details>':'')+
       '<p class="strength-note">같은 패로 자리를 바꿔 두 번씩 둔 점수율이에요. 가운데 선이 50%예요. <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md" target="_blank" rel="noopener noreferrer">자세히 보기</a></p></section>':'')+
     '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button><button type="button" data-action="privacy">'+ICONS.lock+'개인정보</button></div></div></div></div>';
@@ -139,7 +143,7 @@ function ratingCard(rating){
   return '<article class="card" data-k="rating"><header><h2>실력 점수</h2>'+(rating.n?'<small>'+rating.n+'판</small>':'')+'</header>'+
     (rating.n?'<p class="card-main"><strong>'+now.toLocaleString('ko-KR')+'</strong>'+(change?'<em>'+signed(change)+'</em>':'')+'</p>':'<p class="card-main">나는 어느 AI쯤일까요?</p>')+scale+
     (log.length>2?'<svg class="trend" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="최근 '+log.length+'판의 점수 변화, '+log[0]+'점에서 '+now+'점"><path d="M'+line+'"/></svg>':'')+
-    '<p>'+(!rating.n?'AI와 한 판을 끝내면 점수가 나와요. 힌트를 쓴 판은 넣지 않아요.':isSettled(rating)?'최고 '+Math.max(...rating.log.map(e=>e.r)).toLocaleString('ko-KR')+'점 · 어려움 AI가 1,000점이에요.':'아직 어림이에요. '+test+' AI와 몇 판 두면 정확해져요.')+'</p></article>';
+    '<p>'+(!rating.n?'AI와 한 판을 끝내면 점수가 나와요.':isSettled(rating)?'최고 '+Math.max(...rating.log.map(e=>e.r)).toLocaleString('ko-KR')+'점 · 어려움 AI가 1,000점이에요.':'아직 어림이에요. '+test+' AI와 몇 판 두면 정확해져요.')+'</p></article>';
 }
 const versus=(mine,friend)=>{const d=compareResults(mine,friend);return d>0?'내가 앞섰어요!':d<0?'친구가 앞섰어요':'친구와 똑같아요';};
 const duelRows=(mine,friend)=>'<div class="duel-rows">'+[['나',mine],['친구',friend]].filter(([,r])=>r).map(([who,r])=>'<div><b>'+who+'</b><span>'+escapeHTML(outcomeOf(r))+(r.h?' · 힌트 '+Number(r.h)+'번':'')+'</span></div>').join('')+'</div>';
@@ -158,7 +162,7 @@ const dailyBlock=d=>d?.result?'<div class="result-daily"><b>오늘의 판 '+d.da
 /** What is kept, what is sent and how to stop it. Keep it in step with ui/record.js, ui/collect.js and the README. */
 export function privacyView({share,erasing}){
   return dialog('기록과 개인정보','<h3>이 기기에만 남는 것</h3><p>지난 대국 30판, 전적, 실력 점수, 오늘의 판 결과, 두던 판, 설정</p>'+
-    '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 힌트를 썼는지, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
+    '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
     '<label class="toggle"><input type="checkbox" data-setting="share"'+(share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>'+
     '<h3>모으지 않는 것</h3><p>이름, 연락처, 계정, 위치, 실력 점수. 광고와 방문 분석 도구도 쓰지 않아요.</p>'+
     '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub, 기록을 받는 구글, AI를 계산하는 Vercel에 전달돼요.</p>'+
@@ -268,7 +272,7 @@ export function helpView(s){
     rule('조커','어떤 타일이든 대신해요. 손에 남으면 벌점 30점',row(['black',2],['joker',0],['black',4]))+
     '</ol><p class="goal">낼 것이 없으면 하나 뽑고 차례를 넘겨요.</p>'+
   '<h3>조작</h3><ul><li>타일을 끌어서 놓거나, 눌러서 고른 뒤 놓을 곳을 눌러요.</li><li>길게 누르면 오른쪽으로 이어진 타일까지 함께 잡혀요.</li><li>AI가 두는 동안 화면을 누르면 바로 넘어가요.</li><li>두 손가락으로 테이블을 확대해요.<span class="pc"> PC에서는 Ctrl+휠을 써요.</span></li></ul>'+
-  '<p class="keys"><kbd>D</kbd> 뽑기 <kbd>Enter</kbd> 완료 <kbd>H</kbd> 힌트 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 <kbd>Esc</kbd> 선택 해제</p>'+
+  '<p class="keys"><kbd>D</kbd> 뽑기 <kbd>Enter</kbd> 완료 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 <kbd>Esc</kbd> 선택 해제</p>'+
   '<label class="toggle"><input type="checkbox" data-setting="marks"'+(s.marks?' checked':'')+'><span>색을 구분하는 도형 함께 표시</span></label>';
   return dialog('규칙과 조작',body,'<a class="button" href="https://github.com/oyueo-mm/RummikubAI" target="_blank" rel="noopener noreferrer">GitHub</a><button type="button" class="button is-main" data-action="close">확인</button>','help');
 }
@@ -296,7 +300,7 @@ export function sharedView({record}){
 }
 export const rematchView=({title,daily})=>dialog(title,'<p>'+ending(daily)+'</p>','<button type="button" class="button" data-action="close">취소</button><button type="button" class="button is-main" data-action="rematch-start">시작</button>','rematch-dialog');
 /** Landing page of the challenge link: one press starts the strongest level. */
-export const challengeView=({tally,hand})=>'<div class="handoff challenge" data-k="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title"><div class="challenge-art" aria-hidden="true">'+star('value-net')+'<div class="challenge-tiles">'+hand.map(showTile).join('')+'</div></div><h2 id="challenge-title"><em>'+levelOf('value-net')+'</em> 깰 수 있어요?</h2><p>'+(tally||'스스로 두며 배운 AI와 2인 '+NAME+' 한 판')+'</p><button type="button" data-action="accept" class="button is-main">도전하기</button><div><button type="button" data-action="help" class="handoff-exit">규칙 보기</button><button type="button" data-action="close" class="handoff-exit">다른 난이도</button></div></div>';
+export const challengeView=({tally,hand})=>'<div class="handoff challenge" data-k="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title"><div class="challenge-art" aria-hidden="true">'+star('value-net')+'<div class="challenge-tiles">'+hand.map(showTile).join('')+'</div></div><h2 id="challenge-title"><em>'+levelOf('value-net')+'</em> 깰 수 있어요?</h2><p>'+(tally||'31만 판을 두며 자란 '+NAME+' 괴물이에요')+'</p><button type="button" data-action="accept" class="button is-main">도전하기</button><div><button type="button" data-action="help" class="handoff-exit">규칙 보기</button><button type="button" data-action="close" class="handoff-exit">다른 난이도</button></div></div>';
 export const handoffView=({player:p,said})=>'<div class="handoff" data-k="handoff" role="dialog" aria-modal="true" aria-label="다음 플레이어 차례"><span class="avatar">'+(p+1)+'</span><h2>플레이어 '+(p+1)+' 차례</h2>'+(said?'<p>플레이어 '+(2-p)+' · '+escapeHTML(said)+'</p>':'')+'<button type="button" data-action="ready" class="button is-main">패 보기</button><button type="button" data-action="home" class="handoff-exit">홈으로</button></div>';
 export const toastView=s=>'<div class="toast'+(s.error?' is-error':'')+'" data-k="toast" role="status"><span>'+escapeHTML(s.text)+'</span>'+(s.action?'<button type="button" data-action="'+s.action.id+'">'+s.action.label+'</button>':'')+'</div>';
 

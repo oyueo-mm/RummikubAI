@@ -5,7 +5,7 @@
  * {v, id, at, rules, app, mode, ai, engine:{weights, options}, deal:[hand 0, hand 1, bag], turns:[{p,a,b,ms,h}], result, left, quit}
  *   deal, b  tiles as two base-36 characters each (the number in the tile id), melds separated by '.'; the bag is drawn from its end
  *   a        'm' meld, 'd' draw, 'p' pass;  b: the whole table after a meld
- *   ms, h    a person's thinking time, and 1 when a hint was shown (absent for the AI)
+ *   ms, h    a person's thinking time, and 1 when a hint was shown (only in games from before the hint was removed)
  *   result   0 or 1 (winner), 'draw', or 'quit' for a game that was left unfinished
  *   left     points left in both hands
  *   daily    number of the day when it was that day's shared deal (see daily.js)

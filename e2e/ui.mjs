@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {buildTiles,createGame,takeAiTurn,validateMeld} from '../engine.js';
+import {buildTiles,createGame,playerObservation,takeAiTurn,validateMeld} from '../engine.js';
+import {CORE_MODELS,corePlan} from '../research/rummi-core.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {encodeGame} from '../ui/share.js';
 import {dailyGame,dayStart} from '../ui/daily.js';
@@ -95,6 +96,20 @@ const checks={
     assert.equal(await page.locator('.drag-ghost .tile').count(),2,'holding collects the tiles that follow in sequence');await page.mouse.up();
     assert.equal(await page.locator('.drag-ghost').count(),0);
   },
+  async 'a meld lies where the player put it, through undo, the turn of the AI and a reload'(browser){
+    const hand=[...run('red',1,3),...run('blue',1,3),pickTile('black',13)],page=await start(await browser.newContext({...DESKTOP,reducedMotion:'reduce'}),saved({hand,other:[pickTile('red',12),pickTile('blue',9)],board:[run('yellow',4,8)]}));
+    await myTurn(page);const box=await page.locator('#boardViewport').boundingBox(),place=t=>centre(page,tile(t)),near=(a,b,by=40)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<by,a+' is not near '+b);
+    for(const t of run('red',1,3))await page.click(tile(t));
+    const corner=[box.x+box.width-190,box.y+box.height-50];await page.mouse.click(...corner);const red=await place(run('red',1,3)[1]);near(red,corner);
+    const other=[box.x+120,box.y+60];for(const t of run('blue',1,3))await page.click(tile(t));await page.mouse.click(...other);const blue=await place(run('blue',1,3)[1]);near(blue,other);assert.deepEqual(await place(run('red',1,3)[1]),red);
+    // a whole meld can be put elsewhere, which is not a move of its own
+    const whole=run('yellow',4,8),first=await place(whole[0]);for(const t of whole)await page.click(tile(t));await drag(page,first,[first[0],box.y+box.height-50]);const yellow=await place(whole[0]);assert.ok(yellow[1]>first[1]+60);
+    await page.keyboard.press('Control+z');near(await place(whole[0]),first,2);await page.keyboard.press('Control+y');near(await place(whole[0]),yellow,2);
+    await page.click('[data-action="commit"]');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('rummikubai-save'))?.game.turn===11);await myTurn(page);
+    const lying=async()=>[await place(run('red',1,3)[1]),await place(run('blue',1,3)[1]),await place(whole[0])];
+    assert.deepEqual(await lying(),[red,blue,yellow]);await page.reload();await myTurn(page);assert.deepEqual(await lying(),[red,blue,yellow]);
+    const boxes=await page.$$eval('#boardViewport .meld',els=>els.map(e=>e.getBoundingClientRect().toJSON()));for(const a of boxes)for(const b of boxes)assert.ok(a===b||a.right<b.left||b.right<a.left||a.bottom<b.top||b.bottom<a.top);
+  },
   async 'drawn tile lands at the end and the AI answers with motion'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-ai"]');await myTurn(page);
     await page.click('[data-sort="number"]');const before=await ids(page,'.rack');
@@ -135,8 +150,9 @@ const checks={
   async 'a turn of many melds stays readable: what lies on the table does not move, and it can be skipped'(browser){
     const other=[...run('red',1,3),...run('blue',1,3),...run('yellow',1,3),...run('black',1,3),...run('red',5,7),...run('blue',5,7),...run('yellow',5,7),...run('black',5,7)],state=saved({hand:run('red',9,12),other,board:[run('black',9,12)],mode:'exact-max'});state.game.active=1;
     const page=await start(await browser.newContext(DESKTOP),state),mark=tile(pickTile('black',9)),count=()=>page.locator('#boardViewport [data-tile]').count();
-    await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);await page.waitForTimeout(900);
-    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>[e.offsetLeft,e.offsetTop,e.offsetWidth].join()),first=await place(),from=await count(),began=Date.now();
+    await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);
+    // Layout places, which a running slide does not change. The skip button is there while more than four melds are to come, so no time is spent waiting here.
+    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>{const m=e.closest('.meld');return [m.offsetLeft+e.offsetLeft,m.offsetTop,e.offsetWidth].join();}),first=await place(),from=await count(),began=Date.now();
     await page.waitForFunction(n=>document.querySelectorAll('#boardViewport [data-tile]').length>=n+6,from);assert.ok(Date.now()-began>900,'two more melds take a second or longer');assert.equal(await place(),first);
     await page.click('[data-action="skip"]');await page.waitForSelector('.is-over,.my-turn',{timeout:1000});assert.equal(await count(),28);
   },
@@ -148,13 +164,16 @@ const checks={
       await page.waitForSelector('.my-turn,.dialog.result');if(await page.locator('.dialog.result').count())break;
       const state=(await save(page))?.game;if(!state)break;
       const all=[...state.bag,...state.racks.flat(),...state.board.flat()].map(t=>t.id);assert.equal(new Set(all).size,106);assert.equal(all.length,106);assert.ok(state.board.every(m=>validateMeld(m).valid));
-      await page.evaluate(()=>{const press=a=>document.querySelector('[data-action="'+a+'"]')?.click();press('hint');if(document.querySelector('.toast button')){press('show-hint');press('commit');}else press('draw');});
+      // The strongest plan of the solver, laid by hand: table tiles are picked before hand tiles, because a tap on a meld with hand tiles picked adds to it.
+      const plan=corePlan(playerObservation(state,0),CORE_MODELS['exact-max']).plan,key=meld=>meld.map(t=>t.id).sort().join(),kept=new Set(state.board.map(key)),held=new Set(state.racks[0].map(t=>t.id));
+      if(plan?.used)for(const meld of plan.board.filter(m=>!kept.has(key(m)))){for(const t of [...meld].sort((a,b)=>held.has(a.id)-held.has(b.id)))await page.click(tile(t));await page.click('[data-action="newmeld"]');}
+      await page.click('[data-action="'+(plan?.used?'commit':'draw')+'"]');
       await page.evaluate(()=>new Promise(done=>{const press=()=>{if(document.querySelector('.my-turn,.dialog.result,.is-over'))return done();document.querySelector('#boardViewport').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));setTimeout(press,40);};press();}));
     }
     await page.waitForSelector('.dialog.result');assert.ok(turns>4);
     assert.equal(await page.evaluate(()=>localStorage.getItem('rummikubai-save')),null);
     const [record]=await page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-games'))),reel=replayRecord(record);
-    assert.equal(record.ai,'greedy');assert.equal(reel.frames.at(-1).finished,true);assert.ok(record.turns.some(t=>t.p===0&&t.h===1&&t.ms>=0));
+    assert.equal(record.ai,'greedy');assert.equal(reel.frames.at(-1).finished,true);assert.ok(record.turns.some(t=>t.p===0&&t.a==='m'&&t.ms>=0));
     assert.match(await page.locator('.result-facts').innerText(),new RegExp('^'+record.turns.length+'턴'));
     await page.click('.dialog [data-mode="strategic-plus"]');assert.equal(await page.locator('.dialog [data-mode="strategic-plus"]').getAttribute('aria-pressed'),'true');
     await page.click('.dialog [data-action="review"]');await page.waitForSelector('.seat-name');
@@ -384,11 +403,13 @@ const checks={
 const wanted=Object.entries(checks).filter(([name])=>name.includes(process.argv[2]||''));let failed=0;
 /** WebKit reports a request as an error when the page is left or reloaded before it ends. The first visitor's check proves that the file loads. */
 const cutOff=/results\.json due to access control checks/;
+/** WebKit also reports requests of a worker in the page. The check without a server refuses them itself, with these two answers. */
+const refused=/responded with a status of (500|429) /;
 /** What a failed check leaves on screen, and the last presses the page received. */
 const trace=()=>{window.presses=[];for(const type of ['pointerdown','pointerup','click'])window.addEventListener(type,e=>{const el=e.target.closest?.('[data-action],[data-k]')||e.target;window.presses.push(Math.round(e.timeStamp)+' '+type+' '+(el.dataset?.action||el.dataset?.k||el.nodeName));window.presses.splice(0,window.presses.length-12);},true);};
 const scene=page=>page.evaluate(()=>[location.hash,[...document.querySelectorAll('main,[aria-modal],.toast,.my-turn')].map(e=>e.className).join(' | '),window.presses?.join(', ')].join('\n    ')).catch(e=>e.message);
 const one=async(browser,[name,check])=>{
-  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);const note=text=>{if(!cutOff.test(text))errors.push(text);};c.on('weberror',e=>note(e.error().message));c.on('console',m=>{if(m.type()==='error')note(m.text());});return c;}};
+  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);const note=text=>{if(!cutOff.test(text)&&!(name.startsWith('without the AI server')&&refused.test(text)))errors.push(text);};c.on('weberror',e=>note(e.error().message));c.on('console',m=>{if(m.type()==='error')note(m.text());});return c;}};
   const began=Date.now();
   try{await check(watch);assert.deepEqual(errors,[]);console.log('ok   '+name+' ('+(Date.now()-began)+'ms)');}
   catch(error){failed++;console.log('FAIL '+name+'\n'+String(error.stack).split('\n').slice(0,9).join('\n'));for(const page of contexts.flatMap(c=>c.pages()))console.log('  page '+await scene(page));if(errors.length)console.log('  errors '+errors.join(' | '));}

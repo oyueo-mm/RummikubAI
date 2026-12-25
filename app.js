@@ -1,13 +1,14 @@
-import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,drawFor,endTurn,PAGE_MODELS} from './engine.js';
-import {CORE_MODELS,NET_MODELS,corePlan,coreReady} from './research/rummi-core.js';
+import {createGame,validateMeld,verifyHumanMove,drawFor,endTurn,PAGE_MODELS} from './engine.js';
+import {CORE_MODELS,NET_MODELS} from './research/rummi-core.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
 import {pairedBootstrapCI} from './matchup.js';
-import {startDraft,copyDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
+import {startDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
 import {collectHold} from './hold.js';
 import {createSoundSystem} from './sound.js';
 import {patch} from './ui/dom.js';
 import {anchor,capture,replay,settle} from './ui/motion.js';
 import {fitBoard,fitRack,stableBoard} from './ui/layout.js';
+import {arrange,cellWidth,freePlace,isTable,nearestFree,rowHeight,withSize} from './ui/table.js';
 import {comingMelds,pauseBetween,thinkingTime,turnSpeed,turnSteps} from './ui/steps.js';
 import {showcase} from './ui/showcase.js';
 import {createThinker} from './ui/think.js';
@@ -35,7 +36,7 @@ const VERSION=import.meta.url.match(/\/v-([\w-]+)\//)?.[1]||'dev';
 const prefs={marks:false,share:true,choice:'value-net',...readStore('rummikubai-prefs')};
 if(!isModel(prefs.choice))prefs.choice='value-net';
 let tab='home',mode='value-net',gameMode='ai',game=createGame(),hasStarted=false,handoff=false,busy=false;
-let draft=startDraft(game),history=makeHistory(draft),selection=[],suggested=new Set(),hintPlan=null,recent=new Set(),said='',rackCols=7,zoom=1;
+let draft=startDraft(game),history=makeHistory(draft),selection=[],recent=new Set(),said='',rackCols=7,zoom=1;
 let modal=null,pending='ai',resultOpen=false,resultTimer=null,notice=null,noticeTimer=null,nextAiTimer=null,returnFocus=null;
 let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123;
 let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0,experiment=null,experimentBusy=false;
@@ -47,7 +48,7 @@ const thinker=createThinker(),watcher=createThinker();let hurry=false,asked=0;
 /* Two players on one device: what the other player just laid. */
 let passed=[];
 /* The running game's record, the reel under review, and when the current turn began. */
-let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=false;
+let tape=null,review=null,lastRecord=null,turnBegan=performance.now();
 /* The AI's opinion of the game under review; `better` shows its move in place of the one that was played. */
 let study=null,better=false;
 const analyst=createAnalyst({onProgress(found){if(tab==='review'&&found===study)renderSoon();}});
@@ -76,12 +77,14 @@ const lockedIds=()=>game.board.flat().map(t=>t.id);
 const draftBoard=()=>draft.board.map(g=>g.tiles);
 const tileById=id=>[...draft.rack,...draftBoard().flat()].find(t=>t.id===id);
 const isLocked=id=>!game.opened[playerIndex()]&&lockedIds().includes(id);
-const hasChanges=()=>draft.board.length!==game.board.length||draft.board.some((g,i)=>g.tiles.length!==game.board[i].length||g.tiles.some((t,j)=>t.id!==game.board[i][j].id));
+/** Putting a whole meld somewhere else on the table is not a move. */
+const boardKey=melds=>melds.map(tiles=>tiles.map(t=>t.id).sort().join()).sort().join('|');
+const hasChanges=()=>boardKey(draftBoard())!==boardKey(game.board);
 const openingPoints=()=>{const old=new Set(lockedIds());return draftBoard().filter(m=>!m.some(t=>old.has(t.id))).reduce((sum,m)=>{const v=validateMeld(m);return sum+(v.valid?v.score:0);},0);};
 
 /* ---------- rendering ---------- */
 function mainView(){
-  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
+  if(tab==='play')return playView({game,draft,history,selection,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
   if(tab==='spectate'||tab==='review'){const suggested=better&&tab==='review'?{...review,...betterFrame(review,study.entries,review.cursor-1,stableBoard)}:null,shown=stage||suggested||reel();return spectateView({watch:shown,study,better,summary:tab==='review'&&(!review.cursor||reelEnded(review)&&!watchRunning&&!stage),fresh:stage?.fresh,coming:stage?.coming,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&!suggested&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
   const day=today(),played=dailyResults();
@@ -132,7 +135,7 @@ function layout(){
     const max=Math.max(26,Math.min(58,Math.floor(tall*.074)));
     const fit=fitRack(Math.max(draft.rack.length,game.racks[playerIndex()].length),inner(rack).width,{max,min:Math.min(36,max),maxRows:tall<520?2:4});
     rackCols=fit.cols;set('--rack-w',fit.w+'px');set('--rack-cols',fit.cols);set('--rack-rows',fit.rows);
-    board('#boardViewport',[...draft.board.map(g=>g.tiles.length),...coming,2],Math.max(fit.w,Math.min(60,max+2)),'--board-w',zoom);
+    const view=root.querySelector('#boardViewport');if(view)setTable(inner(view),Math.max(fit.w,Math.min(60,max+2)));
   }else if(tab==='spectate'||tab==='review'){
     const shown=(stage||(better&&tab==='review'?betterFrame(review,study.entries,review.cursor-1,stableBoard):reel())).game;
     const seat=root.querySelector('.seat-tiles');if(!seat?.clientWidth)return;
@@ -182,6 +185,34 @@ function followHash(){
 }
 window.addEventListener('popstate',followHash);
 
+/* ---------- the play table ---------- */
+/** `table` holds the place of every meld; `wish` is the place just chosen for one; `places` follows the undo history. */
+let table=null,wish=null,places=[];
+const stored=readStore('rummikubai-table');if(isTable(stored))table=stored;
+const slotSize=()=>draft.board.length||selection.length?Math.min(13,selection.length||3):3;
+function setTable({width,height},most){
+  if(!(width>0&&height>0))return;
+  // At least eight tiles fit side by side, so that a phone leaves a choice of places too.
+  const max=Math.max(20,Math.min(most,Math.floor((width+2)/8-2)));
+  const next=arrange(table,{melds:draft.board.map(g=>g.tiles.map(t=>t.id)),width,height,max,wish,extra:[...coming,3]});wish=null;
+  if(JSON.stringify(next)!==JSON.stringify(table)&&!game.finished)writeStore('rummikubai-table',next);
+  table=next;places[history.cursor]=next;
+  root.style.setProperty('--board-w',Math.round(next.w*zoom)+'px');
+  const grid=root.querySelector('#boardViewport .meld-grid');grid.style.setProperty('--u',next.u);grid.style.setProperty('--r',next.r);
+  const at=new Map(next.spots.map(s=>[s.ids[0],s]));
+  for(const g of draft.board){const s=at.get(g.tiles[0].id);putAt(grid.querySelector('[data-k="'+g.key+'"]'),s,g.tiles.length);}
+  if(!drag){const n=slotSize(),spots=withSize(next.spots),free=freePlace(next,spots,n);putSlot(free||freePlace(next,spots,3),free?n:3);}
+}
+function putAt(el,{x,y},n){el.style.setProperty('--x',x);el.style.setProperty('--y',y);el.style.setProperty('--n',n);}
+function putSlot(place,n){const slot=root.querySelector('.new-meld');if(slot&&place)putAt(slot,place,n);}
+/** The free place for `ids` whose left end is nearest to a point on the screen; the tiles may come from the table itself. */
+function placeNear(ids,left,middle){
+  const box=root.querySelector('#boardViewport .meld-grid').getBoundingClientRect(),w=Math.round(table.w*zoom),leaving=new Set(ids);
+  const spots=table.spots.flatMap(s=>{const kept=s.ids.map((id,i)=>leaving.has(id)?-1:i).filter(i=>i>=0);return kept.length?[{x:s.x+2*kept[0],y:s.y,n:kept.length}]:[];});
+  const x=(left-box.left)/cellWidth(w),y=(middle-box.top)/rowHeight(w)-.42;
+  return{want:{x,y},free:nearestFree(table,spots,ids.length,x,y)};
+}
+
 /* ---------- playing ---------- */
 const inProgress=()=>hasStarted&&!game.finished;
 const saveGame=()=>writeStore('rummikubai-save',game.finished?null:{version:1,game,gameMode,mode,tape,rival,friend});
@@ -199,7 +230,7 @@ function wakeGame(){if(gameMode==='ai'&&game.active===1&&!game.finished&&!busy)a
 function engineOf(id){
   return CORE_MODELS[id]?{weights:null,options:CORE_MODELS[id]}:null;
 }
-function beginTurn(){turnBegan=performance.now();hinted=false;}
+function beginTurn(){turnBegan=performance.now();}
 /** Every finished game stays on this device; it is also sent for training unless the player opted out. */
 function archive(){
   if(!tape)return;
@@ -309,16 +340,15 @@ function perform(steps,{delay=0,speed=1,show,finish}){
 }
 function dropAct(){asked++;better=false;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;coming=[];}
 
-function clearHint(){suggested=new Set();hintPlan=null;}
-function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
-function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];clearHint();recent=new Set();clearNotice();audio.play('drop');render(motion);}
+function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);places=[];selection=[];recent=new Set();}
+function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];recent=new Set();clearNotice();audio.play('drop');render(motion);}
 function freshGame({from=null,day=0,friend:other=null}={}){
   if(inProgress())archive();
   clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=from?from.mode:day?'ai':pending;mode=from?.ai||(day?DAILY_AI:prefs.choice);
   game=day?dailyGame(day):{...createGame(),...(from?dealOf(from):{})};rival=from&&outcomeText(from);friend=other;gain=null;game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
   tape=startRecord(game,{mode:gameMode,ai:mode,engine:engineOf(mode),app:VERSION,id:crypto.randomUUID()});if(from)tape.again=1;if(day)tape.daily=day;lastRecord=null;beginTurn();
   if(gameMode==='ai')thinker.warm();
-  handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';passed=[];zoom=1;resetDraft();clearNotice();saveGame();
+  handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';passed=[];zoom=1;table=null;resetDraft();clearNotice();saveGame();
   if(tab==='play')render();else goTab('play');
 }
 /** Reloading or sharing the address later must not open the challenge again. */
@@ -373,7 +403,7 @@ function submitTurn(){
   const known=new Set(lockedIds()),placed=draftBoard().flat().filter(t=>!known.has(t.id)).map(t=>t.id);
   game.board=draftBoard().map(m=>m.slice());game.racks[p]=draft.rack.slice();game.opened[p]=true;game.passes=0;
   game.log.unshift('플레이어 '+(p+1)+' · '+result.added+'개 배치');audio.play('commit');
-  if(tape)recordTurn(tape,p,'meld',game,{ms,hint:hinted});
+  if(tape)recordTurn(tape,p,'meld',game,{ms});
   if(!game.racks[p].length){game.finished=true;game.winner=p;resetDraft();finishGame();render();return;}
   afterHumanTurn({},result.added+'개 냈어요',placed);
 }
@@ -382,7 +412,7 @@ function drawTile(){
   const p=playerIndex(),hadTile=game.bag.length>0;
   game.racks[p]=draft.rack.slice();drawFor(game,p);game.log.unshift('플레이어 '+(p+1)+' · '+(hadTile?'타일 뽑기':'패스'));
   const drawn=hadTile?game.racks[p].at(-1).id:null;
-  if(tape)recordTurn(tape,p,hadTile?'draw':'pass',game,{ms:performance.now()-turnBegan,hint:hinted});
+  if(tape)recordTurn(tape,p,hadTile?'draw':'pass',game,{ms:performance.now()-turnBegan});
   resetDraft();audio.play('draw');
   if(game.finished){finishGame();render();return;}
   const motion=drawn&&gameMode==='ai'?{order:[drawn],from:'bag'}:{};
@@ -390,41 +420,24 @@ function drawTile(){
 }
 function commitMove(ids,target,motion){
   if(!canPlay())return;
+  wish=null;
   const locked=lockedIds(),opened=game.opened[playerIndex()];
   if(!opened&&(ids.some(id=>locked.includes(id))||(target.kind==='meld'&&target.key.startsWith('original-'))))return inform('처음 30점을 낸 뒤에 테이블 조합을 바꿀 수 있어요.',true);
   const result=moveTiles(draft,ids,target,locked);
   if(!result.ok)return inform(result.reason,true);
   const same=s=>JSON.stringify([s.board.map(g=>g.tiles.map(t=>t.id)),s.rack.map(t=>t.id)]);
+  if(target.kind==='board'&&target.at)wish={ids,...target.at};
   if(same(result.state)===same(draft)){render(motion||{});return;}
   applyDraft(result.state,motion);
 }
-function createNewMeld(){if(selection.length)commitMove(selection,{kind:'board'});else inform('먼저 타일을 고르세요.');}
+function createNewMeld(){const slot=root.querySelector('.new-meld'),of=name=>Number(slot.style.getPropertyValue(name));if(selection.length)commitMove(selection,{kind:'board',at:of('--n')===selection.length?{x:of('--x'),y:of('--y')}:null});else inform('먼저 타일을 고르세요.');}
 function moveBack(){if(selection.length)commitMove(selection,{kind:'rack',index:draft.rack.length});}
 function useHistory(kind){
   if(!canPlay())return;
   const result=kind==='undo'?undoHistory(history):redoHistory(history);if(!result.changed)return;
-  history=result.history;draft=result.state;selection=[];clearHint();recent=new Set();clearNotice();audio.play('undo');render({});
+  history=result.history;draft=result.state;table=places[history.cursor]||table;selection=[];recent=new Set();clearNotice();audio.play('undo');render({});
 }
-function resetTurn(){resetDraft();clearNotice();audio.play('undo');render({});}
-/** First press marks playable hand tiles; the player may then ask to see the whole move. */
-function hint(){
-  const p=playerIndex(),rack=game.racks[p];let plan=null;
-  if(coreReady()){try{plan=corePlan(playerObservation({...game,racks:game.racks.map((r,i)=>i===p?rack:r)},p),CORE_MODELS['exact-max']).plan;}catch{plan=null;}}
-  else{const own=solveRack(rack,game.opened[p]);if(own.used)plan={board:[...game.board,...own.melds],remaining:rack.filter(t=>!own.melds.flat().includes(t)),used:own.used};}
-  selection=[];
-  if(!plan){clearHint();return inform('지금 낼 수 있는 타일이 없어요. 하나 뽑으세요.');}
-  const left=new Set(plan.remaining.map(t=>t.id));
-  hinted=true;hintPlan=plan;suggested=new Set(rack.filter(t=>!left.has(t.id)).map(t=>t.id));
-  inform(plan.used+'개까지 낼 수 있어요.',false,{id:'show-hint',label:'놓아 보기'});
-}
-function showHint(){
-  if(!hintPlan||!canPlay())return;
-  const order=new Map(draft.rack.map((t,i)=>[t.id,i])),board=stableBoard(game.board,hintPlan.board);
-  const same=(a,b)=>a.length===b.length&&a.every((t,i)=>t.id===b[i].id);
-  const groups=board.map((tiles,i)=>{const k=game.board.findIndex(m=>same(m,tiles));return{key:k>=0?'original-'+k:'hint-'+draft.serial+'-'+i,tiles:tiles.slice()};});
-  const next={board:groups,rack:hintPlan.remaining.slice().sort((a,b)=>(order.get(a.id)??99)-(order.get(b.id)??99)),serial:draft.serial+1};
-  applyDraft(copyDraft(next),{order:[...suggested],staged:true});
-}
+function resetTurn(){const first=places[0];resetDraft();if(first)table=first;clearNotice();audio.play('undo');render({});}
 function toggleSelection(id){selection=selection.includes(id)?selection.filter(x=>x!==id):[...selection,id];audio.play('pick');render({});}
 /** Tap: select, or drop an already selected hand group onto the tapped table meld. */
 function tapTile(id){
@@ -588,7 +601,7 @@ const ACTIONS={
   benchmark:runBenchmark,
   'benchmark-stop':()=>{stopBenchmark();render();}
 };
-const TURN_ACTIONS={undo:()=>useHistory('undo'),redo:()=>useHistory('redo'),reset:resetTurn,hint,newmeld:createNewMeld,backrack:moveBack,commit:submitTurn,draw:drawTile,'show-hint':showHint,'reset-draw':()=>{resetDraft();drawTile();}};
+const TURN_ACTIONS={undo:()=>useHistory('undo'),redo:()=>useHistory('redo'),reset:resetTurn,newmeld:createNewMeld,backrack:moveBack,commit:submitTurn,draw:drawTile,'reset-draw':()=>{resetDraft();drawTile();}};
 function onAction(action){if(ACTIONS[action])ACTIONS[action]();else if(TURN_ACTIONS[action]&&canPlay())TURN_ACTIONS[action]();}
 
 root.addEventListener('click',event=>{
@@ -608,7 +621,7 @@ root.addEventListener('click',event=>{
   if(!selection.length)return;
   const meld=event.target.closest('.meld');
   if(meld)commitMove(selection,{kind:'meld',key:meld.dataset.key,index:draft.board.find(g=>g.key===meld.dataset.key).tiles.length});
-  else if(event.target.closest('#boardViewport'))createNewMeld();
+  else if(event.target.closest('#boardViewport')){const w=Math.round(table.w*zoom);commitMove(selection,{kind:'board',at:placeNear(selection,event.clientX-selection.length*cellWidth(w),event.clientY).want});}
   else if(event.target.closest('.rack'))moveBack();
 });
 root.addEventListener('change',({target:el})=>{
@@ -633,7 +646,7 @@ function beginDrag(ev,ids,held=false){
   const nodes=ids.map(id=>root.querySelector('[data-tile="'+id+'"]')).filter(Boolean);if(!nodes.length)return;
   settle();
   const ghost=document.createElement('div');ghost.className='drag-ghost';ghost.style.setProperty('--tile-w',nodes[0].offsetWidth+'px');
-  for(const node of nodes){const copy=node.cloneNode(true);copy.removeAttribute('data-k');copy.removeAttribute('data-tile');copy.dataset.ghost=node.dataset.tile;copy.classList.remove('is-selected','is-new','is-hint');ghost.append(copy);node.classList.add('is-lifted');}
+  for(const node of nodes){const copy=node.cloneNode(true);copy.removeAttribute('data-k');copy.removeAttribute('data-tile');copy.dataset.ghost=node.dataset.tile;copy.classList.remove('is-selected','is-new');ghost.append(copy);node.classList.add('is-lifted');}
   document.body.append(ghost);document.body.classList.add('is-dragging');
   drag={ids:nodes.map(n=>n.dataset.tile),ghost,pointerId:ev.pointerId,held,x:ev.clientX,y:ev.clientY,moved:false,grab:Math.max(0,ids.indexOf(grabbed?.id)),touch:ev.pointerType==='touch'};
   positionGhost(ev.clientX,ev.clientY);
@@ -648,7 +661,13 @@ function destroyDrag(){
   drag.ghost.remove();drag=null;clearHighlight();document.body.classList.remove('is-dragging');
   root.querySelectorAll('.is-lifted').forEach(el=>el.classList.remove('is-lifted'));
 }
-function dropAt(x,y){
+/** A finger covers what it holds, so the tiles float above it. On the table a point between the two counts: a finger on a meld means that meld, one on its upper edge the place above it. */
+function aimOf(x,y){
+  if(!drag.touch||document.elementFromPoint(x,y)?.closest('.rack'))return[x,y];
+  const up=y-drag.ghost.firstChild.offsetHeight*.35,view=root.querySelector('#boardViewport').getBoundingClientRect();return[x,up>view.top?up:y];
+}
+function dropAt(px,py){
+  const [x,y]=aimOf(px,py);
   const el=document.elementFromPoint(x,y);if(!el||!root.contains(el))return null;
   const rackZone=el.closest('.rack');
   if(rackZone){
@@ -659,7 +678,10 @@ function dropAt(x,y){
   if(!el.closest('[data-zone="board"],.meld'))return null;
   let near=null,best=11;
   for(const node of root.querySelectorAll('#boardViewport .meld')){const r=node.getBoundingClientRect(),d=Math.max(r.left-x,x-r.right,r.top-y,y-r.bottom,0);if(d<best){best=d;near=node;}}
-  if(!near){const slot=root.querySelector('.new-meld');return{target:{kind:'board'},element:slot,edge:null};}
+  if(!near){
+    const slot=root.querySelector('.new-meld'),box=drag.ghost.getBoundingClientRect(),{want,free}=placeNear(drag.ids,box.left,y);
+    putSlot(free,drag.ids.length);slot.classList.toggle('is-off',!free);return{target:{kind:'board',at:want},element:slot,edge:null};
+  }
   let index=0,element=near,edge=null;
   for(const node of near.querySelectorAll('[data-tile]')){const r=node.getBoundingClientRect();if(x>r.left+r.width/2){index=Number(node.dataset.index)+1;element=node;edge='after';}else{if(!index){element=node;edge='before';}break;}}
   return{target:{kind:'meld',key:near.dataset.key,index},element,edge};
@@ -720,6 +742,11 @@ root.addEventListener('wheel',ev=>{if(ev.target.closest('#boardViewport')&&(ev.c
 /* ---------- keyboard ---------- */
 function focusNeighbour(tile,key){
   const all=[...tile.closest('[data-area]').querySelectorAll('[data-tile]')],step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-rackCols,ArrowDown:rackCols}[key];
+  if(tile.dataset.zone==='board'){// melds lie anywhere, so the neighbour is the nearest tile in that direction
+    const from=tile.getBoundingClientRect(),side=key==='ArrowLeft'||key==='ArrowRight',sign=key==='ArrowLeft'||key==='ArrowUp'?-1:1;let best=null,least=Infinity;
+    for(const el of all){const r=el.getBoundingClientRect(),dx=r.left-from.left,dy=r.top-from.top,along=(side?dx:dy)*sign,off=Math.abs(side?dy:dx);if(along>1&&along+off*3<least&&(!side||off<r.height/2)){least=along+off*3;best=el;}}
+    best?.focus();return;
+  }
   all[all.indexOf(tile)+step]?.focus();
 }
 document.addEventListener('keydown',ev=>{
@@ -738,7 +765,6 @@ document.addEventListener('keydown',ev=>{
   if(mod){if(key==='z'||key==='y'){ev.preventDefault();useHistory(key==='y'||ev.shiftKey?'redo':'undo');}return;}
   if(tile&&key.startsWith('arrow')){ev.preventDefault();focusNeighbour(tile,ev.key);}
   else if(key==='enter'&&(tile||target.tagName!=='BUTTON')){ev.preventDefault();submitTurn();}
-  else if(key==='h')hint();
   else if(key==='d')drawTile();
 });
 

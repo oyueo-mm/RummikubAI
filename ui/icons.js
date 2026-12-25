@@ -4,7 +4,6 @@ export const ICONS={
   undo:line('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3'),
   redo:line('m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3'),
   reset:line('M4 5v5h5M4.6 10A8 8 0 1 1 4 14'),
-  hint:line('M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z'),
   byColor:icon('<rect x="4" y="5" width="4.4" height="14" rx="1"/><rect x="9.8" y="5" width="4.4" height="14" rx="1" fill="currentColor"/><rect x="15.6" y="5" width="4.4" height="14" rx="1"/>'),
   soundOn:line('M4 10v4h4l5 4V6l-5 4H4ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11'),
   soundOff:line('M4 10v4h4l5 4V6l-5 4H4ZM17 10l4 4M21 10l-4 4'),

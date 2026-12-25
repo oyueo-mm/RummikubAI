@@ -1,10 +1,16 @@
 // README용 화면 이미지를 다시 찍는다. Playwright(Chromium)와 ffmpeg가 필요하다.
 // 사용: node scripts/readme/capture.mjs
 import http from 'node:http';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {createRequire} from 'node:module';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
+import {createHandler} from '../../server/handler.js';import {serve} from '../../server/node.js';import {useWeights} from '../../server/weights.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=fileURLToPath(new URL('../../',import.meta.url)),out=path.join(root,'docs/readme'),frames=fs.mkdtempSync(path.join(os.tmpdir(),'rummikub-readme-'));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.woff2':'font/woff2'};
-const server=http.createServer((req,res)=>{const name=path.join(root,decodeURIComponent(req.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!name.startsWith(root)||!fs.existsSync(name)||!fs.statSync(name).isFile()){res.writeHead(404).end();return;}res.writeHead(200,{'content-type':types[path.extname(name)]||'application/octet-stream'}).end(fs.readFileSync(name));});
+// AI 서버 대신 여기서 답한다(e2e/ui.mjs와 같은 방식). 공개 서버의 무료 한도를 쓰지 않고, 신경망 파일이 필요하다.
+await useWeights();const askAI=serve(createHandler({origins:['page']}));
+const server=http.createServer((req,res)=>{
+  if(req.url==='/ai'){req.headers.origin='page';return void askAI(req,res);}
+  if(req.url.split('?')[0]==='/research/remote.js'){res.writeHead(200,{'content-type':'text/javascript'}).end(fs.readFileSync(path.join(root,'research/remote.js'),'utf8').replace(/SERVER='[^']*'/,`SERVER='${url}ai'`));return;}
+  const name=path.join(root,decodeURIComponent(req.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!name.startsWith(root)||!fs.existsSync(name)||!fs.statSync(name).isFile()){res.writeHead(404).end();return;}res.writeHead(200,{'content-type':types[path.extname(name)]||'application/octet-stream'}).end(fs.readFileSync(name));});
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const url=`http://127.0.0.1:${server.address().port}/`,browser=await chromium.launch(),errors=[];
 async function open(viewport,scale){
