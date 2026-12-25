@@ -18,7 +18,9 @@ import {betterFrame,momentsOf,nextMoment} from './ui/review.js';
 import {createAnalyst} from './ui/analyst.js';
 import {CHALLENGE_QUERY,NAME} from './ui/brand.js';
 import {createCollector} from './ui/collect.js';
-import {challengeView,compareView,gamesView,handoffView,helpView,homeView,newGameView,opponentName,playView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
+import {DAILY_AI,dailyGame,dailyResult,dailyText,dayLabel,dayOf,dayStart,decodeDaily,encodeDaily,streakOf} from './ui/daily.js';
+import {isRating,rate,rateAll,unrated} from './ui/rating.js';
+import {challengeView,compareView,duelView,gamesView,handoffView,helpView,homeView,newGameView,levelOf,opponentName,playView,privacyView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
 import {isSavedGame} from './ui/save.js';
 
 const root=document.getElementById('app');
@@ -50,13 +52,20 @@ let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=fal
 /* The AI's opinion of the game under review; `better` shows its move in place of the one that was played. */
 let study=null,better=false;
 const analyst=createAnalyst({onProgress(found){if(tab==='review'&&found===study)renderSoon();}});
-/* The link being sent, the game opened from a link, the record whose deal is played again, and how that one ended. */
-let sending=null,shared=null,again=null,rival=null;
+/* The link being sent, the game or day opened from a link, the game that starts once the running one may end, and how the same deal ended before. */
+let sending=null,shared=null,duel=null,queued=null,rival=null;
+/* A friend's result for the daily deal being played, what the last game did to the rating, and whether erasing was asked for once. */
+let friend=null,gain=null,erasing=false;
 /* True while a visitor who followed the challenge link (?hard) has not started yet. */
 let challenged=new URLSearchParams(location.search).has(CHALLENGE_QUERY.slice(1));
 const reel=()=>tab==='review'?review:watch;
 const reelEnded=r=>r.review?r.cursor>=r.records.length:spectatorFinished(r);
 const pastGames=()=>{const list=readStore('rummikubai-games');return Array.isArray(list)?list:[];};
+const loadRating=()=>{const kept=readStore('rummikubai-rating');return isRating(kept)?kept:rateAll(pastGames());};
+let rating=loadRating();
+const today=()=>dayOf(Date.now());
+const dailyResults=()=>{const all=readStore('rummikubai-daily');return all&&typeof all==='object'?all:{};};
+const dailyRunning=()=>inProgress()&&tape?.daily||0;
 const collector=createCollector({read:()=>readStore('rummikubai-outbox'),write:list=>writeStore('rummikubai-outbox',list.length?list:null),enabled:()=>prefs.share&&location.hostname.endsWith('.github.io')});
 
 const playerIndex=()=>gameMode==='local'?game.active:0;
@@ -74,19 +83,22 @@ function mainView(){
   if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
   if(tab==='spectate'||tab==='review'){const suggested=better&&tab==='review'?{...review,...betterFrame(review,study.entries,review.cursor-1,stableBoard)}:null,shown=stage||suggested||reel();return spectateView({watch:shown,study,better,summary:tab==='review'&&(!review.cursor||reelEnded(review)&&!watchRunning&&!stage),fresh:stage?.fresh,coming:stage?.coming,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&!suggested&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
-  return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo,results,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
+  const day=today(),played=dailyResults();
+  return homeView({daily:{day,label:dayLabel(day),result:played[day],running:dailyRunning()===day,streak:streakOf(played,day),hours:Math.max(1,Math.ceil((dayStart(day+1)-Date.now())/3600000))},rating,mode:prefs.choice,canResume:inProgress(),resumeLabel:(dailyRunning()?'오늘의 판 '+dailyRunning()+'번':gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo,results,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
 }
 function overlayView(){
-  if(modal==='new')return newGameView({mode:prefs.choice,gameMode:pending,inProgress:inProgress()});
+  if(modal==='new')return newGameView({mode:prefs.choice,gameMode:pending,inProgress:inProgress(),daily:!!dailyRunning()});
+  if(modal==='privacy')return privacyView({share:prefs.share,erasing});
+  if(modal==='duel')return duelView({...duel,label:dayLabel(duel.day),mine:dailyResults()[duel.day],running:dailyRunning()===duel.day});
   if(modal==='help')return helpView({marks:prefs.marks});
   if(modal==='games')return gamesView({games:pastGames()});
   if(modal==='challenge')return challengeView({tally:tallyText('value-net'),hand:show.rack.slice(-5)});
   if(modal==='share')return shareView({...sending,native:!!navigator.share&&matchMedia('(pointer: coarse)').matches});
   if(modal==='shared')return sharedView({record:shared.record});
-  if(modal==='rematch')return rematchView();
+  if(modal==='rematch')return rematchView({title:queued.title,daily:!!dailyRunning()});
   if(tab!=='play')return '';
   if(handoff)return handoffView({player:game.active,said});
-  if(game.finished&&resultOpen)return resultView({game,summary:lastRecord&&summarize(lastRecord),choice:prefs.choice,reviewable:!!lastRecord,rival,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
+  if(game.finished&&resultOpen)return resultView({game,summary:lastRecord&&summarize(lastRecord),choice:prefs.choice,reviewable:!!lastRecord,rival,gain,daily:lastRecord?.daily&&!lastRecord.again?{day:lastRecord.daily,result:dailyResults()[lastRecord.daily],friend}:null,local:gameMode==='local',mode,record:gameMode==='ai'?readStore('rummikubai-record')?.[mode]:null});
   return '';
 }
 /** Patch the page, size the tiles, then replay tile motion. Returns the motion length in ms. */
@@ -155,6 +167,11 @@ function goTab(next,push=true){
 /** The address may name a screen or hold a whole game. */
 function followHash(){
   const id=location.hash.slice(1)||'home';
+  if(id.startsWith('d=')){
+    modal=null;goTab('home',false);
+    try{duel=decodeDaily(id.slice(2),today());modal='duel';render();}catch(e){setHash('');inform(e.message,true);}
+    return;
+  }
   if(!id.startsWith('g='))return goTab(TABS.includes(id)?id:'home',false);
   modal=null;const link=id.slice(2);if(review?.link===link)return goTab('review',false);
   goTab('home',false);
@@ -165,11 +182,11 @@ window.addEventListener('popstate',followHash);
 
 /* ---------- playing ---------- */
 const inProgress=()=>hasStarted&&!game.finished;
-const saveGame=()=>writeStore('rummikubai-save',game.finished?null:{version:1,game,gameMode,mode,tape,rival});
+const saveGame=()=>writeStore('rummikubai-save',game.finished?null:{version:1,game,gameMode,mode,tape,rival,friend});
 function restoreGame(){
   const saved=readStore('rummikubai-save');
   if(!isSavedGame(saved)||!isModel(saved.mode))return;
-  ({game,gameMode,mode}=saved);tape=saved.tape||null;rival=typeof saved.rival==='string'?saved.rival:null;
+  ({game,gameMode,mode}=saved);tape=saved.tape||null;rival=typeof saved.rival==='string'?saved.rival:null;friend=saved.friend||null;
   try{if(tape)replayRecord(closeRecord({...tape},game));}catch{tape=null;}
   hasStarted=true;handoff=gameMode==='local';resetDraft();
 }
@@ -188,8 +205,20 @@ function beginTurn(){turnBegan=performance.now();hinted=false;}
 function archive(){
   if(!tape)return;
   const record=closeRecord(tape,game);tape=null;
+  if(record.daily&&!record.again)keepDaily(record);
   if(record.result==='quit'&&record.turns.length<6)return;
   lastRecord=record;writeStore('rummikubai-games',[record,...pastGames()].slice(0,30));collector.add(record);
+}
+/** Only the first try at a daily deal counts. */
+function keepDaily(record){
+  const all=dailyResults();if(all[record.daily])return;
+  all[record.daily]=dailyResult(record);
+  writeStore('rummikubai-daily',Object.fromEntries(Object.entries(all).sort((a,b)=>b[0]-a[0]).slice(0,400)));
+}
+/** Moves the rating by the game that just ended and remembers by how much. */
+function rateGame(before,record){
+  rating=rate(before,record);gain={why:unrated(record),from:Math.round(before.r),to:Math.round(rating.r),first:!before.n};
+  if(rating!==before)writeStore('rummikubai-rating',rating);
 }
 /** Facts for the result: turns played and the most tiles each side laid at once. */
 function summarize(record){
@@ -209,13 +238,18 @@ function openShare(record=null){
   sending={record,url:pageAddress()+(record?'#g='+encodeGame(record):''),challenge:false,copied:false};
   modal='share';render();
 }
+function shareDaily(day){
+  const result=dailyResults()[day];if(!result)return;
+  sending={record:null,url:pageAddress()+'#d='+encodeDaily(day,result),text:dailyText(day,result,{name:NAME,level:levelOf(DAILY_AI)}),copied:false};
+  modal='share';render();
+}
 async function copyLink(){
-  try{await navigator.clipboard.writeText(sending.url);sending.copied=true;render({});}
-  catch{const field=root.querySelector('.link');field?.focus();field?.select();inform('위의 링크를 길게 눌러 복사해 주세요.',true);}
+  try{await navigator.clipboard.writeText((sending.text?sending.text+'\n':'')+sending.url);sending.copied=true;render({});}
+  catch{const field=root.querySelector('.link');field?.focus();field?.select();inform('위의 '+(sending.text?'글을':'링크를')+' 길게 눌러 복사해 주세요.',true);}
 }
 async function sendLink(){
   const {record,url}=sending;
-  try{await navigator.share({title:NAME,text:record?NAME+' 한 판 · '+outcomeText({...record,app:'link'}):sending.challenge?NAME+' 매우 어려움 AI, 깰 수 있어?':'AI와 두는 '+NAME,url});}
+  try{await navigator.share({title:NAME,text:sending.text||(record?NAME+' 한 판 · '+outcomeText({...record,app:'link'}):sending.challenge?NAME+' 매우 어려움 AI, 깰 수 있어?':'AI와 두는 '+NAME),url});}
   catch(e){if(e?.name!=='AbortError')copyLink();}
 }
 /** Tiles fall once over the result of a won game. */
@@ -227,8 +261,20 @@ function celebrate(){
 }
 /** Play the deal of a record from the start, against the same opponent. */
 function rematch(){
-  again=modal==='shared'?shared.record:review.record;
-  if(inProgress()&&game.turn>2){modal='rematch';render();}else freshGame(again);
+  const from=modal==='shared'?shared.record:review.record;
+  startOver('같은 패로 두기',()=>freshGame({from}));
+}
+/** Starts another game, after asking when a running one would be lost. */
+function startOver(title,run){
+  if(!inProgress()||game.turn<=2&&!dailyRunning())return run();
+  queued={title,run};modal='rematch';render();
+}
+/** The deal of a day: carry on, play it, or show how it went. A link may bring a friend's result along. */
+function startDaily(day,rivalResult=null){
+  if(challenged)leaveChallenge();
+  if(dailyRunning()===day){friend=rivalResult||friend;modal=null;saveGame();return tab==='play'?render():goTab('play');}
+  if(dailyResults()[day]){duel={day,friend:rivalResult};modal='duel';return render();}
+  startOver('오늘의 판',()=>freshGame({day,friend:rivalResult}));
 }
 /** A game of one's own opens on the summary; one that a friend sent starts playing. */
 function openReview(record,link=null){
@@ -267,21 +313,21 @@ function dropAct(){asked++;better=false;if(act)clearTimeout(act.timer);act=null;
 function clearHint(){suggested=new Set();hintPlan=null;}
 function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
 function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];clearHint();recent=new Set();clearNotice();audio.play('drop');render(motion);}
-function freshGame(from=null){
+function freshGame({from=null,day=0,friend:other=null}={}){
   if(inProgress())archive();
-  clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=from?from.mode:pending;mode=from?.ai||prefs.choice;
-  game={...createGame(),...(from?dealOf(from):{})};rival=from&&outcomeText(from);game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
-  tape=startRecord(game,{mode:gameMode,ai:mode,engine:engineOf(mode),app:VERSION,id:crypto.randomUUID()});if(from)tape.again=1;lastRecord=null;beginTurn();
+  clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=from?from.mode:day?'ai':pending;mode=from?.ai||(day?DAILY_AI:prefs.choice);
+  game=day?dailyGame(day):{...createGame(),...(from?dealOf(from):{})};rival=from&&outcomeText(from);friend=other;gain=null;game.racks=game.racks.map(rack=>sortDraftRack({board:[],rack,serial:0}).rack);
+  tape=startRecord(game,{mode:gameMode,ai:mode,engine:engineOf(mode),app:VERSION,id:crypto.randomUUID()});if(from)tape.again=1;if(day)tape.daily=day;lastRecord=null;beginTurn();
   if(gameMode==='ai')thinker.warm();
   handoff=gameMode==='local';busy=false;modal=null;resultOpen=false;hasStarted=true;said='';passed=[];zoom=1;resetDraft();clearNotice();saveGame();
   if(tab==='play')render();else goTab('play');
 }
 /** Reloading or sharing the address later must not open the challenge again. */
 function leaveChallenge(){challenged=false;window.history.replaceState(null,'',location.pathname+location.hash);}
-function requestGame(which){if(challenged)leaveChallenge();pending=which;if(inProgress()&&game.turn>2){modal='new';render();}else freshGame();}
+function requestGame(which){if(challenged)leaveChallenge();pending=which;if(inProgress()&&(game.turn>2||dailyRunning())){modal='new';render();}else freshGame();}
 function advanceHuman(){handoff=false;beginTurn();resetDraft();recent=new Set(passed);audio.play('pick');render();}
 function finishGame(){
-  handoff=false;archive();saveGame();
+  const before=loadRating();handoff=false;archive();saveGame();if(lastRecord)rateGame(before,lastRecord);
   if(gameMode==='ai'&&!rival){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
   const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();if(gameMode==='ai'&&game.winner===0)celebrate();},900);
 }
@@ -510,14 +556,23 @@ const ACTIONS={
   'review-better':()=>{if(!better&&!study.entries[review.cursor-1])return;pauseWatch();if(act)dropAct();const before=capture(root);better=!better;render({before});},
   'watch-shared':()=>openReview(shared.record,shared.link),
   rematch,
-  'rematch-start':()=>freshGame(again),
+  'rematch-start':()=>queued.run(),
+  daily:()=>startDaily(today()),
+  'duel-start':()=>startDaily(duel.day,duel.friend),
+  'share-daily':()=>shareDaily(modal==='duel'?duel.day:tab==='play'?lastRecord.daily:today()),
+  privacy:()=>{erasing=false;modal='privacy';render();},
+  erase:()=>{
+    if(!erasing){erasing=true;return render({});}
+    erasing=false;for(const kind of ['games','record','rating','daily'])writeStore('rummikubai-'+kind,null);
+    collector.clear();rating=loadRating();gain=null;inform('이 기기의 기록을 지웠어요.');
+  },
   home:()=>goTab('home'),
   share:()=>openShare(),
   ready:advanceHuman,
   restart:()=>{if(!modal)pending=gameMode;freshGame();},
   settings:()=>{pending=gameMode;modal='new';render();},
   help:()=>{modal='help';render();},
-  close:()=>{if(modal==='shared')setHash('');if(modal==='help'&&challenged)modal='challenge';else if(modal){if(modal==='challenge')leaveChallenge();modal=null;}else resultOpen=false;render();},
+  close:()=>{if(modal==='shared'||modal==='duel')setHash('');if(modal==='help'&&challenged)modal='challenge';else if(modal){if(modal==='challenge')leaveChallenge();modal=null;}else resultOpen=false;render();},
   sound:()=>{audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render({});},
   'watch-toggle':toggleWatch,
   'watch-step':()=>{if(!watchRunning&&!act&&!reelEnded(reel()))watchNext();},

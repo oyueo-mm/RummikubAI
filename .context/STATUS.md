@@ -5,7 +5,14 @@
 - 1~11차의 Elo를 `docs/research/ELO.md`에 공개했다. 6차(지금 웹) 1,979, 8~11차 1,938~1,964. 12차와 신경망 평균은 넣지 않았다.
 - 새 차수를 더할 때는 시드 81000000부터 쓰고, 절댓값보다 6차와의 차이와 구간으로 말한다.
 
-## 2026-12-25 대국 리뷰 v2.1 (최신)
+## 2026-12-26 오늘의 판과 실력 점수 v2.2 (최신)
+
+- `ui/daily.js`: 날짜 번호로 패를 만들고(한국 자정, 1번 = 2026-12-26) 결과, 연속 기록, 링크(`#d=번호-결과`), 보낼 글을 만든다. 서버는 쓰지 않는다. **`dailyGame`의 시드 식이나 `createGame`의 섞는 순서를 바꾸면 이미 보낸 링크의 패가 달라진다**(`tests/daily.test.js`가 막는다).
+- `ui/rating.js`: Glicko-1. 난이도별 점수와 근거는 `docs/research/PLAYER_RATING.md`. **기본 AI를 바꾸면 `value-net`의 점수도 고친다.** 그날의 AI가 바뀌면 같은 날 둔 사람끼리 상대가 달라지므로 자정 무렵에 올리는 편이 낫다.
+- 기기 저장: `rummikubai-daily`, `rummikubai-rating`. 기보에는 `daily`(판 번호)가 붙는다.
+- 한계: 결과는 기기에서 만든 값이라 꾸밀 수 있다. 전체 순위와 오늘 몇 명이 뒀는지는 데이터베이스 읽기를 막아 두어 없다.
+
+## 2026-12-25 대국 리뷰 v2.1
 
 - 끝난 판을 열면 기본 AI가 모든 턴을 평가한다: 등급 6개, 정확도, 예상 승률 그래프, 아쉬운 수로 이동, AI라면 둔 수를 테이블에서 보기. 결과 창, 끝난 테이블, 지난 대국, 기보 파일, 받은 링크에서 열린다.
 - `core/src/review.rs`(WASM `judge`) → `coreJudge`(`research/rummi-core.js`) → `ui/review-worker.js`·`ui/analyst.js`(Worker 최대 3개) → `ui/review.js`(등급·문장·그래프 값) → `coachView`(`ui/views.js`).

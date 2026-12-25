@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import {buildTiles,createGame,takeAiTurn,validateMeld} from '../engine.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {encodeGame} from '../ui/share.js';
+import {dailyGame,dayStart} from '../ui/daily.js';
 const engine=process.env.BROWSER||'chromium',launcher=createRequire(import.meta.url)('playwright')[engine];
 
 const site=path.resolve(process.env.SITE||path.resolve(import.meta.dirname,'..')),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
@@ -293,6 +294,37 @@ const checks={
     await page.evaluate(h=>{location.hash=h;},'#g='+encodeGame({...record,at:record.at+6e7}));await page.click('.dialog.shared [data-action="rematch"]');await page.waitForSelector('.rematch-dialog');
     await page.click('.rematch-dialog [data-action="close"]');assert.ok((await save(page)).game.turn>=3);
     const bad=await start(await browser.newContext(DESKTOP),null,{hash:hash.slice(0,80)});assert.match(await bad.locator('.toast').innerText(),/링크/);assert.equal(await bad.locator('.home').count(),1);
+  },
+  async 'the deal of the day: one try, a rating, a result to send, a friend to compare with, and a way to erase it all'(browser){
+    // The game is played up to the last turn, which the AI takes on the page.
+    const game=dailyGame(1),record=startRecord(game,{mode:'ai',ai:'value-net',id:'today',at:dayStart(1)+36e5});record.daily=1;let last;
+    while(!game.finished){const p=game.active;last={game:structuredClone(game),tape:structuredClone(record)};const {action}=takeAiTurn(game,p,p?'value-net':'exact-max');recordTurn(record,p,action,game,{});}
+    assert.deepEqual([last.game.active,game.winner],[1,1],'this day ends with a move of the AI');
+    const open=async(state,hash='')=>{
+      const context=await browser.newContext({...PHONE,reducedMotion:'reduce'}),page=await context.newPage();await page.clock.setFixedTime(dayStart(1)+72e5);
+      await page.addInitScript(s=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});if(s&&!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.setItem('rummikubai-save',JSON.stringify(s));}},state);
+      await page.goto(url+hash);await page.waitForSelector('.app-shell');return page;
+    };
+    const fits=page=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.dialog,.dialog-body,.card')].every(e=>e.scrollWidth<=e.clientWidth+1));
+    const page=await open();assert.ok(await fits(page));await page.click('.hero [data-action="daily"]');await myTurn(page);
+    assert.deepEqual((await ids(page,'.rack')).sort(),dailyGame(1).racks[0].map(t=>t.id).sort());const now=await save(page);assert.equal(now.tape.daily,1);assert.equal(now.mode,'value-net');
+    await page.click('[data-action="settings"]');assert.match(await page.locator('.dialog').innerText(),/그만둔 것으로/);await page.keyboard.press('Escape');
+    await page.click('[data-tab="home"]');assert.equal(await page.locator('.hero [data-action="daily"]').count(),0);assert.match(await page.locator('.home-resume').innerText(),/오늘의 판 1번/);
+    await page.click('[data-action="start-ai"]');await page.click('.dialog [data-action="restart"]');await myTurn(page);await page.click('[data-tab="home"]');
+    assert.match(await page.locator('.card-main').first().innerText(),/중단/,'a daily game that was left cannot be started again');assert.equal(await page.locator('[data-action="daily"]').count(),0);
+
+    const done=await open({version:1,gameMode:'ai',mode:'value-net',rival:null,friend:{o:'w',t:30,l:0,m:9,h:1},...last},'#play');await done.waitForSelector('.dialog.result');
+    const result=await done.locator('.dialog.result').innerText();assert.match(result,/오늘의 판 1번/);assert.match(result,/친구가 앞섰어요/);assert.match(result,/실력 점수\s*[\d,]+/);assert.ok(await fits(done));
+    await done.click('.dialog [data-action="share-daily"]');await done.click('[data-action="copy-link"]');await done.waitForFunction(()=>window.copied);
+    const text=await done.evaluate(()=>window.copied);assert.equal(await done.locator('textarea.link').inputValue(),text);assert.match(text,/\n[⬜🟨🟧🟥]+\nhttp\S+#d=1-l-\d+-\d+-\d+-0$/u);assert.ok(await fits(done));
+    await done.keyboard.press('Escape');await done.click('.dialog [data-action="close"]');await done.click('[data-tab="home"]');
+    assert.equal(await done.locator('.card .squares i').count(),record.turns.filter(t=>t.p===0).length);assert.equal(await done.locator('.scale>b').count(),1);assert.ok(await fits(done));
+    await done.evaluate(()=>{location.hash='#d=1-l-90-14-0-0';});assert.match(await done.locator('.dialog.shared').innerText(),/내가 앞섰어요/);await done.keyboard.press('Escape');assert.ok(!done.url().includes('#d'));
+    await done.click('.home-links [data-action="privacy"]');assert.ok(await fits(done));await done.click('[data-action="erase"]');assert.ok(await done.evaluate(()=>localStorage.getItem('rummikubai-games')));await done.click('[data-action="erase"]');
+    assert.deepEqual(await done.evaluate(()=>['games','record','rating','daily'].filter(k=>localStorage.getItem('rummikubai-'+k))),[]);
+
+    const invited=await open(null,'#d=1-w-30-0-9-1');assert.match(await invited.locator('.dialog.shared').innerText(),/30턴 만에 승리 · 힌트 1번/);await invited.click('[data-action="duel-start"]');await myTurn(invited);assert.equal((await save(invited)).friend.t,30);
+    for(const bad of ['#d=99','#d=1-w-3'])assert.match(await(await open(null,bad)).locator('.toast').innerText(),/않/);
   },
   async 'the challenge link works inside an app browser: one press starts the strongest level, and a refused clipboard still leaves the link to copy'(browser){
     const userAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 390.0.0.0 (iPhone15,2; iOS 18_5; ko_KR)';
