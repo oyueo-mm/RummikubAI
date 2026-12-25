@@ -1,5 +1,5 @@
 <!-- hero:start -->
-<h1 align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 42개까지 모은 뒤 65턴에 모두 내려놓고 이긴다."></picture></a></h1>
+<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 42개까지 모은 뒤 65턴에 모두 내려놓고 이긴다."></picture></a></p>
 <!-- hero:end -->
 
 <!-- buttons:start -->
@@ -9,12 +9,14 @@
 </p>
 <!-- buttons:end -->
 
-[![CI](https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml)
-[![Pages](https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml/badge.svg?branch=main)](https://oyueo-mm.github.io/RummikubAI/)
+<p align="center">
+<a href="https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml"><img src="https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml"><img src="https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml/badge.svg?branch=main" alt="Pages"></a>
+</p>
 
-브라우저에서 바로 둘 수 있습니다. 설치와 가입이 필요 없습니다.
+<p align="center">브라우저에서 바로 둘 수 있습니다. 설치와 가입이 필요 없습니다.</p>
 
-[할 수 있는 것](#-할-수-있는-것) · [얼마나 강한가](#-얼마나-강한가) · [수를 고르는 방법](#-수를-고르는-방법) · [조작법](#-조작법) · [직접 실행하기](#-직접-실행하기)
+<p align="center"><a href="#-할-수-있는-것">할 수 있는 것</a> · <a href="#-얼마나-강한가">얼마나 강한가</a> · <a href="#-수를-고르는-방법">수를 고르는 방법</a> · <a href="#-조작법">조작법</a> · <a href="#-직접-실행하기">직접 실행하기</a></p>
 
 <!-- story:start -->
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/story-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/story-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/story-dark.svg"><img src="docs/readme/art/story-light.svg" width="100%" alt="한 대국에서 두 AI의 손패 수. Value Net은 63턴에 41개 중 38개를 낼 수 있었지만 뽑았고, 65턴에 42개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다."></picture>
@@ -41,7 +43,7 @@
 
 AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있고, 최근 30판은 기기에 남아 다시 볼 수 있습니다. 기보는 파일로도 저장합니다. 루미큐브가 처음이라면 홈의 **규칙 보기**에서 타일 그림으로 규칙을 익힐 수 있습니다.
 
-<sub>카드 속 승률 곡선은 맨 위 대국에서 AI가 예측한 값이고, AI 비교 결과는 시드 9000에서 실제로 둔 100판입니다.</sub>
+카드 속 승률 곡선은 맨 위 대국에서 AI가 예측한 값이고, AI 비교 결과는 시드 9000에서 실제로 둔 100판입니다.
 
 ## <img src="docs/readme/art/h2.svg" height="30" align="top" alt=""> 얼마나 강한가
 

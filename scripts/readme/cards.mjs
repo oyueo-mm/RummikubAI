@@ -12,27 +12,28 @@ const cards=[
   ['watch','AI 대국 관전','두 AI의 손패와 예측 승률을 함께 봅니다',c=>{
     const v=game.values,x=t=>24+(W-48)*t/game.turn,y=p=>192-190*(p-.5),last=v.at(-1);
     return{body:line(24,y(.5),W-24,y(.5),c.muted,1,' stroke-dasharray="4 4"')+text(24,y(.5)+20,'50%',{fill:c.sub,size:13})+`<path class="l" pathLength="1" d="${v.map(([t,p],i)=>(i?'L':'M')+x(t).toFixed(1)+' '+y(p).toFixed(1)).join('')}" fill="none" stroke="${c.mark}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`+dot(x(last[0]),y(last[1]),6,c.mark,` stroke="${c.card}" stroke-width="2"`)+text(W-24,y(1)+36,'승리',{fill:c.ink,size:14,weight:700,anchor:'end'}),
-      css:'.l{stroke-dasharray:1;animation:l 6s linear infinite}@keyframes l{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}'};}],
+      css:'.l{stroke-dasharray:1;animation:l 6s -3.7s linear infinite}@keyframes l{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}'};}],
   ['review','지난 대국 다시 보기','끝난 판을 한 턴씩 되짚어 봅니다',c=>{
     const meld=[['red',6],['red',7],['red',8],['red',9]],w=38;
     return{body:rect(24,88,W-48,82,12,TABLE.felt)+meld.map(([color,value],i)=>`<g class="r${i}">${tile(W/2-2*(w+3)+1.5+i*(w+3),104,w,color,value)}</g>`).join('')
       +rect(24,192,W-48,8,4,c.soft)+`<g class="q">${dot(W-32,196,9,c.mark,` stroke="${c.card}" stroke-width="3"`)}</g>`,
-      css:meld.map((_,i)=>`.r${i}{animation:r${i} 5s infinite}@keyframes r${i}{0%,${12+i*18}%{opacity:0;transform:translateY(-10px)}${17+i*18}%,95%{opacity:1;transform:none}100%{opacity:0}}`).join('')+`.q{animation:q 5s infinite linear}@keyframes q{0%{transform:translateX(${-(W-64)}px)}80%,100%{transform:none}}`};}],
+      css:meld.map((_,i)=>`.r${i}{animation:r${i} 5s -4s infinite}@keyframes r${i}{0%,${12+i*18}%{opacity:0;transform:translateY(-10px)}${17+i*18}%,95%{opacity:1;transform:none}100%{opacity:0}}`).join('')+`.q{animation:q 5s -4s infinite linear}@keyframes q{0%{transform:translateX(${-(W-64)}px)}80%,100%{transform:none}}`};}],
   ['share','판 보내기','링크를 받은 사람이 같은 패로 둡니다',c=>{
     const hand=[['black',4],['red',11],['yellow',7],['blue',2]],w=27,rack=(x,k)=>rect(x,96,136,60,12,TABLE.rack)+hand.map(([a,b],i)=>`<g${k&&` class="h${i}"`}>${tile(x+11+i*(w+2),108,w,a,b)}</g>`).join('');
     return{body:rack(24,'')+rack(W-160,1)+`<path d="M170 126H238" stroke="${c.mark}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" class="g"/><path d="M234 118l9 8-9 8" fill="none" stroke="${c.mark}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+text(92,184,'내가 둔 판',{fill:c.sub,size:14,weight:600,anchor:'middle'})+text(W-92,184,'친구의 도전',{fill:c.sub,size:14,weight:600,anchor:'middle'}),
-      css:'.g{animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11}}'+hand.map((_,i)=>`.h${i}{animation:h${i} 4s infinite}@keyframes h${i}{0%,${10+i*7}%{opacity:0;transform:translateX(-14px)}${16+i*7}%,94%{opacity:1;transform:none}100%{opacity:0}}`).join('')};}],
+      css:'.g{animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11}}'+hand.map((_,i)=>`.h${i}{animation:h${i} 4s -2.2s infinite}@keyframes h${i}{0%,${10+i*7}%{opacity:0;transform:translateX(-14px)}${16+i*7}%,94%{opacity:1;transform:none}100%{opacity:0}}`).join('')};}],
   ['two','사람과 플레이','한 기기에서 손패를 가리며 번갈아 둡니다',()=>{
     const w=34,mine=[['blue',10],['blue',11],['blue',12],['joker',0],['red',1],['yellow',1],['black',1],['yellow',13]],x=i=>W/2-4*(w+4)+2+i*(w+4);
     return{body:rect(24,86,W-48,60,12,TABLE.edge)+mine.map((_,i)=>back(x(i),93.5,w,'#6d8fdc')).join('')+rect(24,154,W-48,60,12,TABLE.rack)+mine.map(([a,b],i)=>`<g class="o${i}">${tile(x(i),161.5,w,a,b)}</g>`).join(''),
-      css:mine.map((_,i)=>`.o${i}{transform-box:fill-box;transform-origin:center;animation:o${i} 5s infinite}@keyframes o${i}{0%,${4+i*2}%{transform:scaleX(0)}${10+i*2}%,${84+i}%{transform:none}${90+i}%,100%{transform:scaleX(0)}}`).join('')};}],
+      css:mine.map((_,i)=>`.o${i}{transform-box:fill-box;transform-origin:center;animation:o${i} 5s -1.8s infinite}@keyframes o${i}{0%,${4+i*2}%{transform:scaleX(0)}${10+i*2}%,${84+i}%{transform:none}${90+i}%,100%{transform:scaleX(0)}}`).join('')};}],
   // node bench/matchup.mjs 100 9000 exact-max strategic-plus의 결과
   ['compare','AI 비교','AI 13종 중 둘을 골라 최대 100판을 붙입니다',c=>{
     const cell=13,gap=3.2,cols=20,left=(W-cols*(cell+gap)+gap)/2;let body='';
     for(let i=0;i<100;i++)body+=rect(left+i%cols*(cell+gap),88+Math.floor(i/cols)*(cell+gap),cell,cell,3,i<84?c.mark:TABLE.accent,` class="z" style="animation-delay:${(i*.02).toFixed(2)}s"`);
     return{body:body+text(24,202,'Exact Max 84승',{fill:c.ink,size:15,weight:700})+text(W-24,202,'Strategic+ 16승',{fill:c.sub,size:15,weight:600,anchor:'end'}),css:'.z{animation:z .3s both}@keyframes z{from{opacity:0}}'};}]
 ];
-const pictures=cards.map(([id,title,sub,art])=>save('card-'+id,`${title}: ${sub}`,({c})=>{const {body,css,label}=art(c);return{height:H,css,body:frame(c,title,sub,body+(label?label(c):''))};},{widths:[W],shown:String(W)}));
+// 아래 8은 카드 사이 간격이다. 반복하는 움직임은 음수 지연으로 완성된 장면부터 보여 준다.
+const pictures=cards.map(([id,title,sub,art])=>save('card-'+id,`${title}: ${sub}`,({c})=>{const {body,css,label}=art(c);return{height:H+8,css,body:frame(c,title,sub,body+(label?label(c):''))};},{widths:[W],shown:String(W)}));
 fill('cards',`<div align="center">\n\n${pictures.map(p=>`<a href="${SITE}">${p}</a>`).join('\n')}\n\n</div>`);
 
 // 규칙
@@ -48,5 +49,5 @@ fill('rules',save('rules',rules.map(([a,b])=>`${a}: ${b}`).join('. '),({c,mobile
 
 // 제목 옆 타일은 절마다 하나씩 이어져 연속 조합이 된다.
 for(let i=1;i<=9;i++)save('h'+i,'',()=>({height:40,body:face({color:'red',value:i},40/RATIO)}),{widths:[Math.ceil(40/RATIO)],themed:false});
-const button=(name,label,fillColor,ink,level)=>save(name,label,()=>({height:56,body:rect(0,3,232,53,14,level?'#d99f00':'#112d75')+rect(0,0,232,52,14,fillColor)+(level?star(34,26,15,3):`<path d="M28 16l18 10-18 10z" fill="${ink}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`)+text(level?132:130,32.500,label,{fill:ink,size:18,weight:800,anchor:'middle'})}),{widths:[232],themed:false,shown:'232'});
+const button=(name,label,fillColor,ink,level)=>save(name,label,()=>({height:62,body:rect(0,3,232,53,14,level?'#d99f00':'#112d75')+rect(0,0,232,52,14,fillColor)+(level?star(34,26,15,3):`<path d="M28 16l18 10-18 10z" fill="${ink}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`)+text(level?132:130,32.500,label,{fill:ink,size:18,weight:800,anchor:'middle'})}),{widths:[232],themed:false,shown:'232'});
 fill('buttons',`<p align="center">\n<a href="${SITE}">${button('btn-play','지금 플레이하기',TABLE.felt,'#ffffff')}</a>\n<a href="${SITE}?hard">${button('btn-hard','매우 어려움 도전',TABLE.accent,'#141c2e',1)}</a>\n</p>`);

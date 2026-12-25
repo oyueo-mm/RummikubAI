@@ -28,15 +28,15 @@ function draw({mobile,width}){
     const [x,y]=to.get(t.id),[fx,fy]=from.get(t.id),r=drawn.get(t.id),go=i<old?.44:.475+.125*(i-old)/game.rack.length,shift=`translate(${(fx-x).toFixed(1)}px,${(fy-y).toFixed(1)}px)`;
     const seen=r===undefined||r<14?0:.05+.3*(r-14)/(game.rack.length-14);
     const enter=seen?`0%,${pct(seen)}{transform:translate(${(fx-x).toFixed(1)}px,${(fy-y-14).toFixed(1)}px);opacity:0}${pct(seen+.012)}`:`0%{transform:${shift};opacity:0}2.5%`;
-    css+=`.a${i}{animation:a${i} ${SECONDS}s infinite}@keyframes a${i}{${enter},${pct(go)}{transform:${shift};opacity:1;animation-timing-function:cubic-bezier(.3,.7,.2,1)}${pct(go+.055)},96%{transform:none;opacity:1}99%,100%{transform:none;opacity:0}}`;
+    css+=`.a${i}{animation:a${i} ${SECONDS}s -.6s infinite}@keyframes a${i}{${enter},${pct(go)}{transform:${shift};opacity:1;animation-timing-function:cubic-bezier(.3,.7,.2,1)}${pct(go+.055)},96%{transform:none;opacity:1}99%,100%{transform:none;opacity:0}}`;
     body+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="a${i}">${art.use(t)}</g></g>`;
   });
   // 손패 수는 숫자를 세로로 이어 붙이고 창 하나로 하나씩 보여 준다.
   const labelY=rackTop+(mobile?24:28),size=mobile?14:16,name='Value Net의 손패',numX=side+measure(name,size,600)+8,numH=30;
   const numbers=Array.from({length:game.rack.length-13},(_,i)=>text(numX,labelY+i*numH,14+i,{fill:TABLE.accent,size,weight:800})).join('');
   const steps=game.rack.length-14;
-  css+=`.n{animation:n ${SECONDS}s infinite}@keyframes n{0%,5%{transform:none;animation-timing-function:steps(${steps},end)}35%,100%{transform:translateY(${-steps*numH}px)}}`;
-  css+=`.w{animation:w ${SECONDS}s infinite}@keyframes w{0%,42%{opacity:1}46%,100%{opacity:0}}.d{animation:d ${SECONDS}s infinite}@keyframes d{0%,66%{opacity:0;transform:translateY(8px)}69%,96%{opacity:1;transform:none}99%,100%{opacity:0}}`;
+  css+=`.n{animation:n ${SECONDS}s -.6s infinite}@keyframes n{0%,5%{transform:none;animation-timing-function:steps(${steps},end)}35%,100%{transform:translateY(${-steps*numH}px)}}`;
+  css+=`.w{animation:w ${SECONDS}s -.6s infinite}@keyframes w{0%,42%{opacity:1}46%,100%{opacity:0}}.d{animation:d ${SECONDS}s -.6s infinite}@keyframes d{0%,66%{opacity:0;transform:translateY(8px)}69%,96%{opacity:1;transform:none}99%,100%{opacity:0}}`;
   const midY=rackTop+rackH/2,big=mobile?21:30;
   const head=mobile?text(width/2,62,'RummikubAI',{fill:TABLE.ink,size:42,weight:800,anchor:'middle'})+text(width/2,98,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:18,weight:600,anchor:'middle'})
     :text(width/2,86,'RummikubAI',{fill:TABLE.ink,size:64,weight:800,anchor:'middle'})+text(width/2,128,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:23,weight:600,anchor:'middle'});
@@ -46,4 +46,4 @@ function draw({mobile,width}){
     +`<g class="d">${text(width/2,midY-(mobile?2:4),`${game.turn}턴, 남은 ${game.laid}개를 한 번에`,{fill:TABLE.ink,size:big,weight:800,anchor:'middle'})}${text(width/2,midY+(mobile?24:30),'관전 화면에서 볼 수 있는 실제 대국입니다',{fill:TABLE.sub,size:mobile?14:16,anchor:'middle'})}</g>`
     +body+'</g>'};
 }
-fill('hero',`<h1 align="center"><a href="https://oyueo-mm.github.io/RummikubAI/">${save('hero',`RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 ${game.rack.length}개까지 모은 뒤 ${game.turn}턴에 모두 내려놓고 이긴다.`,draw,{themed:false})}</a></h1>`);
+fill('hero',`<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/">${save('hero',`RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 ${game.rack.length}개까지 모은 뒤 ${game.turn}턴에 모두 내려놓고 이긴다.`,draw,{themed:false})}</a></p>`);
