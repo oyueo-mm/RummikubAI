@@ -1,45 +1,45 @@
 {
-  "note": "Several networks with their estimates averaged: r6pool+r12, +r10, and with r8l60 and r9 as well. Against the shipped AI and miser (shipped 81.9%, r12 half way 74.9%). Screening seeds. Six jobs while no training runs.",
+  "note": "Averaged networks, second screen on the same seeds: r6pool counted twice with r10+r12 (first screen without the double weight: 59.6% vs shipped, 78.7% vs miser), r6pool with the older published r5half, and r6pool twice with four others. One job at a time while round 13 trains.",
   "weights_run": "51752449168",
   "more_runs": [
     "51693391991",
     "51660217309",
     "51660703875"
   ],
-  "parallel": 6,
+  "parallel": 1,
   "matches": [
     {
-      "a": "safe:weights/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
       "seed": 35000000
     },
     {
-      "a": "safe:weights/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
       "seed": 34600000
     },
     {
-      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+weights/r5half.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
       "seed": 35000000
     },
     {
-      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+weights/r5half.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
       "seed": 34600000
     },
     {
-      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
       "seed": 35000000
     },
     {
-      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
       "seed": 34600000
