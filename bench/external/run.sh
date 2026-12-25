@@ -1,24 +1,28 @@
 #!/bin/sh
-# Our default AI against programs written by other people. Usage: ROUND=4 bench/external/run.sh NAME...
+# Our default AI against programs written by other people. Usage: ROUND=5 bench/external/run.sh NAME...
 # Needs: core built with `cargo build --release --bin versus`, the repositories below cloned into
-# $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild.
+# $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild;
+# for the opponents of round 5 also python with pydantic, torch and ortools.
 # Every round has its own seeds and agent, committed before it ran. Never reuse a round's seeds
 # for another model; add a round. Checks and screening used 70000000-70059999.
 set -e
 cd "$(dirname "$0")/../../core"
 EXT=${EXT:-/home/claude/ext} PY=${PY:-/home/claude/venv/bin/python} ESBUILD=${ESBUILD:-/home/claude/tools/node_modules/esbuild}
 OUT=${OUT:-/tmp/versus}
-case ${ROUND:-4} in
+case ${ROUND:-5} in
   1) agent=net:weights/value.bin base=71000000 ;;        # r2l60
   2) agent=safe:weights/value.bin:64:8 base=73000000 ;;  # r2l60 with the go-out check
   3) agent=safe:weights/value.bin:64:8 base=74000000 ;;  # r5half with the go-out check
   4) agent=safe:weights/value.bin:64:8:8 base=75000000 ;; # r6pool, also looks ahead once the bag is empty
+  5) agent=safe:weights/value.bin:64:8:8 base=76000000 ;; # the same as round 4, against AIs found later
   *) echo "unknown round" >&2; exit 1 ;;
 esac
-OUT=$OUT/round${ROUND:-4}; mkdir -p "$OUT"
+OUT=$OUT/round${ROUND:-5}; mkdir -p "$OUT"
 # m5 multiplies matrices with numpy, whose threads fight with the games running side by side.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
+marcos="ext:$PY -I ../bench/external/marcospt.py $EXT/MarcosPTProenca_rummikub"
+bots="ext:node ../bench/external/table_bots.mjs"
 failed=
 for name; do
   case $name in  # pairs of round 1, pairs of later rounds, seed offset
@@ -32,13 +36,23 @@ for name; do
     # at least as long as ours on average. filiphalys02 already does; the rule bots cannot use time.
     m5-time)     b="$master 'value:models/m5.npz?t=400&tk=24&n=96&det=1'"; n="400 400 900000" ;;
     rummi-online-time) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD 192"; n="200 200 910000" ;;
+    # Found for round 5.
+    adaptive-hoarder) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab AH"; n="1000 1000 0" ;;
+    lab-hoarder) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab H"; n="200 200 100000" ;;
+    lab-hybrid)  b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab B"; n="200 200 200000" ;;
+    marcos-saver) b="$marcos poupar_descarta";  n="200 200 300000" ;;
+    marcos-net)  b="$marcos rede_curriculo";    n="200 200 400000" ;;
+    marcos-pimc) b="$marcos pimc:4:5";          n="100 100 500000" ;;
+    luvagu)      b="$bots luvagu $EXT/luvagu_rummikub-online 5"; n="200 200 610000" ;;
+    kenequirosm) b="$bots kenequirosm $EXT/KeneQuirosM_Rummikub hard $ESBUILD"; n="200 200 620000" ;;
+    monash)      b="ext:$PY -I ../bench/external/monash.py $EXT/MonashDeepNeuron_Rummikub-Simulation-with-RL"; n="100 100 630000" ;;
     held-mixed)  b=held-mixed; n="1000 1000 600000" ;;
     held-late)   b=held-late;  n="1000 1000 700000" ;;
     held-big)    b=held-big;   n="1000 1000 800000" ;;
     *) echo "unknown: $name" >&2; exit 1 ;;
   esac
   set -- $n
-  [ "${ROUND:-4}" = 1 ] && pairs=$1 || pairs=$2
+  [ "${ROUND:-5}" = 1 ] && pairs=$1 || pairs=$2
   # A run that was cut off goes on after the games in its log. Two more tries, then the next name.
   try=1
   until target/release/versus "$agent" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" > "$OUT/$name.part"; do

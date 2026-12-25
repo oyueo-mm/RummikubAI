@@ -3,12 +3,12 @@
 import http from 'node:http';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {createRequire} from 'node:module';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=fileURLToPath(new URL('../../',import.meta.url)),out=path.join(root,'docs/readme'),frames=fs.mkdtempSync(path.join(os.tmpdir(),'rummikub-readme-'));
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{const name=path.join(root,decodeURIComponent(req.url.split('?')[0]).replace(/\/$/,'/index.html'));if(!name.startsWith(root)||!fs.existsSync(name)||!fs.statSync(name).isFile()){res.writeHead(404).end();return;}res.writeHead(200,{'content-type':types[path.extname(name)]||'application/octet-stream'}).end(fs.readFileSync(name));});
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const url=`http://127.0.0.1:${server.address().port}/`,browser=await chromium.launch(),errors=[];
 async function open(viewport,scale){
-  const page=await browser.newPage({viewport,deviceScaleFactor:scale,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport,deviceScaleFactor:scale,reducedMotion:'reduce',colorScheme:'light'});
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{Date.now=()=>1766534400000;}); // 매번 같은 패가 나오게 한다.
   await page.goto(url);await page.waitForSelector('[data-action="start-watch"]');return page;
