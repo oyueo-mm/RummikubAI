@@ -14,8 +14,8 @@ function fillWeights(){
 }
 /** Also used to start over after the core trapped: its memory cannot be trusted then. */
 export async function startCore(){
-  core=null;core=(await WebAssembly.instantiate(bytes(WASM_BASE64),{})).instance.exports;
-  if(weights)fillWeights();
+  const fresh=(await WebAssembly.instantiate(bytes(WASM_BASE64),{})).instance.exports;
+  core=fresh;if(weights)fillWeights();
 }
 try{await startCore();}catch(error){core=null;console.warn('Rummikub core unavailable, using the JavaScript fallback.',error);}
 /** `base64` holds the fixed-point weights of step `scale` (see scripts/pack-core.mjs). */
@@ -74,6 +74,8 @@ function arrange(tiles,opening){
   const stock=new Map();for(const t of tiles){const k=typeOf(t);if(!stock.has(k))stock.set(k,[]);stock.get(k).push(t);}
   return readMelds().map(m=>m.map(k=>stock.get(k).shift()));
 }
+/** Whether all tiles, given as counts, can lie on the table together. */
+export function isTable(tiles){io().set(tiles);return !!core.arrange(0);}
 /** Leave as many existing table melds untouched as possible (purely cosmetic for the viewer). */
 function rebuildBoard(board,placed){
   const loose=new Set(board.map((_,i)=>i));

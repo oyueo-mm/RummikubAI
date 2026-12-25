@@ -1,9 +1,10 @@
 /** The AI server: answers questions about positions with the network, whose weights never leave it.
  *  POST {v:1, asks:[{model, bytes, seed, judge}]} (bytes: base64 of encodeQuestion) -> {engine, answers:[{play, value, ...}]}.
  *  The body is sent as text/plain, so that browsers need no extra preflight request. */
-import {CORE_MODELS,NET_MODELS,answerQuestion,startCore,weightsTag} from '../research/rummi-core.js';
-import {MAX_ASKS,costOf} from '../research/remote.js';
-const NT=53,HEAD=2*NT+8,EVENT=2*NT+2,MAX_BODY=16000;
+import {CORE_MODELS,answerQuestion,isTable,startCore,weightsTag} from '../research/rummi-core.js';
+import {MAX_ASKS} from '../research/remote.js';
+/** The only model that is served: Belief Net can take longer than a free server allows. */
+const MODEL='value-net',NT=53,HEAD=2*NT+8,MAX_BODY=4000;
 /** Positions one visitor may ask about in a day: a game with its review needs about 100. */
 export const DAILY=10000;
 
@@ -11,19 +12,18 @@ class Refusal extends Error{constructor(status,code){super(code);this.status=sta
 const demand=condition=>{if(!condition)throw new Refusal(400,'bad-question');};
 /** The bytes go straight into the core's memory, so only positions that can occur are let through. */
 export function checkAsk(ask){
-  demand(ask&&NET_MODELS.has(ask.model)&&typeof ask.bytes==='string'&&ask.bytes.length<=1200&&Number.isInteger(ask.seed)&&ask.seed>=0&&ask.seed<=0xffffffff);
-  const config=CORE_MODELS[ask.model],judging=ask.judge===true;demand(!judging||ask.model==='value-net');
+  demand(ask&&ask.model===MODEL&&typeof ask.bytes==='string'&&ask.bytes.length<=400&&Number.isInteger(ask.seed)&&ask.seed>=0&&ask.seed<=0xffffffff);
+  const config=CORE_MODELS[MODEL],judging=ask.judge===true;
   let b;try{b=Uint8Array.from(atob(ask.bytes),c=>c.charCodeAt(0));}catch{demand(false);}
   demand(b.length>=HEAD);
   const sum=(from,to=from+NT)=>b.subarray(from,to).reduce((a,x)=>a+x,0),few=(from,most=()=>2)=>{for(let i=0;i<NT;i++)demand(b[from+i]<=most(i));};
   const [opponent,bag,opened,theyOpened,passes,,,events]=b.subarray(2*NT,HEAD);
   few(0,i=>2-b[NT+i]);few(NT);
-  demand(sum(0)>0&&opponent>0&&sum(0)+sum(NT)+opponent+bag===106&&opened<2&&theyOpened<2&&passes<3);
-  if(judging){demand(events===0&&b.length===HEAD+1+NT&&b[HEAD]<2);few(HEAD+1,i=>b[HEAD]?b[i]:0);demand(!b[HEAD]||sum(HEAD+1)>0);}
-  else{
-    demand(events<=(config.horizon?6:0)&&b.length===HEAD+events*EVENT);
-    for(let p=HEAD;p<b.length;p+=EVENT){few(p);demand(b[p+NT]<2);few(p+NT+2);}
-  }
+  demand(events===0&&sum(0)>0&&opponent>0&&sum(0)+sum(NT)+opponent+bag===106&&opened<2&&theyOpened<2&&passes<3);
+  if(judging){demand(b.length===HEAD+1+NT&&b[HEAD]<2);few(HEAD+1,i=>b[HEAD]?b[i]:0);demand(!b[HEAD]||sum(HEAD+1)>0);}
+  else demand(b.length===HEAD);
+  // The core trusts the table to be made of melds, and that it is empty until somebody opened.
+  demand(sum(NT)?(opened||theyOpened)&&isTable(b.slice(NT,2*NT)):!opened&&!theyOpened);
   return{question:{bytes:b,seed:ask.seed},config,judging};
 }
 const short=x=>typeof x==='number'?Math.round(x*1e4)/1e4:x;
@@ -38,15 +38,15 @@ export function createHandler({origins,spend=async()=>0,whoIs=async()=>'',daily=
     const origin=request.headers.get('origin'),headers={'content-type':'application/json','cache-control':'no-store',vary:'origin',...(origins.includes(origin)?{'access-control-allow-origin':origin}:{})};
     const reply=(status,body)=>new Response(JSON.stringify(body),{status,headers});
     try{
-      if(request.method==='GET'){await spend('check',0);return reply(200,{ok:true,engine:weightsTag()});}
+      if(request.method==='GET'){try{await spend('check',0);}catch(error){log.error('counter',error?.message);return reply(503,{error:'counter'});}return reply(200,{ok:true,engine:weightsTag()});}
       if(request.method!=='POST')throw new Refusal(405,'method');
       if(!origins.includes(origin))throw new Refusal(403,'origin');
       const text=await request.text();demand(text.length<=MAX_BODY);
       let body;try{body=JSON.parse(text);}catch{demand(false);}
-      demand(body?.v===1&&Array.isArray(body.asks)&&body.asks.length>0&&body.asks.length<=MAX_ASKS&&body.asks.reduce((n,a)=>n+costOf(a?.model),0)<=MAX_ASKS);
+      demand(body?.v===1&&Array.isArray(body.asks)&&body.asks.length>0&&body.asks.length<=MAX_ASKS);
       const asks=body.asks.map(checkAsk);
       // Counting must never stop the game: if the counter is down, the question is answered.
-      const used=await spend(await whoIs(request),asks.length).catch(error=>{log.error('counter',error?.message);return 0;});
+      let used=0;try{used=await spend(await whoIs(request),asks.length);}catch(error){log.error('counter',error?.message);}
       if(used>daily)throw new Refusal(429,'too-many');
       return reply(200,{engine:weightsTag(),answers:asks.map(answer)});
     }catch(error){

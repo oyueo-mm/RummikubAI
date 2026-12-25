@@ -119,7 +119,7 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 | --- | --- |
 | **Value Net** (매우 어려움) | 정확 솔버의 후보를 신경망이 평가하고, 상대가 끝낼 위험을 반영 |
 | Exact Max (어려움) | 테이블 전체를 재배열해 매 턴 가장 많은 타일을 배치 |
-| Belief Net | Value Net에 상대 손패 추론과 탐색을 추가한 실험 모델. Value Net보다 강하다고 확인되지 않음 |
+| Belief Net | Value Net에 상대 손패 추론과 탐색을 추가한 실험 모델. Value Net보다 강하다고 확인되지 않음. 한 수에 오래 걸려 웹에서는 고를 수 없음 |
 | Strategic+ v1 (보통) | 테이블 일부의 재배열을 최대 48개 문제까지 탐색 |
 | Strategic v1.1 | 같은 방식으로 최대 16개 문제까지 탐색 |
 | Global Cover β | 테이블 전체 재배열을 제한된 횟수 안에서 탐색 |
@@ -143,7 +143,7 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 <a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-review-dark.svg"><img src="docs/readme/art/card-review-light.svg" width="412" alt="지난 대국 다시 보기: 한 턴씩 되짚고 AI의 리뷰를 봅니다"></picture></a>
 <a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-share-dark.svg"><img src="docs/readme/art/card-share-light.svg" width="412" alt="판 보내기: 링크를 받은 사람이 같은 패로 둡니다"></picture></a>
 <a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-two-dark.svg"><img src="docs/readme/art/card-two-light.svg" width="412" alt="사람과 플레이: 한 기기에서 손패를 가리며 번갈아 둡니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 13종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 12종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
 
 </div>
 <!-- cards:end -->

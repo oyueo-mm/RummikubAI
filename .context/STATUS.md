@@ -2,10 +2,11 @@
 
 ## 2026-12-26 신경망을 서버로 옮김 v2.3 (최신)
 
-- `value-net`(매우 어려움)·`belief-net`과 대국 리뷰는 Supabase Edge Function(`server/`, 무료 요금제, 서울)이 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다.
+- `value-net`(매우 어려움)과 대국 리뷰는 Supabase Edge Function(`server/`, 무료 요금제, 서울)이 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다.
 - 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 하루 1만 국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
 - 서버가 답하지 않으면 "다시 시도" 또는 "어려움 AI로 이어 하기"(`tape.swap`, 전적과 실력 점수에서 뺌). 오늘의 판은 다시 시도만 된다.
 - 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
+- `belief-net`은 웹에서 뺐다(`PAGE_MODELS`). 한 수가 최대 24초라 무료 서버의 계산 한도(약 2초)를 넘는다. Node에서는 그대로 쓴다.
 - 배포는 `.github/workflows/server.yml`. 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. 매일 한 번 방문해 무료 프로젝트가 멈추지 않게 한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 
 ## 2026-12-25 학습 차수별 Elo

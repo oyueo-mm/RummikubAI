@@ -16,8 +16,10 @@ export const AI_MODELS=[
 {id:'exit-apprentice',name:'Apprentice β',family:'정책 증류',description:'Belief UCT 교사를 모방하는 경량 정책 초기 모델'},
 {id:'exact-max',name:'Exact Max',family:'정확 탐색',description:'전체 재배열 최대 배치 (증명된 최적해)'},
 {id:'value-net',name:'Value Net',family:'자기대국 학습',description:'승률 예측 신경망으로 수 선택, 일부러 뽑기 포함'},
-{id:'belief-net',name:'Belief Net',family:'학습 + 탐색',description:'상대 손패 추론과 끝까지 두는 탐색'}
+{id:'belief-net',name:'Belief Net',family:'학습 + 탐색',description:'상대 손패 추론과 끝까지 두는 탐색',offline:true}
 ];
+/** What a visitor can choose: Belief Net needs the weights and up to 24 seconds a turn, more than the free server gives. */
+export const PAGE_MODELS=AI_MODELS.filter(m=>!m.offline);
 export const isAiModel=id=>AI_MODELS.some(model=>model.id===id);
 
 export const COLORS=['red','blue','yellow','black']; export const LABELS={red:'빨강',blue:'파랑',yellow:'노랑',black:'검정',joker:'조커'};

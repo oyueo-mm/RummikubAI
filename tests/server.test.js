@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createGame,playerObservation,takeAiTurn,verifyHumanMove} from '../engine.js';
+import {createGame,playerObservation,takeAiTurn} from '../engine.js';
 import {CORE_MODELS,coreJudge,corePlan,encodeQuestion,weightsTag} from '../research/rummi-core.js';
 import {MAX_ASKS,ServerError,createRemote} from '../research/remote.js';
 import {checkAsk,createHandler} from '../server/handler.js';
@@ -25,8 +25,6 @@ test('the server gives the same moves and grades as the AI on this machine',asyn
   assert.ok(sizes.every(n=>n<=MAX_ASKS)&&sizes[0]===MAX_ASKS,'questions share requests');
   const laid=list.map(obs=>corePlan(obs,CORE_MODELS['exact-max']).plan),graded=await Promise.all(list.map((obs,i)=>{const left=new Set(laid[i]?.remaining.map(t=>t.id));return remote.judge(obs,laid[i]?obs.rack.filter(t=>!left.has(t.id)):[]);}));
   list.forEach((obs,i)=>{const left=new Set(laid[i]?.remaining.map(t=>t.id)),own=coreJudge(obs,laid[i]?obs.rack.filter(t=>!left.has(t.id)):[]);assert.deepEqual(graded[i].plan,own.plan);for(const k of ['value','mine','second','risk','mineRisk','options'])assert.ok(near(graded[i][k],own[k]),k);});
-  const g=createGame(9);while(g.turn<20)takeAiTurn(g,g.active,'exact-max');
-  const {plan}=await remote.plan(playerObservation(g),'belief-net');if(plan)assert.ok(verifyHumanMove(g,plan.board,plan.remaining,g.active).valid);
 });
 test('games against the server are played to the end and only name what a player sees',async()=>{
   const seen=[],{handler}=connect(),remote=createRemote({server:'x',send:(url,o)=>{seen.push(o);return post(handler,o.body);}});
@@ -41,7 +39,7 @@ test('bad, foreign and too many questions are refused',async()=>{
   assert.equal(await status({v:1,asks:[good]}),200);
   assert.equal(await status({v:1,asks:[good]},{origin:'https://other.test'}),403);assert.equal(await status({v:1,asks:[good]},{}),403);
   const bytes=change=>{const b=Buffer.from(good.bytes,'base64');change(b);return{...good,bytes:b.toString('base64')};};
-  for(const bad of [bytes(b=>{b[0]=3;}),bytes(b=>{b[107]++;}),bytes(b=>{b[113]=7;}),bytes(b=>{b[108]=2;}),{...good,bytes:good.bytes.slice(0,40)},{...good,bytes:'*'},{...good,model:'exact-max'},{...good,seed:-1},{...good,judge:true},null])assert.throws(()=>checkAsk(bad),{message:'bad-question'});
+  for(const bad of [bytes(b=>{b[0]=3;}),bytes(b=>{b[107]++;}),bytes(b=>{b[113]=7;}),bytes(b=>{b[108]=2;}),{...good,bytes:good.bytes.slice(0,40)},{...good,bytes:'*'},{...good,model:'exact-max'},{...good,seed:-1},{...good,judge:true},bytes(b=>{b[53]++;b[107]--;}),null])assert.throws(()=>checkAsk(bad),{message:'bad-question'});
   for(const body of ['{','null',{v:1,asks:[]},{v:1,asks:Array(MAX_ASKS+1).fill(good)},{v:1,asks:[null]},{v:2,asks:[good]},{v:1,asks:[good,{...good,model:'belief-net'}]},'x'.repeat(20000)])assert.equal(await status(body),400);
   assert.equal((await handler(new Request('https://ai.test/',{method:'DELETE'}))).status,405);
   const text=JSON.stringify(await(await post(handler,{v:1,asks:[good]})).json())+JSON.stringify(await(await handler(new Request('https://ai.test/'))).json());assert.ok(text.length<600,'answers are small');
@@ -58,6 +56,9 @@ test('a lost answer is asked again, a heavy request in halves, and a dead server
   await Promise.all([1,2,3,4].map(()=>over(1).plan(obs,'value-net')));calls=[];
   const one=over(1);await Promise.all([1,2,3,4].map(()=>one.plan(obs,'value-net')));assert.deepEqual(calls.slice(0,3),[4,2,2]);assert.equal(calls.length,7);
   calls=[];const dead=over(0);await assert.rejects(dead.plan(obs,'value-net'),e=>e.code==='unreachable');assert.equal(calls.length,3);
+  const broken=connect({spend:async()=>{throw Error('down');}});assert.equal((await broken.handler(new Request('https://ai.test/'))).status,503);
+  const [a,b]=positions(4,['greedy','greedy']),{seed}=ask(a),picky=createRemote({server:'x',wait:async()=>{},send:async(url,o)=>o.body.includes('"seed":'+seed+',')?new Response('',{status:400}):post(handler,o.body)});
+  const [refused,fine]=await Promise.allSettled([picky.plan(a,'value-net'),picky.plan(b,'value-net')]);assert.equal(refused.reason.code,'unreachable');assert.equal(fine.status,'fulfilled','one refused question does not take the others with it');
 });
 test('the published files hold no weights',()=>{
   const data=fs.readFileSync(new URL('../research/rummi-data.js',import.meta.url),'utf8');assert.ok(!/WEIGHT/.test(data)&&data.length<400000);

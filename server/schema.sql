@@ -4,6 +4,7 @@ alter table public.asked enable row level security; -- no policy: only the serve
 revoke all on public.asked from anon, authenticated;
 create or replace function public.spend(who text, more integer) returns integer
 language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
 declare total integer;
 begin
   if more = 0 or random() < 0.01 then delete from public.asked a where a.day < current_date - 1; end if;

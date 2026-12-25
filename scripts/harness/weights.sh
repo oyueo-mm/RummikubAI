@@ -5,10 +5,10 @@ set -eu
 cd "$(dirname "$0")/../.."
 if [ "${1:-open}" = close ]; then
   shift
-  for f; do cp "$f" "$f.enc"; sh scripts/harness/seal.sh close "$f.enc"; [ "$(head -c 8 "$f.enc")" = Salted__ ] || { rm -f "$f.enc"; echo "not encrypted: is WEIGHTS_KEY set?" >&2; exit 1; }; done
+  for f; do cp "$f" "$f.enc"; sh scripts/harness/seal.sh close "$f.enc" || { rm -f "$f.enc"; exit 1; }; touch "$f"; done
   exit
 fi
 for f in core/weights/*.bin.enc; do
-  [ -f "${f%.enc}" ] && continue
+  [ -f "${f%.enc}" ] && [ ! "$f" -nt "${f%.enc}" ] && continue
   cp "$f" "${f%.enc}.part"; sh scripts/harness/seal.sh open "${f%.enc}.part" && mv "${f%.enc}.part" "${f%.enc}" || { rm -f "${f%.enc}.part"; exit 1; }
 done

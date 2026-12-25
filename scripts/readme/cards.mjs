@@ -28,7 +28,7 @@ const cards=[
     return{body:rect(24,86,W-48,60,12,TABLE.edge)+mine.map((_,i)=>back(x(i),93.5,w)).join('')+rect(24,154,W-48,60,12,TABLE.rack)+mine.map(([a,b],i)=>`<g class="o${i}">${tile(x(i),161.5,w,a,b)}</g>`).join(''),
       css:mine.map((_,i)=>`.o${i}{transform-box:fill-box;transform-origin:center;animation:o${i} 5s -1.8s infinite}@keyframes o${i}{0%,${4+i*2}%{transform:scaleX(0)}${10+i*2}%,${84+i}%{transform:none}${90+i}%,100%{transform:scaleX(0)}}`).join('')};}],
   // node bench/matchup.mjs 100 9000 exact-max strategic-plus의 결과
-  ['compare','AI 비교','AI 13종 중 둘을 골라 최대 100판을 붙입니다',c=>{
+  ['compare','AI 비교','AI 12종 중 둘을 골라 최대 100판을 붙입니다',c=>{
     const cell=13,gap=3.2,cols=20,left=(W-cols*(cell+gap)+gap)/2;let body='';
     for(let i=0;i<100;i++)body+=rect(left+i%cols*(cell+gap),88+Math.floor(i/cols)*(cell+gap),cell,cell,3,i<84?c.mark:TABLE.accent,` class="z" style="animation-delay:${(i*.02).toFixed(2)}s"`);
     return{body:body+text(24,202,'Exact Max 84승',{fill:c.ink,size:15,weight:700})+text(W-24,202,'Strategic+ 16승',{fill:c.sub,size:15,weight:600,anchor:'end'}),css:'.z{animation:z .3s both}@keyframes z{from{opacity:0}}'};}]

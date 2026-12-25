@@ -365,6 +365,12 @@ const checks={
     await page.route('**/ai',route=>route.fulfill({status:429}));await page.click('[data-action="draw"]');assert.match(await page.locator('.dialog.server').innerText(),/오늘은 여기까지/);
     await page.click('[data-action="server-swap"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/어려움/);const now=await save(page);assert.equal(now.mode,'exact-max');assert.ok(now.tape.swap>1);
   },
+  async 'watching a match while the server thinks about the own game loses neither'(browser){
+    const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="start-ai"]');await myTurn(page);
+    await page.route('**/ai',async route=>{await new Promise(ok=>setTimeout(ok,1500));await route.continue().catch(()=>{});});
+    await page.click('[data-action="draw"]');await page.click('[data-tab="spectate"]');await page.click('[data-action="watch-toggle"]');await turnShown(page,1);
+    await page.click('[data-tab="play"]');await myTurn(page);assert.equal((await save(page)).game.turn,3);
+  },
   async 'dialogs trap focus, close with Escape and give focus back'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="help"]');
     assert.ok(await page.evaluate(()=>document.querySelector('.app-shell').inert&&document.activeElement.closest('.dialog')));

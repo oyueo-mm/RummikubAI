@@ -46,6 +46,10 @@ jobs:
           path: core/trained
           run-id: ${{ fromJSON(needs.plan.outputs.config).weights_run }}
           github-token: ${{ github.token }}
+      - if: fromJSON(needs.plan.outputs.config).weights_run
+        env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/seal.sh open core/trained/*/value.bin
       - name: Self-play training
         env:
           LAMBDA: ${{ matrix.v.lambda }}
@@ -71,8 +75,13 @@ jobs:
         env:
           INIT: ${{ matrix.v.init }}
         run: ./core/target/release/arena safe:value.bin:64:8 "safe:$INIT:64:8" 3000 31000000
+      - if: always() # a cancelled run still leaves its last weights
+        id: seal
+        env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/seal.sh close value.bin
       - uses: actions/upload-artifact@v4
-        if: always() # a cancelled run still leaves its last weights
+        if: always() && steps.seal.outcome == 'success' # never publish readable weights
         with:
           name: value-${{ matrix.v.name }}
           path: value.bin

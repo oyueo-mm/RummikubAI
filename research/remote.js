@@ -2,9 +2,8 @@
 import {CORE_MODELS,encodeQuestion,readAnswer} from './rummi-core.js';
 /** Public address of the server (server/handler.js); the weights stay there. */
 export const SERVER='';
-/** Questions in one request. A search counts as a full request: the server allows about two seconds of computing. */
+/** Questions in one request: the server allows about two seconds of computing, and a hard one takes 0.2. */
 export const MAX_ASKS=4;
-export const costOf=model=>model==='belief-net'?MAX_ASKS:1;
 
 /** `code` is 'too-many' when the day's allowance is used up, else 'unreachable'. */
 export class ServerError extends Error{
@@ -16,15 +15,16 @@ const base64=bytes=>btoa(String.fromCharCode(...bytes));
 /** Questions that come within a few milliseconds share a request. */
 export function createRemote({server=SERVER,send=(url,options)=>fetch(url,options),wait=pause,timeout=8000,tries=3}={}){
   let queue=[],timer=null;
+  /** The answers, or null when asking again may help. */
   async function post(asks){
-    let reply;
-    try{reply=await send(server,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(timeout),body:JSON.stringify({v:1,asks})});}
-    catch{return null;}
-    if(reply.status===429)throw new ServerError('too-many');
-    if(reply.status===400)throw Error('the server refused the question');
-    if(!reply.ok)return null;
-    const body=await reply.json().catch(()=>null);
-    return body?.answers?.length===asks.length?body:null;
+    const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),timeout);
+    try{
+      const reply=await send(server,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',signal:stop.signal,body:JSON.stringify({v:1,asks})});
+      if(reply.status===429)throw new ServerError('too-many');
+      const body=reply.ok?await reply.json():null;
+      return body?.answers?.length===asks.length?body:null;
+    }catch(error){if(error instanceof ServerError)throw error;return null;}
+    finally{clearTimeout(timer);}
   }
   async function deliver(batch,left=tries){
     try{
@@ -39,7 +39,7 @@ export function createRemote({server=SERVER,send=(url,options)=>fetch(url,option
   }
   function flush(){
     timer=null;
-    while(queue.length){let n=0,cost=0;while(n<queue.length&&(cost+=costOf(queue[n].ask.model))<=MAX_ASKS)n++;deliver(queue.splice(0,n));}
+    while(queue.length)deliver(queue.splice(0,MAX_ASKS));
   }
   function put(obs,model,placed){
     const {bytes,seed}=encodeQuestion(obs,CORE_MODELS[model],placed);

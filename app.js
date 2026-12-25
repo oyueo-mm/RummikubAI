@@ -1,4 +1,4 @@
-import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,drawFor,endTurn,AI_MODELS} from './engine.js';
+import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,drawFor,endTurn,PAGE_MODELS} from './engine.js';
 import {CORE_MODELS,NET_MODELS,corePlan,coreReady} from './research/rummi-core.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
 import {pairedBootstrapCI} from './matchup.js';
@@ -27,7 +27,7 @@ const storage=(()=>{try{return window.localStorage;}catch{return null;}})();
 const readStore=key=>{try{return JSON.parse(storage?.getItem(key)||'null');}catch{return null;}};
 const writeStore=(key,value)=>{try{if(value===null)storage?.removeItem(key);else storage?.setItem(key,JSON.stringify(value));}catch{}};
 const audio=createSoundSystem({AudioContextCtor:window.AudioContext||window.webkitAudioContext,storage});
-const isModel=id=>AI_MODELS.some(m=>m.id===id);
+const isModel=id=>PAGE_MODELS.some(m=>m.id===id);
 const TABS=['home','play','review','spectate','compare'];
 const VERSION=import.meta.url.match(/\/v-([\w-]+)\//)?.[1]||'dev';
 
@@ -43,7 +43,7 @@ let demo=null,demoTimer=null;
 /* A turn on show: melds appear one by one while `game` still holds the position before it. */
 let act=null,laid=0,stage=null,coming=[];
 /* The turn being computed: a press meanwhile (hurry) shows it at once; `asked` tells answers that came too late. */
-const thinker=createThinker();let hurry=false,asked=0;
+const thinker=createThinker(),watcher=createThinker();let hurry=false,asked=0;
 /* Two players on one device: what the other player just laid. */
 let passed=[];
 /* The running game's record, the reel under review, and when the current turn began. */
@@ -342,7 +342,7 @@ function aiTurn(motion={}){
   nextAiTimer=setTimeout(async()=>{
     const {error,game:next,result}=await answer,held=game.racks[1].length;
     if(ref!==game||gameMode!=='ai')return;
-    if(error){busy=false;if(error.code){if(tab!=='play')return;trouble=error.code;modal='server';}else notice={text:'AI 오류: '+error.message,error:true};render();return;}
+    if(error){busy=false;if(tab!=='play')return;console.warn(error);trouble=error.code||'failed';if(modal)notice={text:'AI가 아직 두지 못했어요.',error:true,action:{id:'server-retry',label:'다시 시도'}};else modal='server';render();return;}
     if(tape?.engine&&result.engine)tape.engine.weights=result.engine;
     const steps=turnSteps(game.board,next.board),placed=steps.flatMap(s=>s.placed),speed=turnSpeed(steps),motionOf=step=>({order:step.placed,carried:step.carried,from:'opponent',staged:true,human:true,speed,onLand:()=>audio.play('ai')});
     if(steps.length)next.board=steps.at(-1).board;
@@ -447,7 +447,7 @@ async function watchNext(){
   if(reelEnded(r)){pauseWatch();render();return;}
   const previous=r.game;
   try{if(r.cursor<r.records.length)seekSpectator(r,r.cursor+1);else{
-    const position=structuredClone(r.engine||r.game),played=await thinker.ask(position,r.models[position.active]);
+    const position=structuredClone(r.engine||r.game),played=await watcher.ask(position,r.models[position.active]);
     if(mine!==asked||reel()!==r)return;
     r.game=position;stepSpectator(r,g=>{Object.assign(g,played.game);return played.result;});r.engine=structuredClone(r.game);
   }}
