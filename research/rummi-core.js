@@ -69,19 +69,38 @@ function rebuildBoard(board,placed){
   const made=arrange([...board.filter((_,k)=>loose.has(k)).flat(),...placed],false);
   return made&&[...board.filter((_,k)=>!loose.has(k)).map(m=>m.slice()),...made];
 }
+const seedOf=obs=>(obs.turn*2654435761+obs.rack.reduce((h,t)=>Math.imul(h^typeOf(t),16777619),2166136261))>>>0;
+/** Fill the shared buffer with a position; returns where the next field goes. */
+function writePosition(obs,events){
+  const b=io();let p=2*NT;
+  b.set(counts(obs.rack),0);b.set(counts(obs.board.flat()),NT);
+  for(const x of [obs.opponentTileCount,obs.bagCount,+obs.opened,+obs.opponentOpened,Math.min(2,obs.passes||0),streak(obs,obs.player),streak(obs,1-obs.player),events])b[p++]=x;
+  return p;
+}
 /** Returns {plan,value}; plan is null when the best action is to draw. */
 export function corePlan(obs,config){
   if(!core)return null;
-  const b=io(),table=obs.board.flat(),events=opponentDraws(obs);
-  b.set(counts(obs.rack),0);b.set(counts(table),NT);
-  let p=2*NT;
-  for(const x of [obs.opponentTileCount,obs.bagCount,+obs.opened,+obs.opponentOpened,Math.min(2,obs.passes||0),streak(obs,obs.player),streak(obs,1-obs.player),events.length])b[p++]=x;
+  const events=opponentDraws(obs),b=io();
+  let p=writePosition(obs,events.length);
   for(const e of events){b.set(e.table,p);p+=NT;b[p++]=+e.opened;b[p++]=e.sinceDraws;b.set(e.since,p);p+=NT;}
-  const seed=(obs.turn*2654435761+obs.rack.reduce((h,t)=>Math.imul(h^typeOf(t),16777619),2166136261))>>>0;
-  const play=core.decide(config.worlds,config.keep,config.horizon,config.prior,config.margin,seed),value=core.last_value();
-  if(!play)return{plan:null,value};
+  const play=core.decide(config.worlds,config.keep,config.horizon,config.prior,config.margin,seedOf(obs)),value=core.last_value();
+  return{plan:play?planOf(obs):null,value};
+}
+/** The tiles for the counts the core left in the shared buffer, laid out on the table. */
+function planOf(obs){
   const want=io().slice(0,NT),placed=[],remaining=[];
   for(const t of obs.rack){const k=typeOf(t);if(want[k]){want[k]--;placed.push(t);}else remaining.push(t);}
   const board=obs.opened?rebuildBoard(obs.board,placed):[...obs.board.map(m=>m.slice()),...arrange(placed,true)];
-  return{plan:{board,remaining,used:placed.length},value};
+  return{board,remaining,used:placed.length};
+}
+/** What the default AI thinks of a turn that was already played: `placed` holds the tiles laid, empty for a draw or pass.
+ *  value and mine are the chances to win after the best move and after the one played, risk and mineRisk the chances that
+ *  the opponent goes out next turn; second is the best of the other moves. null means not known. */
+export function coreJudge(obs,placed,config=CORE_MODELS['value-net']){
+  if(!core)return null;
+  const p=writePosition(obs,0),b=io();
+  b[p]=placed.length?1:0;b.set(counts(placed),p+1);
+  const play=core.judge(config.worlds,config.keep,seedOf(obs));
+  const [value,mine,second,risk,mineRisk,options]=[0,1,2,3,4,5].map(i=>core.judged(i)),known=x=>x<0?null:x;
+  return{plan:play?planOf(obs):null,value,mine,second:known(second),risk:known(risk),mineRisk:known(mineRisk),options};
 }
