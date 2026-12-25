@@ -15,20 +15,18 @@ jobs:
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
-      PROJECT: tile-ai-server
+      # The one project (tile-ai-server) this may touch; the token opens nothing else.
+      VERCEL_ORG_ID: team_5d9j3Be183hpjplX8uyfPKsP
+      VERCEL_PROJECT_ID: prj_et870Ividv4Ai2jdhVqG8FYXYYwc
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: '[ -n "$VERCEL_TOKEN" ] || { echo "VERCEL_TOKEN is missing"; exit 1; }'
-      # Only ever touches this one project of the account.
-      - run: npx --yes vercel@latest link --yes --project "$PROJECT" --token "$VERCEL_TOKEN"
       - run: node scripts/build-server.mjs .vercel/output
       - run: npx --yes vercel@latest deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
-      - run: npx --yes vercel@latest project inspect "$PROJECT" --token "$VERCEL_TOKEN" || true
       - run: |
           node -e "
-            const {projectId,orgId}=JSON.parse(require('fs').readFileSync('.vercel/project.json'));
-            fetch('https://api.vercel.com/v9/projects/'+projectId+'/domains?teamId='+orgId,{headers:{authorization:'Bearer '+process.env.VERCEL_TOKEN}}).then(r=>r.json()).then(x=>console.log('server=https://'+x.domains[0].name+'/api/move'));" | tee -a "$GITHUB_ENV"
+            fetch('https://api.vercel.com/v9/projects/'+process.env.VERCEL_PROJECT_ID+'/domains',{headers:{authorization:'Bearer '+process.env.VERCEL_TOKEN}}).then(r=>r.json()).then(x=>console.log('server=https://'+x.domains[0].name+'/api/move'));" | tee -a "$GITHUB_ENV"
       - run: node server/check.mjs "$server"
