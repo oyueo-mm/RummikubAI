@@ -2,6 +2,8 @@
 import {createSpectator,spectatorFinished,stepSpectator} from '../../spectator.js';
 import {playerObservation} from '../../engine.js';
 import {CORE_MODELS,corePlan} from '../../research/rummi-core.js';
+import {useWeights} from '../../server/weights.mjs';
+await useWeights();
 export const SEED=20261123;
 export function replay(){
   const state=createSpectator(SEED,['value-net','strategic-plus']),hands=[[[0,14]],[[0,14]]],held=[],values=[];let before,laid=0;

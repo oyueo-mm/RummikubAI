@@ -29,6 +29,10 @@ jobs:
         v: ${{ fromJSON(needs.plan.outputs.config).variants }}
     steps:
       - uses: actions/checkout@v4
+      # core/weights is stored encrypted.
+      - env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/weights.sh
       - name: Test and build the core
         run: |
           cd core

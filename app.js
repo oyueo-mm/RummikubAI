@@ -1,6 +1,5 @@
 import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,drawFor,endTurn,AI_MODELS} from './engine.js';
-import {CORE_MODELS,corePlan,coreReady} from './research/rummi-core.js';
-import {WEIGHTS_BASE64} from './research/rummi-data.js';
+import {CORE_MODELS,NET_MODELS,corePlan,coreReady} from './research/rummi-core.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
 import {pairedBootstrapCI} from './matchup.js';
 import {startDraft,copyDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
@@ -20,7 +19,7 @@ import {CHALLENGE_QUERY,NAME} from './ui/brand.js';
 import {createCollector} from './ui/collect.js';
 import {DAILY_AI,dailyGame,dailyResult,dailyText,dayLabel,dayOf,dayStart,decodeDaily,encodeDaily,streakOf} from './ui/daily.js';
 import {isRating,rate,rateAll,unrated} from './ui/rating.js';
-import {challengeView,compareView,duelView,gamesView,handoffView,helpView,homeView,newGameView,levelOf,opponentName,playView,privacyView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
+import {challengeView,compareView,duelView,gamesView,handoffView,helpView,homeView,newGameView,levelOf,opponentName,playView,privacyView,recordNames,rematchView,resultView,sharedView,shareView,serverView,shellView,spectateView,toastView} from './ui/views.js';
 import {isSavedGame} from './ui/save.js';
 
 const root=document.getElementById('app');
@@ -56,6 +55,8 @@ const analyst=createAnalyst({onProgress(found){if(tab==='review'&&found===study)
 let sending=null,shared=null,duel=null,queued=null,rival=null;
 /* A friend's result for the daily deal being played, what the last game did to the rating, and whether erasing was asked for once. */
 let friend=null,gain=null,erasing=false;
+/* Why the AI server did not answer (see research/remote.js). */
+let trouble=null;
 /* True while a visitor who followed the challenge link (?hard) has not started yet. */
 let challenged=new URLSearchParams(location.search).has(CHALLENGE_QUERY.slice(1));
 const reel=()=>tab==='review'?review:watch;
@@ -94,6 +95,7 @@ function overlayView(){
   if(modal==='games')return gamesView({games:pastGames()});
   if(modal==='challenge')return challengeView({tally:tallyText('value-net'),hand:show.rack.slice(-5)});
   if(modal==='share')return shareView({...sending,native:!!navigator.share&&matchMedia('(pointer: coarse)').matches});
+  if(modal==='server')return serverView({code:trouble,daily:!!dailyRunning()});
   if(modal==='shared')return sharedView({record:shared.record});
   if(modal==='rematch')return rematchView({title:queued.title,daily:!!dailyRunning()});
   if(tab!=='play')return '';
@@ -193,12 +195,9 @@ function restoreGame(){
 /** A saved or backgrounded game may still owe the AI its move. */
 function wakeGame(){if(gameMode==='ai'&&game.active===1&&!game.finished&&!busy)aiTurn();}
 /* ---------- records ---------- */
-let weightsHash='';
-/** Which engine a recorded AI used (FNV-1a over the weights, plus its options). */
+/** Which engine a recorded AI uses; the server names its weights with the first answer. */
 function engineOf(id){
-  if(!CORE_MODELS[id])return null;
-  if(!weightsHash){let h=0x811c9dc5;for(let i=0;i<WEIGHTS_BASE64.length;i++)h=Math.imul(h^WEIGHTS_BASE64.charCodeAt(i),0x01000193);weightsHash=(h>>>0).toString(16).padStart(8,'0');}
-  return{weights:weightsHash,options:CORE_MODELS[id]};
+  return CORE_MODELS[id]?{weights:null,options:CORE_MODELS[id]}:null;
 }
 function beginTurn(){turnBegan=performance.now();hinted=false;}
 /** Every finished game stays on this device; it is also sent for training unless the player opted out. */
@@ -328,7 +327,7 @@ function requestGame(which){if(challenged)leaveChallenge();pending=which;if(inPr
 function advanceHuman(){handoff=false;beginTurn();resetDraft();recent=new Set(passed);audio.play('pick');render();}
 function finishGame(){
   const before=loadRating();handoff=false;archive();saveGame();if(lastRecord)rateGame(before,lastRecord);
-  if(gameMode==='ai'&&!rival){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
+  if(gameMode==='ai'&&!rival&&!lastRecord?.swap){const all=readStore('rummikubai-record')||{},own={w:0,l:0,d:0,...all[mode]};own[game.winner===null?'d':game.winner===0?'w':'l']++;writeStore('rummikubai-record',{...all,[mode]:own});}
   const ref=game;resultTimer=setTimeout(()=>{if(ref!==game)return;resultOpen=true;if(game.winner!==null&&(gameMode==='local'||game.winner===0))audio.play('win');render();if(gameMode==='ai'&&game.winner===0)celebrate();},900);
 }
 function afterHumanTurn(motion,note='',placed=[]){
@@ -343,7 +342,8 @@ function aiTurn(motion={}){
   nextAiTimer=setTimeout(async()=>{
     const {error,game:next,result}=await answer,held=game.racks[1].length;
     if(ref!==game||gameMode!=='ai')return;
-    if(error){busy=false;notice={text:'AI 오류: '+error.message,error:true};render();return;}
+    if(error){busy=false;if(error.code){if(tab!=='play')return;trouble=error.code;modal='server';}else notice={text:'AI 오류: '+error.message,error:true};render();return;}
+    if(tape?.engine&&result.engine)tape.engine.weights=result.engine;
     const steps=turnSteps(game.board,next.board),placed=steps.flatMap(s=>s.placed),speed=turnSpeed(steps),motionOf=step=>({order:step.placed,carried:step.carried,from:'opponent',staged:true,human:true,speed,onLand:()=>audio.play('ai')});
     if(steps.length)next.board=steps.at(-1).board;
     const commit=()=>{
@@ -522,13 +522,14 @@ function runBenchmark(){
   let next=0;
   const fail=message=>{if(run!==compareRun)return;stopBenchmark();inform('비교 중 오류: '+message,true);};
   const send=worker=>{if(next<total)worker.postMessage({index:next++,seed,models:compareModels.slice()});};
-  const count=Math.min(4,total,Math.max(1,(navigator.hardwareConcurrency||2)-1));
+  // Games against the server run side by side, so that their questions share requests.
+  const asks=compareModels.some(id=>NET_MODELS.has(id)),open=asks?8:1,count=Math.min(asks?2:4,total,Math.max(1,(navigator.hardwareConcurrency||2)-1));
   for(let k=0;k<count;k++){
     const worker=new Worker(new URL('./ui/compare-worker.js',import.meta.url),{type:'module'});workers.push(worker);
     worker.onerror=event=>fail(event.message||'시작하지 못했어요.');
     worker.onmessage=({data})=>{
       if(run!==compareRun)return;
-      if(data.ready)return send(worker);
+      if(data.ready){for(let i=0;i<open;i++)send(worker);return;}
       if(data.error)return fail(data.error);
       experiment[data.result]++;experiment.outcomes[data.index]=data.result;experiment.done++;if(data.capped)experiment.capped++;
       if(experiment.done===total)stopBenchmark();else send(worker);
@@ -550,6 +551,9 @@ const ACTIONS={
   'share-game':()=>openShare(tab==='review'?review.record:lastRecord),
   'copy-link':copyLink,
   skip:()=>act?.finish(),
+  'server-retry':()=>{modal=null;clearNotice();wakeGame();},
+  /** The game goes on with the strongest AI that needs no server. */
+  'server-swap':()=>{modal=null;if(tape){tape.ai='exact-max';tape.engine=engineOf('exact-max');tape.swap=game.turn;}mode='exact-max';wakeGame();},
   accept:()=>{prefs.choice='value-net';savePrefs();modal=null;requestGame('ai');},
   'send-link':sendLink,
   'review-next':()=>{const turn=nextMoment(momentsOf(review,study.entries),review.cursor);if(turn)watchSeek(turn);},
@@ -572,7 +576,7 @@ const ACTIONS={
   restart:()=>{if(!modal)pending=gameMode;freshGame();},
   settings:()=>{pending=gameMode;modal='new';render();},
   help:()=>{modal='help';render();},
-  close:()=>{if(modal==='shared'||modal==='duel')setHash('');if(modal==='help'&&challenged)modal='challenge';else if(modal){if(modal==='challenge')leaveChallenge();modal=null;}else resultOpen=false;render();},
+  close:()=>{if(modal==='server')notice={text:'AI 차례예요.',error:false,action:{id:'server-retry',label:'다시 시도'}};if(modal==='shared'||modal==='duel')setHash('');if(modal==='help'&&challenged)modal='challenge';else if(modal){if(modal==='challenge')leaveChallenge();modal=null;}else resultOpen=false;render();},
   sound:()=>{audio.setEnabled(!audio.isEnabled());if(audio.isEnabled())audio.play('pick');render({});},
   'watch-toggle':toggleWatch,
   'watch-step':()=>{if(!watchRunning&&!act&&!reelEnded(reel()))watchNext();},

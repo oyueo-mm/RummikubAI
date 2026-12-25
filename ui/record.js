@@ -10,8 +10,9 @@
  *   left     points left in both hands
  *   daily    number of the day when it was that day's shared deal (see daily.js)
  *   again    1 when the person chose to play a deal they had already seen
+ *   swap     turn from which `ai` stood in for the AI on the server, which could not be reached
  *   quit     seat that left an unfinished game; it stopped after turns.length turns
- *   engine   hash of the network weights and the options in rummi-core.js that the AI played with
+ *   engine   tag of the network weights (null when the AI has none) and the options in rummi-core.js that it played with
  */
 import {buildTiles,drawFor,endTurn,rackPenalty,verifyHumanMove} from '../engine.js';
 export const RULES='2p-open30-joker0';

@@ -4,6 +4,8 @@ import {closeRecord,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {CORE_MODELS,coreJudge,corePlan} from '../research/rummi-core.js';
 import {GRADES,accuracyOf,answerOf,betterFrame,chancesOf,commentOf,gradeOf,gradesOf,momentsOf,nextMoment,questionOf,summaryOf} from '../ui/review.js';
 import {createAnalyst} from '../ui/analyst.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 function reelOf(seed,models,turns=200){
   const game=createGame(seed),record=startRecord(game,{mode:'ai',ai:models[1],id:'g'+seed,at:0});
   while(!game.finished&&record.turns.length<turns){const p=game.active,{action}=takeAiTurn(game,p,models[p]);recordTurn(record,p,action,game);}
@@ -59,7 +61,7 @@ test('the graph runs from the first turn to the real result; the summary counts 
 test('the analyst asks for each turn once, continues after a stop and reports a broken worker',()=>{
   const {reel}=games[0],total=reel.records.length,asked=[];let limit=10,broken=false,last=null;
   const open=()=>{const w={terminate(){w.dead=true;},postMessage({index}){asked.push(index);if(asked.length<=limit)queueMicrotask(()=>!w.dead&&w.onmessage({data:{index,entry:entry(.5,.5)}}));}};queueMicrotask(()=>!w.dead&&(broken?w.onerror():w.onmessage({data:{ready:true}})));return w;};
-  const analyst=createAnalyst({open,size:()=>2,onProgress:s=>{last=s;}}),settle=()=>new Promise(r=>setTimeout(r,20));
+  const analyst=createAnalyst({open,slots:2,onProgress:s=>{last=s;}}),settle=()=>new Promise(r=>setTimeout(r,20));
   return (async()=>{
     analyst.study(reel);await settle();analyst.stop();const done=last.done;assert.equal(done,10);assert.equal(reel.records[asked[0]].player,0);
     asked.length=0;limit=1e9;const again=analyst.study(reel);assert.equal(again.done,done);await settle();

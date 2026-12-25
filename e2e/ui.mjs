@@ -8,12 +8,24 @@ import {buildTiles,createGame,takeAiTurn,validateMeld} from '../engine.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {encodeGame} from '../ui/share.js';
 import {dailyGame,dayStart} from '../ui/daily.js';
+import {createHandler} from '../server/handler.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 const engine=process.env.BROWSER||'chromium',launcher=createRequire(import.meta.url)('playwright')[engine];
 
 const site=path.resolve(process.env.SITE||path.resolve(import.meta.dirname,'..')),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
+/** The AI server runs here too: the page's copy of research/remote.js gets this address. */
+const answer=createHandler({origins:['page'],log:{error(){}}});
+async function askAI(req,res){
+  const parts=[];for await(const part of req)parts.push(part);
+  const reply=await answer(new Request('http://x/',{method:'POST',body:Buffer.concat(parts),headers:{origin:'page'}}));
+  res.writeHead(reply.status,{'content-type':'application/json'}).end(await reply.text());
+}
 const server=http.createServer((req,res)=>{
+  if(req.url==='/ai')return void askAI(req,res);
   const file=path.join(site,decodeURIComponent(new URL(req.url,'http://x').pathname).replace(/\/$/,'/index.html'));
   if(!file.startsWith(site+path.sep)||!fs.existsSync(file)){res.writeHead(404).end();return;}
+  if(file.endsWith(path.join('research','remote.js'))){res.writeHead(200,{'content-type':'text/javascript'}).end(fs.readFileSync(file,'utf8').replace(/SERVER='[^']*'/,"SERVER='"+url+"ai'"));return;}
   res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});fs.createReadStream(file).pipe(res);
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
@@ -241,6 +253,8 @@ const checks={
     const lag=await page.evaluate(async()=>{let worst=0,last=performance.now();for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,10));worst=Math.max(worst,performance.now()-last);last=performance.now();}return worst;});
     await page.waitForSelector('[data-action="benchmark"]');assert.match(await page.locator('.duel-note').innerText(),/20 \/ 20판.*95% 구간/);
     assert.ok(lag<400,'main thread blocked for '+lag+'ms');
+    let requests=0;page.on('request',r=>{if(r.url().endsWith('/ai'))requests++;});await page.locator('[data-compare-model="0"]').selectOption('value-net');await page.click('[data-action="benchmark"]');
+    await page.waitForFunction(()=>/20 \/ 20판/.test(document.querySelector('.duel-note').textContent)&&document.querySelector('[data-action="benchmark"]'),null,{timeout:60000});assert.ok(requests>20&&requests<450,requests+' requests: games side by side share them');
     await page.locator('[data-compare-model="1"]').selectOption('strategic-plus');await page.click('[data-action="benchmark"]');await page.click('[data-tab="home"]');await page.click('[data-tab="compare"]');
     assert.equal(await page.locator('[data-action="benchmark-stop"]').count(),0);
   },
@@ -340,6 +354,15 @@ const checks={
     await page.waitForSelector('.tile-rain');await page.waitForSelector('.tile-rain',{state:'detached'});await page.click('.dialog [data-action="close"]');await page.click('[data-tab="home"]');assert.match(await page.locator('.level-about').innerText(),/1승 0패/);
     await page.click('.home-links [data-action="share"]');
     await page.click('[data-action="copy-link"]');assert.match(await page.locator('.toast').innerText(),/길게/);assert.ok(await page.evaluate(()=>{const f=document.querySelector('.link');return f.selectionEnd-f.selectionStart===f.value.length;}));
+  },
+  async 'without the AI server the game waits, can try again, or goes on with a level that runs on the device'(browser){
+    const page=await start(await browser.newContext(DESKTOP));
+    await page.route('**/ai',route=>route.fulfill({status:503}));
+    await page.click('[data-action="start-ai"]');await myTurn(page);await page.click('[data-action="draw"]');await page.waitForSelector('.dialog.server');
+    assert.equal((await save(page)).game.active,1,'the turn is still open');await page.click('[data-action="server-retry"]');await page.waitForSelector('.dialog.server',{state:'detached'});await page.waitForSelector('.dialog.server');
+    await page.keyboard.press('Escape');await page.unroute('**/ai');await page.click('.toast [data-action="server-retry"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/매우 어려움/);
+    await page.route('**/ai',route=>route.fulfill({status:429}));await page.click('[data-action="draw"]');assert.match(await page.locator('.dialog.server').innerText(),/오늘은 여기까지/);
+    await page.click('[data-action="server-swap"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/어려움/);const now=await save(page);assert.equal(now.mode,'exact-max');assert.ok(now.tape.swap>1);
   },
   async 'dialogs trap focus, close with Escape and give focus back'(browser){
     const page=await start(await browser.newContext(DESKTOP));await page.click('[data-action="help"]');

@@ -160,8 +160,9 @@ export function privacyView({share,erasing}){
     '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 힌트를 썼는지, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
     '<label class="toggle"><input type="checkbox" data-setting="share"'+(share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>'+
     '<h3>모으지 않는 것</h3><p>이름, 연락처, 계정, 위치, 실력 점수. 광고와 방문 분석 도구도 쓰지 않아요.</p>'+
-    '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub와 기록을 받는 구글에 전달돼요.</p>'+
+    '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub, 기록을 받는 구글, AI를 계산하는 Supabase에 전달돼요.</p>'+
     '<h3>링크로 보낼 때</h3><p>판이나 결과가 링크 안에 들어 있어요. 링크를 받은 사람은 누구나 볼 수 있어요.</p>'+
+    '<h3>매우 어려움 AI와 둘 때</h3><p>그 AI와 대국 리뷰는 서버에서 계산해요. 두는 쪽이 볼 수 있는 타일만 서울의 Supabase 서버로 보내고, 답을 준 뒤 저장하지 않아요. 하루 횟수를 세려고 IP 주소를 알아볼 수 없게 바꾼 값과 횟수를 이틀까지 보관해요.</p>'+
     '<p><a href="https://github.com/oyueo-mm/RummikubAI/issues" target="_blank" rel="noopener noreferrer">궁금한 점 남기기</a></p>',
     '<button type="button" class="button'+(erasing?' is-danger':'')+'" data-action="erase">'+(erasing?'정말 지우기':'기기의 기록 지우기')+'</button><button type="button" class="button is-main" data-action="close">확인</button>','help privacy');
 }
@@ -242,6 +243,12 @@ export function compareView(s){
 
 /* ---------- dialogs ---------- */
 const dialog=(title,body,footer,extra='')=>'<div class="backdrop" data-k="dialog-'+extra+'" data-action="close"><section class="dialog '+extra+'" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><header><h2 id="dialog-title">'+title+'</h2>'+iconButton('close','닫기',ICONS.close)+'</header><div class="dialog-body">'+body+'</div><footer>'+footer+'</footer></section></div>';
+/** The AI server did not answer: try again, or go on with an AI that runs on this device. A daily deal stays with its AI. */
+export function serverView({code,daily}){
+  const spent=code==='too-many';
+  return dialog(spent?'오늘은 여기까지 둘 수 있어요':'AI 서버에 연결하지 못했어요','<p>'+(spent?'매우 어려움 AI와 둘 수 있는 하루 횟수를 다 썼어요. 내일 오전 9시에 다시 이어 둘 수 있어요.':'두던 판은 그대로 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')+'</p>'+(daily?'':'<p>어려움 AI로 이어 두면 이 판은 전적과 실력 점수에 넣지 않아요.</p>'),
+    (daily?'':'<button type="button" class="button" data-action="server-swap">어려움 AI로 이어 하기</button>')+'<button type="button" class="button is-main" data-action="server-retry">다시 시도</button>','server');
+}
 const ending=daily=>daily?'지금 두던 오늘의 판은 그만둔 것으로 남고, 다시 둘 수 없어요.':'지금 두던 판은 끝나요.';
 export function newGameView(s){
   const option=(m,label,about)=>'<button type="button" data-mode="'+m.id+'" aria-pressed="'+(s.mode===m.id)+'">'+star(m.id)+'<b>'+(label||m.name)+'</b><small>'+(about||m.description)+'</small></button>';

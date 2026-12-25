@@ -1,11 +1,19 @@
 # RummikubAI — 최신 구현·연구 상태 (2026-11-24)
 
+## 2026-12-26 신경망을 서버로 옮김 v2.3 (최신)
+
+- `value-net`(매우 어려움)·`belief-net`과 대국 리뷰는 Supabase Edge Function(`server/`, 무료 요금제, 서울)이 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다.
+- 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 하루 1만 국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
+- 서버가 답하지 않으면 "다시 시도" 또는 "어려움 AI로 이어 하기"(`tape.swap`, 전적과 실력 점수에서 뺌). 오늘의 판은 다시 시도만 된다.
+- 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
+- 배포는 `.github/workflows/server.yml`. 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. 매일 한 번 방문해 무료 프로젝트가 멈추지 않게 한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
+
 ## 2026-12-25 학습 차수별 Elo
 
 - 1~11차의 Elo를 `docs/research/ELO.md`에 공개했다. 6차(지금 웹) 1,979, 8~11차 1,938~1,964. 12차와 신경망 평균은 넣지 않았다.
 - 새 차수를 더할 때는 시드 81000000부터 쓰고, 절댓값보다 6차와의 차이와 구간으로 말한다.
 
-## 2026-12-26 오늘의 판과 실력 점수 v2.2 (최신)
+## 2026-12-26 오늘의 판과 실력 점수 v2.2
 
 - `ui/daily.js`: 날짜 번호로 패를 만들고(한국 자정, 1번 = 2026-12-26) 결과, 연속 기록, 링크(`#d=번호-결과`), 보낼 글을 만든다. 서버는 쓰지 않는다. **`dailyGame`의 시드 식이나 `createGame`의 섞는 순서를 바꾸면 이미 보낸 링크의 패가 달라진다**(`tests/daily.test.js`가 막는다).
 - `ui/rating.js`: Glicko-1. 난이도별 점수와 근거는 `docs/research/PLAYER_RATING.md`. **기본 AI를 바꾸면 `value-net`의 점수도 고친다.** 그날의 AI가 바뀌면 같은 날 둔 사람끼리 상대가 달라지므로 자정 무렵에 올리는 편이 낫다.
@@ -15,7 +23,7 @@
 ## 2026-12-25 대국 리뷰 v2.1
 
 - 끝난 판을 열면 기본 AI가 모든 턴을 평가한다: 등급 6개, 정확도, 예상 승률 그래프, 아쉬운 수로 이동, AI라면 둔 수를 테이블에서 보기. 결과 창, 끝난 테이블, 지난 대국, 기보 파일, 받은 링크에서 열린다.
-- `core/src/review.rs`(WASM `judge`) → `coreJudge`(`research/rummi-core.js`) → `ui/review-worker.js`·`ui/analyst.js`(Worker 최대 3개) → `ui/review.js`(등급·문장·그래프 값) → `coachView`(`ui/views.js`).
+- `core/src/review.rs`(WASM `judge`) → `coreJudge`(`research/rummi-core.js`) → `ui/review-worker.js`·`ui/analyst.js`(Worker 1개, 계산은 서버) → `ui/review.js`(등급·문장·그래프 값) → `coachView`(`ui/views.js`).
 - **기본 AI를 바꿀 때:** `decide`의 기본 경로(`choose_safe`, `look_ahead`)를 바꾸면 `review.rs`도 같이 바꾼다. `tests/review.test.js`와 `review.rs`의 시험이 리뷰의 최선 수와 AI가 둔 수가 다르면 실패한다. 가중치만 바꾸면 고칠 것이 없다.
 - 새 WASM의 기본 AI 결정은 534턴에서 이전과 같았다. 62턴 한 판의 리뷰는 이 서버의 Chromium에서 약 1초였다. 실제 휴대폰의 시간은 미측정.
 - 예상 승률은 가치망의 예측이다. 자기 대국 12판에서 60~80%로 본 자리의 실제 승률은 약 49%였다(표본이 적고 같은 판의 자리가 겹침). 초반에는 양쪽 모두 65%쯤으로 본다. 등급은 두 수의 차이만 쓴다.

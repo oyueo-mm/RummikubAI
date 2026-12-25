@@ -1,4 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createSpectator,stepSpectator,seekSpectator,spectatorFinished,validateSpectator} from '../spectator.js';import {AI_MODELS,createGame,takeAiTurn} from '../engine.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 test('all models use unique ids and explicit honest model metadata',()=>{const ids=AI_MODELS.map(m=>m.id);assert.equal(ids.length,13);assert.equal(new Set(ids).size,13);for(const m of AI_MODELS)assert.ok(m.name&&m.family&&m.description);});
 test('spectator starts from a reproducible deal',()=>{const a=createSpectator(733,['greedy','strategic']),b=createSpectator(733,['greedy','strategic']);assert.deepEqual(a.game.racks,b.game.racks);assert.equal(a.history.length,0);assert.throws(()=>createSpectator(1,['mystery','greedy']));});
 test('spectator steps one AI turn at a time and validates physical tile conservation',()=>{const s=createSpectator(740,['greedy','random']);const before=s.game.turn;stepSpectator(s);assert.equal(s.history.length,1);assert.equal(s.last.player,0);assert.equal(s.last.turn,before);assert.ok(s.last.action==='draw'||s.last.action==='meld'||s.last.action==='pass');assert.ok(validateSpectator(s));});

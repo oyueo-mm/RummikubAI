@@ -45,6 +45,7 @@ jobs:
       WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
     steps:
       - uses: actions/checkout@v4
+      - run: sh scripts/harness/weights.sh # core/weights is stored encrypted
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - if: fromJSON(needs.plan.outputs.config).weights_run
         uses: actions/download-artifact@v4
@@ -95,6 +96,9 @@ jobs:
         against: ['safe:core/weights/value.bin:64:8:8', patient, hoarder, miser]
     steps:
       - uses: actions/checkout@v4
+      - env: # core/weights is stored encrypted
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/weights.sh
       - uses: actions/download-artifact@v4
         with:
           name: value-${{ fromJSON(needs.plan.outputs.config).name }}

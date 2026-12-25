@@ -19,6 +19,10 @@ jobs:
       MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
     steps:
       - uses: actions/checkout@v4
+      # core/weights is stored encrypted.
+      - env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/weights.sh
       - id: plan
         run: echo "weights_run=$(jq -r '.weights_run // empty' core/experiments/modal.json)" >> "$GITHUB_OUTPUT"
       # Weights land in core/trained/<artifact name>/value.bin.

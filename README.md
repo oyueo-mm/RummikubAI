@@ -83,7 +83,7 @@ Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 �
 
 ### 직접 확인하기
 
-Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 50승이 나옵니다.
+Strategic+와의 첫 50판은 아래 명령으로 재현합니다. 2분쯤 걸리고, 50승이 나옵니다. 신경망 파일은 공개하지 않으므로 지금은 프로젝트 안에서만 돌릴 수 있고, 공개 사이트에서는 누구나 "매우 어려움"과 직접 둘 수 있습니다.
 
 ```bash
 node bench/matchup.mjs 50 67000000 value-net strategic-plus
@@ -110,7 +110,7 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 3. **상대가 끝낼 위험을 뺍니다.** 유력한 8수마다 상대의 손패를 64가지로 가정해, 다음 차례에 전부 낼 수 있는 비율만큼 승률을 깎습니다.
 4. **더미가 비면 상대의 다음 수까지 봅니다.** 그때는 보이지 않는 타일이 모두 상대의 손패이므로, 상대의 가장 좋은 응수까지 계산합니다.
 
-솔버와 신경망은 Rust로 작성했고, 브라우저 안에서 WebAssembly로 돌아갑니다.
+솔버와 신경망은 Rust로 작성해 WebAssembly로 돌립니다. 솔버는 브라우저 안에서, 신경망은 서버에서 계산합니다. 학습한 신경망 파일은 공개하지 않습니다.
 
 <details>
 <summary>모델 13종 보기</summary>
@@ -196,13 +196,13 @@ AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 
 
 ## <img src="docs/readme/art/h6.svg" height="30" align="top" alt=""> 직접 실행하기
 
-빌드나 패키지 설치가 필요 없습니다. 웹 서버만 띄우면 됩니다.
+빌드나 패키지 설치가 필요 없습니다. 웹 서버만 띄우면 됩니다. "매우 어려움"과 대국 리뷰는 공개 사이트에서만 됩니다. 학습한 신경망이 필요한 시험과 대국은 그 파일이 없으면 실행되지 않습니다.
 
 ```bash
 git clone https://github.com/oyueo-mm/RummikubAI.git
 cd RummikubAI
 python3 -m http.server 8000   # http://localhost:8000
-npm test                      # 웹 엔진 시험, Node.js 20 이상
+npm test                      # 웹 엔진 시험, Node.js 20 이상 (일부는 신경망 파일 필요)
 npm run test:browser          # 화면 시험, Playwright 필요
 ```
 

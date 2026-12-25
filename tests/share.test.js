@@ -2,6 +2,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {AI_MODELS,createGame,takeAiTurn} from '../engine.js';
 import {closeRecord,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {decodeGame,encodeGame} from '../ui/share.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 function play(seed,models,limit=300,mode='ai'){
   const game=createGame(seed),record=startRecord(game,{mode,ai:models[1],id:'x',at:Date.UTC(2026,11,25,3,4)});
   while(!game.finished&&record.turns.length<limit){const p=game.active,{action}=takeAiTurn(game,p,models[p]);recordTurn(record,p,action,game,{});}
