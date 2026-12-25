@@ -262,3 +262,6 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin+weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r13fleet/value.bin:64:8:8 vs miser: games 1000 score 80.30% 95% CI [78.03,82.57] (pairs) ms/move 66.097 / 13.115 turns 127.9 A-holds/game 43.83
   safe:weights/value.bin+weights/value.bin+trained/value-r13fleet/value.bin:64:8:8 vs miser: games 1000 score 80.80% 95% CI [78.72,82.88] (pairs) ms/move 60.908 / 9.980 turns 126.8 A-holds/game 43.97
   safe:weights/value.bin+weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r13fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 57.10% 95% CI [54.40,59.80] (pairs) ms/move 39.444 / 36.058 turns 127.5 A-holds/game 38.36
+# 로그를 지우기 전에 옮긴 줄, run 51672521037과 51602520890
+  safe:trained/value-r6pool/value.bin:64:8:8 vs patient: games 2000 score 98.32% 95% CI [97.77,98.88] (pairs) ms/move 17.518 / 0.078 turns 84.1 A-holds/game 36.95
+  net:trained/value-r2l60/value.bin vs greedy: games 6000 score 93.30% 95% CI [92.69,93.91] (pairs) ms/move 7.507 / 0.012 turns 64.4 A-holds/game 19.44
