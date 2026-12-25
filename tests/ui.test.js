@@ -21,3 +21,15 @@ test('the home page says "best" only when the current AI beat every outside AI',
   assert.equal(strengthOf(null).proven,false);
   const real=JSON.parse(read('docs/readme/results.json')).groups[0];assert.ok(real.rows.length&&real.rows.every(r=>r.name&&Number.isFinite(r.score)&&Number.isFinite(r.low)&&r.games>0));
 });
+test('the home page tells the true story of its game: the AI could lay 38 of 41 tiles, drew, and laid 42 at once two turns later',async()=>{
+  const {HELD,showcase}=await import('../ui/showcase.js'),{corePlan,CORE_MODELS}=await import('../research/rummi-core.js'),{playerObservation}=await import('../engine.js');
+  const {turn,rack,frames,own}=showcase(),then=frames[HELD.turn-1];
+  assert.deepEqual([turn,rack.length,then.active,then.racks[own].length],[65,42,own,HELD.count]);
+  assert.equal(corePlan(playerObservation(then,own),CORE_MODELS['exact-max']).plan.used,HELD.most);
+  assert.ok(frames[HELD.turn].racks[own].length>HELD.count,'it drew');
+});
+test('every asset the page names is in the repository, fonts with their licences',()=>{
+  for(const [,name] of (page+read('index.html')).matchAll(/\.\/((?:art|fonts)\/[\w.-]+)/g))assert.ok(readFileSync(new URL('../'+name,import.meta.url)).length,name);
+  for(const [,name] of read('fonts/fonts.css').matchAll(/url\(\.\/([\w.-]+)\)/g))assert.ok(readFileSync(new URL('../fonts/'+name,import.meta.url)).length,name);
+  for(const name of ['Pretendard','Rubik'])assert.match(read('fonts/'+name+'-LICENSE.txt'),/SIL OPEN FONT LICENSE/i);
+});
