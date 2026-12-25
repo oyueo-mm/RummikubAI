@@ -1,6 +1,6 @@
 //! One-ply policy: evaluate every candidate afterstate with the value network.
 use crate::game::{candidates, greedy, joins_meld, penalty, total, value_of, Obs, MOST};
-use crate::net::{features, Net};
+use crate::net::{features, Net, H1};
 use std::cmp::Ordering;
 use crate::rng::Rng;
 use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
@@ -31,7 +31,7 @@ impl Agent {
     }
     fn eval_with(&mut self, net: &Net, o: &Obs, singles: u64, left: usize) -> f32 {
         features(o, singles, left, &mut self.f);
-        net.forward(&self.f).y
+        net.value(&self.f)
     }
 
     /// Value of drawing: average over the unseen tile we might get.
@@ -59,7 +59,8 @@ impl Agent {
         let (mut s, mut n) = (0.0, 0.0);
         // The 53 possible draws share most inputs: update the first layer incrementally.
         let mut base: Vec<u16> = vec![];
-        let mut acc = None;
+        let mut acc: Vec<[f32; H1]> = vec![];
+        let (mut gone, mut new) = (vec![], vec![]);
         for t in 0..NT {
             if u[t] == 0 { continue; }
             a.hand[t] += 1;
@@ -76,16 +77,23 @@ impl Agent {
             };
             features(&a, singles, left, &mut self.f);
             self.f.sort_unstable();
-            let mut x = match acc { None => { base.clone_from(&self.f); let x = net.accumulate(&base); acc = Some(x); x } Some(x) => x };
+            if acc.is_empty() { base.clone_from(&self.f); acc.extend(net.members().map(|n| n.accumulate(&base))); }
+            gone.clear();
+            new.clear();
             let (mut i, mut j) = (0, 0);
             while i < base.len() || j < self.f.len() {
                 match (base.get(i), self.f.get(j)) {
                     (Some(p), Some(q)) if p == q => { i += 1; j += 1; }
-                    (Some(p), q) if q.map_or(true, |q| p < q) => { net.shift(&mut x, *p, -1.0); i += 1; }
-                    (_, q) => { net.shift(&mut x, *q.unwrap(), 1.0); j += 1; }
+                    (Some(p), q) if q.map_or(true, |q| p < q) => { gone.push(*p); i += 1; }
+                    (_, q) => { new.push(*q.unwrap()); j += 1; }
                 }
             }
-            s += u[t] as f32 * net.finish(x).y;
+            for (m, x) in net.members().zip(&acc) {
+                let mut x = *x;
+                for &i in &gone { m.shift(&mut x, i, -1.0); }
+                for &i in &new { m.shift(&mut x, i, 1.0); }
+                s += u[t] as f32 * m.finish(x).y / acc.len() as f32;
+            }
             n += u[t] as f32;
             a.hand[t] -= 1;
         }

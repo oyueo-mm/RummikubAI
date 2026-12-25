@@ -1,8 +1,48 @@
 {
-  "note": "Round 12 after about 2 hours 50 minutes of 4 hours, against miser and the shipped AI. Screening seeds. Two jobs beside the training.",
-  "weights_tag": "fleet-51752449168",
+  "note": "Several networks with their estimates averaged: r6pool+r12, +r10, and with r8l60 and r9 as well. Against the shipped AI and miser (shipped 81.9%, r12 half way 74.9%). Screening seeds. Six jobs while no training runs.",
+  "weights_run": "51752449168",
+  "more_runs": [
+    "51693391991",
+    "51660217309",
+    "51660703875"
+  ],
+  "parallel": 6,
   "matches": [
-    {"a": "safe:trained/fleet.bin:64:8:8", "b": "miser", "pairs": 500, "seed": 34600000},
-    {"a": "safe:trained/fleet.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 34800000}
+    {
+      "a": "safe:weights/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 500,
+      "seed": 35000000
+    },
+    {
+      "a": "safe:weights/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 34600000
+    },
+    {
+      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 500,
+      "seed": 35000000
+    },
+    {
+      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 34600000
+    },
+    {
+      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 500,
+      "seed": 35000000
+    },
+    {
+      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 34600000
+    }
   ]
 }

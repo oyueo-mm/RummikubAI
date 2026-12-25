@@ -73,8 +73,9 @@ pub fn permute(f: &mut [u16], p: &[usize; 4]) {
     }
 }
 
+/// One network, or several whose estimates are averaged (`more`); training only uses the first.
 #[derive(Clone)]
-pub struct Net { pub w: Vec<f32> }
+pub struct Net { pub w: Vec<f32>, pub more: Vec<Net> }
 
 pub struct Act { pub a1: [f32; H1], pub a2: [f32; H2], pub y: f32 }
 
@@ -89,7 +90,7 @@ impl Net {
         let mut w = vec![0.0; NP];
         for x in &mut w[..O1] { *x = (r.f32() - 0.5) * 0.2; }
         for x in &mut w[O2..O3] { *x = (r.f32() - 0.5) * 0.25; }
-        Net { w }
+        Net { w, more: vec![] }
     }
     /// First-layer sums before the nonlinearity; can be updated incrementally.
     pub fn accumulate(&self, f: &[u16]) -> [f32; H1] {
@@ -103,6 +104,9 @@ impl Net {
         let row = &self.w[i as usize * H1..][..H1];
         for k in 0..H1 { a[k] += sign * row[k]; }
     }
+    pub fn members(&self) -> impl Iterator<Item = &Net> { std::iter::once(self).chain(&self.more) }
+    /// The estimate, averaged over the members.
+    pub fn value(&self, f: &[u16]) -> f32 { self.members().map(|n| n.forward(f).y).sum::<f32>() / (1 + self.more.len()) as f32 }
     pub fn forward(&self, f: &[u16]) -> Act { self.finish(self.accumulate(f)) }
     pub fn finish(&self, mut a1: [f32; H1]) -> Act {
         let w = &self.w[..];
@@ -149,9 +153,15 @@ impl Net {
     pub fn average(nets: &[Net]) -> Self {
         let mut w = vec![0.0; NP];
         for n in nets { for (a, b) in w.iter_mut().zip(&n.w) { *a += b / nets.len() as f32; } }
-        Net { w }
+        Net { w, more: vec![] }
     }
+    /// `a.bin+b.bin` loads both and averages their estimates.
     pub fn load(p: &str) -> Self {
+        if let Some((first, rest)) = p.split_once('+') {
+            let mut net = Net::load(first);
+            net.more = rest.split('+').map(Net::load).collect();
+            return net;
+        }
         let b = std::fs::read(p).unwrap();
         let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
         // Files from before some inputs were added: those inputs start with no effect.
@@ -159,7 +169,7 @@ impl Net {
             if w.len() == NP - (NF - old) * H1 { w.splice(old * H1..old * H1, vec![0.0; (NF - old) * H1]); }
         }
         assert_eq!(w.len(), NP, "weight file has the wrong shape");
-        Net { w }
+        Net { w, more: vec![] }
     }
 }
 

@@ -17,6 +17,7 @@ jobs:
       run: ${{ steps.read.outputs.run }}
       tag: ${{ steps.read.outputs.tag }}
       export: ${{ steps.read.outputs.export }}
+      parallel: ${{ steps.read.outputs.parallel }}
     steps:
       - uses: actions/checkout@v4
       - id: read
@@ -24,6 +25,7 @@ jobs:
           echo "matches=$(jq -c .matches core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "run=$(jq -r '.weights_run // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "tag=$(jq -r '.weights_tag // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
+          echo "parallel=$(jq -r '.parallel // 1' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "export=$(jq -r '.export // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
   # Prints one trained weight file as base64 so a session can read it through the GitHub API.
   export:
@@ -46,7 +48,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1 # leave runner slots for CI and Pages
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }} # leave runner slots for CI and Pages
       matrix:
         m: ${{ fromJSON(needs.plan.outputs.matches) }}
     steps:
@@ -59,6 +61,10 @@ jobs:
           path: core/trained
           run-id: ${{ needs.plan.outputs.run }}
           github-token: ${{ github.token }}
+      # Further runs in `more_runs`, one after the other, to the same place.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: for r in $(jq -r '.more_runs // [] | .[]' core/experiments/arena.json); do gh run download "$r" --pattern 'value-*' --dir core/trained; done
       # Weights of a running fleet.yml: core/trained/fleet.bin is the mean of what its workers last shared.
       - if: needs.plan.outputs.tag != ''
         env:

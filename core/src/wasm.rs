@@ -12,7 +12,7 @@ static mut ST: Option<State> = None;
 fn io() -> &'static mut [u8; 4096] { unsafe { &mut IO } }
 #[allow(static_mut_refs)]
 fn st() -> &'static mut State {
-    unsafe { ST.get_or_insert_with(|| State { net: Net { w: vec![0.0; NP] }, ag: Agent::new(), value: 0.0, judged: [0.0; 6] }) }
+    unsafe { ST.get_or_insert_with(|| State { net: Net { w: vec![0.0; NP], more: vec![] }, ag: Agent::new(), value: 0.0, judged: [0.0; 6] }) }
 }
 
 #[no_mangle] pub extern "C" fn io_ptr() -> *mut u8 { io().as_mut_ptr() }
