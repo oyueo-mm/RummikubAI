@@ -1,7 +1,7 @@
 {
-  "note": "Screening: while the bag still holds at most B tiles, follow the K best moves by the opponent's best reply in W random deals (safe:PATH:64:8:8-B-K-W, endgame::sampled), against the shipped AI. Local pilot over 16 games: 75% for 14-4-16. Screening seeds.",
+  "note": "Screening, second form of endgame::sampled (safe:PATH:64:8:8-B-K-W): the position after the opponent's reply is judged by our own best next move with our real hand. The first form used the opponent's estimate, which does not know our hand, and lost: 40.8% [37.3, 44.3] for 40-4-16 over 600 games (run 51693827285). Screening seeds.",
   "matches": [
-    {"a": "safe:weights/value.bin:64:8:8-40-4-16", "b": "safe:weights/value.bin:64:8:8", "pairs": 300, "seed": 34000000},
-    {"a": "safe:weights/value.bin:64:8:8-92-4-16", "b": "safe:weights/value.bin:64:8:8", "pairs": 250, "seed": 34000000}
+    {"a": "safe:weights/value.bin:64:8:8-14-4-8", "b": "safe:weights/value.bin:64:8:8", "pairs": 200, "seed": 34100000},
+    {"a": "safe:weights/value.bin:64:8:8-40-4-8", "b": "safe:weights/value.bin:64:8:8", "pairs": 150, "seed": 34100000}
   ]
 }
