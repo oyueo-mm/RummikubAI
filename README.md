@@ -1,5 +1,5 @@
 <!-- hero:start -->
-<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 42개까지 모은 뒤 65턴에 모두 내려놓고 이긴다."></picture></a></p>
+<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 루미큐브 SOTA 인공지능. 공개 AI 6종 상대 점수율 96.0~99.5%. 2인 대국, 같은 패로 자리를 바꿔 둔 6,200판. 그림은 실제 대국에서 손패를 42개까지 모은 뒤 65턴에 모두 내려놓고 이기는 장면이다."></picture></a></p>
 <!-- hero:end -->
 
 <!-- buttons:start -->

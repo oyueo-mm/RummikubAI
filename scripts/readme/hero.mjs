@@ -2,10 +2,10 @@
 import {RATIO,TABLE,TILE,fill,measure,read,rect,save,sheet,text,tile} from './art.mjs';
 import {replay} from './game.mjs';
 const game=replay(),SECONDS=13;
-const {rows,source}=JSON.parse(read('docs/readme/results.json')).groups[0],scores=rows.map(r=>r.score),total=rows.reduce((n,r)=>n+r.games,0).toLocaleString('en-US');
+const {rows:rivals,source}=JSON.parse(read('docs/readme/results.json')).groups[0],scores=rivals.map(r=>r.score),total=rivals.reduce((n,r)=>n+r.games,0).toLocaleString('en-US');
 // "SOTA"는 지금 기본 AI가 붙어 본 외부 AI를 모두 이긴 동안에만 쓴다.
-if(source.includes('직전 버전')||rows.some(r=>r.low<=50))throw Error('외부 AI를 모두 이긴 최신 결과가 아닙니다. README의 SOTA 문구를 다시 정하세요.');
-const TAGLINE='루미큐브 SOTA 인공지능',CLAIM=`공개 AI ${rows.length}종 상대 점수율 ${Math.min(...scores).toFixed(1)}~${Math.max(...scores).toFixed(1)}%`,SCOPE=`2인 대국, 같은 패로 자리를 바꿔 둔 ${total}판`;
+if(source.includes('직전 버전')||rivals.some(r=>r.low<=50))throw Error('외부 AI를 모두 이긴 최신 결과가 아닙니다. README의 SOTA 문구를 다시 정하세요.');
+const TAGLINE='루미큐브 SOTA 인공지능',CLAIM=`공개 AI ${rivals.length}종 상대 점수율 ${Math.min(...scores).toFixed(1)}~${Math.max(...scores).toFixed(1)}%`,SCOPE=`2인 대국, 같은 패로 자리를 바꿔 둔 ${total}판`;
 const pct=v=>(Math.round(v*1e4)/100)+'%';
 /** 조합을 줄 수에 맞춰 고르게 나눈다. */
 function rows(melds,count,width,step,gap){
