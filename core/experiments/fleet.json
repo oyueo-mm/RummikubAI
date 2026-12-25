@@ -1,10 +1,11 @@
 {
-  "note": "Round 13: from round 12, same method, half of the practice games against others are now against miser. Rounds 11 and 12 went from 66.5% to about 75% against it; the shipped AI scores 81.9%. First round with encrypted weights.",
-  "name": "r13fleet",
+  "note": "Round 14: the learner plays and bootstraps together with r6pool (counted twice), r10 and r12, whose averaged estimates beat the shipped AI 57.5% and miser 80.0% in screening, so that one network learns from stronger play than its own. That average is also an opponent.",
+  "name": "r14fleet",
   "workers": 8,
   "encrypted": true,
-  "weights_run": 51752449168,
+  "weights_run": 51810225663,
   "init": "core/trained/value-r12fleet/value.bin",
+  "guides": "core/weights/value.bin+core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r12fleet/value.bin",
   "minutes": 240,
   "sync_minutes": 6,
   "games": 300,
@@ -13,6 +14,6 @@
   "mix": 0.6,
   "safe": 32,
   "look": 4,
-  "opp": "core/weights/value.bin,core/trained/value-r12fleet/value.bin,miser,miser,miser,hoarder",
-  "seed": 64000000000
+  "opp": "core/weights/value.bin,core/weights/value.bin+core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r12fleet/value.bin,miser,miser,hoarder",
+  "seed": 65000000000
 }
