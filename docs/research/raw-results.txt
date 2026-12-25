@@ -188,6 +188,10 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:trained/fleet.bin:64:8:8 vs miser: games 1000 score 64.50% 95% CI [61.69,67.31] (pairs) ms/move 58.350 / 18.241 turns 127.4 A-holds/game 43.65
   safe:weights/value.bin:64:8:8 vs miser: games 1000 score 81.90% 95% CI [79.94,83.86] (pairs) ms/move 56.010 / 7.469 turns 127.4 A-holds/game 44.11
 
+## 51759495801 11차 최종 모델 대 배포판과 Miser
+  safe:trained/value-r11fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1500 score 48.00% 95% CI [45.68,50.32] (pairs) ms/move 37.472 / 34.474 turns 128.4 A-holds/game 39.13
+  safe:trained/value-r11fleet/value.bin:64:8:8 vs miser: games 1000 score 66.45% 95% CI [63.66,69.24] (pairs) ms/move 58.456 / 18.084 turns 127.3 A-holds/game 43.84
+
 ## 51723389204 11차 최종, 규칙 봇 상대
   safe:value.bin:64:8:8 vs hoarder: games 1500 score 94.67% 95% CI [93.55,95.79] (pairs) ms/move 9.367 / 0.128 turns 84.1 A-holds/game 34.41
   safe:value.bin:64:8:8 vs patient: games 1500 score 94.67% 95% CI [93.55,95.79] (pairs) ms/move 13.468 / 0.129 turns 84.3 A-holds/game 35.29
