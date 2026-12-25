@@ -1,5 +1,5 @@
 #!/bin/sh
-# Our default AI against programs written by other people. Usage: ROUND=3 bench/external/run.sh NAME...
+# Our default AI against programs written by other people. Usage: ROUND=4 bench/external/run.sh NAME...
 # Needs: core built with `cargo build --release --bin versus`, the repositories below cloned into
 # $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild.
 # Every round has its own seeds and agent, committed before it ran. Never reuse a round's seeds
@@ -8,13 +8,14 @@ set -e
 cd "$(dirname "$0")/../../core"
 EXT=${EXT:-/home/claude/ext} PY=${PY:-/home/claude/venv/bin/python} ESBUILD=${ESBUILD:-/home/claude/tools/node_modules/esbuild}
 OUT=${OUT:-/tmp/versus}
-case ${ROUND:-3} in
+case ${ROUND:-4} in
   1) agent=net:weights/value.bin base=71000000 ;;        # r2l60
   2) agent=safe:weights/value.bin:64:8 base=73000000 ;;  # r2l60 with the go-out check
   3) agent=safe:weights/value.bin:64:8 base=74000000 ;;  # r5half with the go-out check
+  4) agent=safe:weights/value.bin:64:8:8 base=75000000 ;; # r6pool, also looks ahead once the bag is empty
   *) echo "unknown round" >&2; exit 1 ;;
 esac
-OUT=$OUT/round${ROUND:-3}; mkdir -p "$OUT"
+OUT=$OUT/round${ROUND:-4}; mkdir -p "$OUT"
 # m5 multiplies matrices with numpy, whose threads fight with the games running side by side.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
@@ -37,7 +38,7 @@ for name; do
     *) echo "unknown: $name" >&2; exit 1 ;;
   esac
   set -- $n
-  [ "${ROUND:-3}" = 1 ] && pairs=$1 || pairs=$2
+  [ "${ROUND:-4}" = 1 ] && pairs=$1 || pairs=$2
   # A run that was cut off goes on after the games in its log. Two more tries, then the next name.
   try=1
   until target/release/versus "$agent" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" > "$OUT/$name.part"; do
