@@ -286,7 +286,8 @@ const checks={
     assert.match(await page.locator('.dialog.shared').innerText(),new RegExp(record.turns.length+'턴'));
     await page.click('[data-action="watch-shared"]');await page.waitForSelector('.seat-name');assert.equal(await page.locator('.seat-0 .seat-name').innerText(),'보낸 사람');assert.ok(page.url().endsWith(hash));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    if(await page.locator('.play-toggle[aria-label="일시정지"]').count())await page.click('.play-toggle');
+    // It plays by itself; on a phone the deal can be played again from the first and the last screen. Pressing the start of the graph goes there.
+    await page.waitForFunction(()=>!document.querySelector('.scrub output').textContent.startsWith('0 '));await page.locator('.chances').click({position:{x:1,y:10}});
     await page.click('[data-action="rematch"]');await myTurn(page);const now=await save(page);
     assert.deepEqual(now.tape.deal[2],record.deal[2]);assert.deepEqual(now.game.racks.map(r=>r.map(t=>t.id).sort()),dealOf(record).racks.map(r=>r.map(t=>t.id).sort()));assert.equal(now.tape.again,1);assert.equal(now.mode,'exact-max');
     // A second link while a game is running must not end that game without asking.
