@@ -1,7 +1,11 @@
-// 첫 그림: 실제 대국의 손패가 쌓이다가 마지막 턴에 한꺼번에 테이블로 올라간다.
-import {RATIO,TABLE,TILE,fill,measure,rect,save,sheet,text,tile} from './art.mjs';
+// 첫 그림: 실제 대국의 손패가 쌓이다가 마지막 턴에 한꺼번에 테이블로 올라가고, 외부 AI와의 대결 결과가 나온다.
+import {RATIO,TABLE,TILE,fill,measure,read,rect,save,sheet,text,tile} from './art.mjs';
 import {replay} from './game.mjs';
 const game=replay(),SECONDS=13;
+const {rows,source}=JSON.parse(read('docs/readme/results.json')).groups[0],scores=rows.map(r=>r.score),total=rows.reduce((n,r)=>n+r.games,0).toLocaleString('en-US');
+// "SOTA"는 지금 기본 AI가 붙어 본 외부 AI를 모두 이긴 동안에만 쓴다.
+if(source.includes('직전 버전')||rows.some(r=>r.low<=50))throw Error('외부 AI를 모두 이긴 최신 결과가 아닙니다. README의 SOTA 문구를 다시 정하세요.');
+const TAGLINE='루미큐브 SOTA 인공지능',CLAIM=`공개 AI ${rows.length}종 상대 점수율 ${Math.min(...scores).toFixed(1)}~${Math.max(...scores).toFixed(1)}%`,SCOPE=`2인 대국, 같은 패로 자리를 바꿔 둔 ${total}판`;
 const pct=v=>(Math.round(v*1e4)/100)+'%';
 /** 조합을 줄 수에 맞춰 고르게 나눈다. */
 function rows(melds,count,width,step,gap){
@@ -40,12 +44,12 @@ function draw({mobile,width}){
   const midY=rackTop+rackH/2,big=mobile?21:30;
   // 사이트 머리글처럼 흰 타일 위의 별과 노란 AI를 이름에 붙인다.
   const title=(y,size)=>{const lw=size*.78,a=measure('Rummikub',size,800),x=(width-lw-size*.26-a-measure('AI',size,800))/2+lw+size*.26;return tile(x-lw-size*.26,y-size*.36-lw*RATIO/2,lw,'joker',0)+text(x,y,'Rummikub',{fill:TABLE.ink,size,weight:800})+text(x+a,y,'AI',{fill:TABLE.accent,size,weight:800});};
-  const head=mobile?title(62,42)+text(width/2,98,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:18,weight:600,anchor:'middle'})
-    :title(86,64)+text(width/2,128,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:23,weight:600,anchor:'middle'});
+  const head=mobile?title(62,42)+text(width/2,98,TAGLINE,{fill:TABLE.ink,size:21,weight:700,anchor:'middle'})
+    :title(86,64)+text(width/2,128,TAGLINE,{fill:TABLE.ink,size:27,weight:700,anchor:'middle'});
   return{height,css,body:art.defs()+`<defs><clipPath id="c"><rect width="${width}" height="${height}" rx="16"/></clipPath><clipPath id="v"><rect x="${numX-4}" y="${labelY-20}" width="60" height="26"/></clipPath></defs><g clip-path="url(#c)">`
     +rect(0,0,width,height,0,TABLE.felt)+rect(0,rackTop,width,rackH,0,TABLE.rack)+head
     +`<g class="w" opacity="0">${text(side,labelY,name,{fill:TABLE.ink,size,weight:600})}<g clip-path="url(#v)"><g class="n">${numbers}</g></g></g>`
-    +`<g class="d">${text(width/2,midY-(mobile?2:4),`${game.turn}턴, 남은 ${game.laid}개를 한 번에`,{fill:TABLE.ink,size:big,weight:800,anchor:'middle'})}${text(width/2,midY+(mobile?24:30),'관전 화면에서 볼 수 있는 실제 대국입니다',{fill:TABLE.sub,size:mobile?14:16,anchor:'middle'})}</g>`
+    +`<g class="d">${text(width/2,midY-(mobile?2:4),CLAIM,{fill:TABLE.ink,size:big,weight:800,anchor:'middle'})}${text(width/2,midY+(mobile?24:30),SCOPE,{fill:TABLE.sub,size:mobile?14:16,anchor:'middle'})}</g>`
     +body+'</g>'};
 }
-fill('hero',`<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/">${save('hero',`RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 ${game.rack.length}개까지 모은 뒤 ${game.turn}턴에 모두 내려놓고 이긴다.`,draw,{themed:false})}</a></p>`);
+fill('hero',`<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/">${save('hero',`RummikubAI. ${TAGLINE}. ${CLAIM}. ${SCOPE}. 그림은 실제 대국에서 손패를 ${game.rack.length}개까지 모은 뒤 ${game.turn}턴에 모두 내려놓고 이기는 장면이다.`,draw,{themed:false})}</a></p>`);

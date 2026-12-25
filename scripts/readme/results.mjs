@@ -37,3 +37,4 @@ ${groups.map(table).join('\n\n')}
 기록 갱신일: ${updated}
 
 </details>`);
+await import('./hero.mjs'); // 첫 그림에도 점수율이 들어간다.

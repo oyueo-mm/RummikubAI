@@ -23,5 +23,5 @@ const chart=save('story',`한 대국에서 두 AI의 손패 수. Value Net은 ${
 });
 fill('story',`${chart}
 
-위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 ${held.length}번 뽑았습니다. ${best.turn}턴에는 손패 ${best.count}개 가운데 ${best.most}개를 낼 수 있었는데도 뽑았고, ${turn}턴에 남은 ${laid}개를 한 번에 내려놓고 이겼습니다.`);
+맨 위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 ${held.length}번 뽑았습니다. ${best.turn}턴에는 손패 ${best.count}개 가운데 ${best.most}개를 낼 수 있었는데도 뽑았고, ${turn}턴에 남은 ${laid}개를 한 번에 내려놓고 이겼습니다.`);
 console.log({turn,laid,held:held.length,best});

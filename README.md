@@ -14,40 +14,12 @@
 <a href="https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml"><img src="https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml/badge.svg?branch=main" alt="Pages"></a>
 </p>
 
-<p align="center">브라우저에서 바로 둘 수 있습니다. 설치와 가입이 필요 없습니다.</p>
+<p align="center"><b>직접 붙여 본 공개 AI 6종을 모두 이긴 2인용 최고 성능 루미큐브 인공지능입니다.</b><br>
+브라우저에서 바로 둘 수 있고, 설치와 가입이 필요 없습니다.</p>
 
-<p align="center"><a href="#-할-수-있는-것">할 수 있는 것</a> · <a href="#-얼마나-강한가">얼마나 강한가</a> · <a href="#-수를-고르는-방법">수를 고르는 방법</a> · <a href="#-조작법">조작법</a> · <a href="#-직접-실행하기">직접 실행하기</a></p>
+<p align="center"><a href="#-얼마나-강한가">얼마나 강한가</a> · <a href="#-수를-고르는-방법">수를 고르는 방법</a> · <a href="#-할-수-있는-것">할 수 있는 것</a> · <a href="#-조작법">조작법</a> · <a href="#-직접-실행하기">직접 실행하기</a></p>
 
-<!-- story:start -->
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/story-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/story-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/story-dark.svg"><img src="docs/readme/art/story-light.svg" width="100%" alt="한 대국에서 두 AI의 손패 수. Value Net은 63턴에 41개 중 38개를 낼 수 있었지만 뽑았고, 65턴에 42개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다."></picture>
-
-위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 29번 뽑았습니다. 63턴에는 손패 41개 가운데 38개를 낼 수 있었는데도 뽑았고, 65턴에 남은 42개를 한 번에 내려놓고 이겼습니다.
-<!-- story:end -->
-
-루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신, 그리고 끝까지 참는 규칙 봇과 약 31만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
-
-## <img src="docs/readme/art/h1.svg" height="30" align="top" alt=""> 할 수 있는 것
-
-<!-- cards:start -->
-<div align="center">
-
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-ai-dark.svg"><img src="docs/readme/art/card-ai-light.svg" width="412" alt="AI와 플레이: 네 가지 난이도에서 고릅니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-watch-dark.svg"><img src="docs/readme/art/card-watch-light.svg" width="412" alt="AI 대국 관전: 두 AI의 손패와 예측 승률을 함께 봅니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-review-dark.svg"><img src="docs/readme/art/card-review-light.svg" width="412" alt="지난 대국 다시 보기: 끝난 판을 한 턴씩 되짚어 봅니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-share-dark.svg"><img src="docs/readme/art/card-share-light.svg" width="412" alt="판 보내기: 링크를 받은 사람이 같은 패로 둡니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-two-dark.svg"><img src="docs/readme/art/card-two-light.svg" width="412" alt="사람과 플레이: 한 기기에서 손패를 가리며 번갈아 둡니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 13종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
-
-</div>
-<!-- cards:end -->
-
-![두 AI의 대국을 관전하는 화면. 아래쪽 Value Net이 손패를 모으다가 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
-
-AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있고, 최근 30판은 기기에 남아 다시 볼 수 있습니다. 기보는 파일로도 저장합니다. 루미큐브가 처음이라면 홈의 **규칙 보기**에서 타일 그림으로 규칙을 익힐 수 있습니다.
-
-카드 속 승률 곡선은 맨 위 대국에서 AI가 예측한 값이고, AI 비교 결과는 시드 9000에서 실제로 둔 100판입니다.
-
-## <img src="docs/readme/art/h2.svg" height="30" align="top" alt=""> 얼마나 강한가
+## <img src="docs/readme/art/h1.svg" height="30" align="top" alt=""> 얼마나 강한가
 
 기본 AI인 Value Net이 각 상대와 둔 결과입니다. 같은 패로 자리를 바꿔 두 판씩 뒀습니다. 점수율은 승리를 1점, 무승부를 0.5점으로 계산하고, 막대 끝의 검은 선은 95% 신뢰구간입니다.
 
@@ -86,8 +58,9 @@ Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 �
 </details>
 <!-- results:end -->
 
-- **다른 사람이 만든 AI 6종을 모두 이겼습니다.** 가장 어려운 상대는 한 번에 다 낼 수 있을 때까지 참는 봇 hoarder99였습니다. 신경망 AI인 m5는 한 수를 우리보다 3~4배 오래 생각하게 해도 800판에서 96.4%를 이겼습니다.
-- **가장 강한 AI라고 말할 근거는 아직 없습니다.** 공개된 모든 AI와 붙어 본 것이 아니고, 사람을 상대로 한 실력도 재지 않았습니다.
+- **SOTA라고 쓰는 기준:** 2인 대국에서, 우리가 찾아 직접 붙여 본 공개 AI 6종을 모두 이겼습니다. 여섯 상대 모두 95% 신뢰구간의 아래 끝이 95%를 넘습니다.
+- **가장 어려운 상대:** 한 번에 다 낼 수 있을 때까지 참는 봇 hoarder99였습니다. 신경망 AI인 m5는 한 수를 우리보다 3~4배 오래 생각하게 해도 800판에서 96.4%를 이겼습니다.
+- **아직 재지 않은 것:** 공개되지 않은 AI, 상용 앱의 AI, 사람을 상대로 한 실력입니다. 계산 시간을 똑같이 맞춘 대국도 아직 없습니다.
 
 Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 50승이 나옵니다.
 
@@ -95,7 +68,15 @@ Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 �
 node bench/matchup.mjs 50 67000000 value-net strategic-plus
 ```
 
-## <img src="docs/readme/art/h3.svg" height="30" align="top" alt=""> 수를 고르는 방법
+## <img src="docs/readme/art/h2.svg" height="30" align="top" alt=""> 수를 고르는 방법
+
+루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신, 그리고 끝까지 참는 규칙 봇과 약 31만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
+
+<!-- story:start -->
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/story-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/story-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/story-dark.svg"><img src="docs/readme/art/story-light.svg" width="100%" alt="한 대국에서 두 AI의 손패 수. Value Net은 63턴에 41개 중 38개를 낼 수 있었지만 뽑았고, 65턴에 42개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다."></picture>
+
+맨 위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 29번 뽑았습니다. 63턴에는 손패 41개 가운데 38개를 낼 수 있었는데도 뽑았고, 65턴에 남은 42개를 한 번에 내려놓고 이겼습니다.
+<!-- story:end -->
 
 <!-- think:start -->
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/think-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/think-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/think-dark.svg"><img src="docs/readme/art/think-light.svg" width="100%" alt="63턴의 실제 국면. 손패 41개로 할 수 있는 수 61가지를 견준다. 뽑기는 이길 확률 97.0%, 1개 내기는 이길 확률 96.8%, 1개 내기는 이길 확률 96.7%, 38개 내기는 이길 확률 0.05%. AI는 뽑기를 고른다."></picture>
@@ -130,6 +111,27 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 | Random | 합법적인 조합을 무작위로 선택 |
 
 </details>
+
+## <img src="docs/readme/art/h3.svg" height="30" align="top" alt=""> 할 수 있는 것
+
+<!-- cards:start -->
+<div align="center">
+
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-ai-dark.svg"><img src="docs/readme/art/card-ai-light.svg" width="412" alt="AI와 플레이: 네 가지 난이도에서 고릅니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-watch-dark.svg"><img src="docs/readme/art/card-watch-light.svg" width="412" alt="AI 대국 관전: 두 AI의 손패와 예측 승률을 함께 봅니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-review-dark.svg"><img src="docs/readme/art/card-review-light.svg" width="412" alt="지난 대국 다시 보기: 끝난 판을 한 턴씩 되짚어 봅니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-share-dark.svg"><img src="docs/readme/art/card-share-light.svg" width="412" alt="판 보내기: 링크를 받은 사람이 같은 패로 둡니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-two-dark.svg"><img src="docs/readme/art/card-two-light.svg" width="412" alt="사람과 플레이: 한 기기에서 손패를 가리며 번갈아 둡니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 13종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
+
+</div>
+<!-- cards:end -->
+
+![두 AI의 대국을 관전하는 화면. 아래쪽 Value Net이 손패를 모으다가 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+
+AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있고, 최근 30판은 기기에 남아 다시 볼 수 있습니다. 기보는 파일로도 저장합니다. 루미큐브가 처음이라면 홈의 **규칙 보기**에서 타일 그림으로 규칙을 익힐 수 있습니다.
+
+카드 속 승률 곡선은 맨 위 대국에서 AI가 예측한 값이고, AI 비교 결과는 시드 9000에서 실제로 둔 100판입니다.
 
 ## <img src="docs/readme/art/h4.svg" height="30" align="top" alt=""> 조작법
 
