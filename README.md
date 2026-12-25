@@ -40,7 +40,7 @@
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. tactician 상대 100.0%, rummi-online 상대 99.8%, filiphalys02 상대 99.5%, hoarder99 상대 95.4%, tactician99 상대 93.8%, m5 상대 90.9%, Strategic+ 상대 99.8%, Exact Max 상대 99.5%, Hoarder 상대 94.8%, Patient 상대 98.0%">
+  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. tactician 상대 99.5%, rummi-online 상대 99.5%, filiphalys02 상대 99.5%, m5 상대 97.9%, tactician99 상대 96.5%, hoarder99 상대 96.0%, Strategic+ 상대 99.8%, Exact Max 상대 99.5%, Hoarder 상대 94.8%, Patient 상대 98.0%">
 </picture>
 
 <details>
@@ -50,14 +50,14 @@
 
 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
 | --- | ---: | ---: | ---: | ---: |
-| tactician | 100.0% | 99.4–100.0% | 600판 | 19ms / 0.4ms |
-| rummi-online | 99.8% | 99.3–100.0% | 400판 | 23ms / 20ms |
-| filiphalys02 | 99.5% | 98.8–100.0% | 400판 | 22ms / 38ms |
-| hoarder99 | 95.4% | 94.5–96.3% | 2,000판 | 26ms / 3ms |
-| tactician99 | 93.8% | 92.8–94.8% | 2,000판 | 21ms / 4ms |
-| m5 | 90.9% | 88.9–93.0% | 800판 | 50ms / 12ms |
+| tactician | 99.5% | 98.9–100.0% | 600판 | 22ms / 0.5ms |
+| rummi-online | 99.5% | 98.8–100.0% | 400판 | 24ms / 22ms |
+| filiphalys02 | 99.5% | 98.8–100.0% | 400판 | 22ms / 43ms |
+| m5 | 97.9% | 96.9–98.9% | 800판 | 47ms / 12ms |
+| tactician99 | 96.5% | 95.7–97.3% | 2,000판 | 34ms / 3ms |
+| hoarder99 | 96.0% | 95.2–96.8% | 2,000판 | 45ms / 1.4ms |
 
-직전 버전(r5half)의 결과입니다. 새 버전의 재대결을 진행하고 있습니다. 네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 87.2%, rummi-online 상대 99.8%였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
+네이티브, 시드 75000000부터. 상대가 3~4배 오래 생각하게 해도 m5 상대 96.4%(800판), rummi-online 상대 100%(400판)였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
 
 **이 저장소의 AI**
 
@@ -75,7 +75,7 @@ Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 �
 </details>
 <!-- results:end -->
 
-- **직전 버전이 다른 사람이 만든 AI 6종을 모두 이겼습니다.** 새 버전은 그 직전 버전을 72.1%로 이겼고, 6종과는 다시 대결하는 중입니다. 가장 어려운 상대는 신경망 AI인 m5였습니다. 한 수를 우리보다 4배 오래 생각하게 해도 800판에서 87.2%를 이겼습니다.
+- **다른 사람이 만든 AI 6종을 모두 이겼습니다.** 가장 어려운 상대는 한 번에 다 낼 수 있을 때까지 참는 봇 hoarder99였습니다. 신경망 AI인 m5는 한 수를 우리보다 3~4배 오래 생각하게 해도 800판에서 96.4%를 이겼습니다.
 - **가장 강한 AI라고 말할 근거는 아직 없습니다.** 공개된 모든 AI와 붙어 본 것이 아니고, 사람을 상대로 한 실력도 재지 않았습니다.
 
 Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 50승이 나옵니다.
