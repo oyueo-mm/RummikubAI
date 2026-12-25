@@ -188,6 +188,10 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:trained/fleet.bin:64:8:8 vs miser: games 1000 score 64.50% 95% CI [61.69,67.31] (pairs) ms/move 58.350 / 18.241 turns 127.4 A-holds/game 43.65
   safe:weights/value.bin:64:8:8 vs miser: games 1000 score 81.90% 95% CI [79.94,83.86] (pairs) ms/move 56.010 / 7.469 turns 127.4 A-holds/game 44.11
 
+## 51774907648 내다보기 폭 16과 깊이 8-3 대 Miser
+  safe:weights/value.bin:64:8:16 vs miser: games 1000 score 82.05% 95% CI [80.27,83.83] (pairs) ms/move 51.806 / 6.021 turns 125.5 A-holds/game 44.32
+  safe:weights/value.bin:64:8:8-3 vs miser: games 1000 score 79.70% 95% CI [77.60,81.80] (pairs) ms/move 73.117 / 7.065 turns 128.4 A-holds/game 44.17
+
 ## 51759495801 11차 최종 모델 대 배포판과 Miser
   safe:trained/value-r11fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1500 score 48.00% 95% CI [45.68,50.32] (pairs) ms/move 37.472 / 34.474 turns 128.4 A-holds/game 39.13
   safe:trained/value-r11fleet/value.bin:64:8:8 vs miser: games 1000 score 66.45% 95% CI [63.66,69.24] (pairs) ms/move 58.456 / 18.084 turns 127.3 A-holds/game 43.84
