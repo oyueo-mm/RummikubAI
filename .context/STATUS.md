@@ -2,7 +2,7 @@
 
 ## 2026-12-26 신경망을 서버로 옮김 v2.3 (최신)
 
-- `value-net`(매우 어려움)과 대국 리뷰는 Vercel 함수(`server/`, 무료 요금제, 서울)가 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다. 옮길 때는 `research/remote.js`의 `SERVER` 한 줄을 바꾼다. `server/handler.js`는 Request→Response라 다른 곳에서도 돈다.
+- `value-net`(매우 어려움)과 대국 리뷰는 Vercel 함수(`server/`, 무료 요금제, 서울)가 계산한다. 페이지에는 가중치가 없다. 나머지 AI와 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다. 옮길 때는 `research/remote.js`의 `SERVER` 한 줄을 바꾼다. `server/handler.js`는 Request→Response라 다른 곳에서도 돈다.
 - 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 주소마다 하루 4,000국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
 - 서버가 답하지 않으면 "다시 시도" 또는 "어려움 AI로 이어 하기"(`tape.swap`, 전적과 실력 점수에서 뺌). 오늘의 판은 다시 시도만 된다.
 - 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
@@ -42,7 +42,7 @@
 
 - 45개를 17단계로 내는 실제 자리를 PC와 휴대폰 크기에서 재생해 확인했다. 단계 사이 약 0.7~1.4초(조합을 고쳐 짜는 단계는 더 김), 전체 약 16초. 전에는 5초에 맞추느라 5.2배로 빨라졌다.
 - 남은 조합의 자리를 미리 비워 두어(`comingMelds`) 놓인 타일이 밀리지 않는다.
-- CPU를 4배 느리게 한 Chromium에서 누름에 대한 반응: 타일 고르기 54ms, 힌트 24ms, 뽑기 26ms.
+- CPU를 4배 느리게 한 Chromium에서 누름에 대한 반응: 타일 고르기 54ms, 뽑기 26ms.
 
 ## 2026-12-25 최고 성능 AI를 앞세운 첫 화면
 
@@ -80,7 +80,7 @@
 ## 2026-12-24 웹 화면 전면 개선
 
 - `app.js`를 상태·입력만 남기고 화면은 `ui/`로 나눴다. 구조와 원칙은 [UI_UX.md](UI_UX.md).
-- 부분 갱신, 단계별 AI 움직임, 자동 타일 크기, 이어하기, 난이도 4단계, 힌트 놓아 보기, 도움말, 턴 이동 막대, Worker 비교.
+- 부분 갱신, 단계별 AI 움직임, 자동 타일 크기, 이어하기, 난이도 4단계, 도움말, 턴 이동 막대, Worker 비교.
 - Node 시험 109건과 Chromium 시험 12건 통과. 실제 휴대폰과 Safari·Firefox는 미확인.
 
 ## 2026-12-24 외부 AI 대결

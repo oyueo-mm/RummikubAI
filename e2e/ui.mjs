@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {buildTiles,createGame,takeAiTurn,validateMeld} from '../engine.js';
+import {buildTiles,createGame,playerObservation,takeAiTurn,validateMeld} from '../engine.js';
+import {CORE_MODELS,corePlan} from '../research/rummi-core.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {encodeGame} from '../ui/share.js';
 import {dailyGame,dayStart} from '../ui/daily.js';
@@ -148,13 +149,16 @@ const checks={
       await page.waitForSelector('.my-turn,.dialog.result');if(await page.locator('.dialog.result').count())break;
       const state=(await save(page))?.game;if(!state)break;
       const all=[...state.bag,...state.racks.flat(),...state.board.flat()].map(t=>t.id);assert.equal(new Set(all).size,106);assert.equal(all.length,106);assert.ok(state.board.every(m=>validateMeld(m).valid));
-      await page.evaluate(()=>{const press=a=>document.querySelector('[data-action="'+a+'"]')?.click();press('hint');if(document.querySelector('.toast button')){press('show-hint');press('commit');}else press('draw');});
+      // The strongest plan of the solver, laid by hand: table tiles are picked before hand tiles, because a tap on a meld with hand tiles picked adds to it.
+      const plan=corePlan(playerObservation(state,0),CORE_MODELS['exact-max']).plan,key=meld=>meld.map(t=>t.id).sort().join(),kept=new Set(state.board.map(key)),held=new Set(state.racks[0].map(t=>t.id));
+      if(plan?.used)for(const meld of plan.board.filter(m=>!kept.has(key(m)))){for(const t of [...meld].sort((a,b)=>held.has(a.id)-held.has(b.id)))await page.click(tile(t));await page.click('[data-action="newmeld"]');}
+      await page.click('[data-action="'+(plan?.used?'commit':'draw')+'"]');
       await page.evaluate(()=>new Promise(done=>{const press=()=>{if(document.querySelector('.my-turn,.dialog.result,.is-over'))return done();document.querySelector('#boardViewport').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));setTimeout(press,40);};press();}));
     }
     await page.waitForSelector('.dialog.result');assert.ok(turns>4);
     assert.equal(await page.evaluate(()=>localStorage.getItem('rummikubai-save')),null);
     const [record]=await page.evaluate(()=>JSON.parse(localStorage.getItem('rummikubai-games'))),reel=replayRecord(record);
-    assert.equal(record.ai,'greedy');assert.equal(reel.frames.at(-1).finished,true);assert.ok(record.turns.some(t=>t.p===0&&t.h===1&&t.ms>=0));
+    assert.equal(record.ai,'greedy');assert.equal(reel.frames.at(-1).finished,true);assert.ok(record.turns.some(t=>t.p===0&&t.a==='m'&&t.ms>=0));
     assert.match(await page.locator('.result-facts').innerText(),new RegExp('^'+record.turns.length+'턴'));
     await page.click('.dialog [data-mode="strategic-plus"]');assert.equal(await page.locator('.dialog [data-mode="strategic-plus"]').getAttribute('aria-pressed'),'true');
     await page.click('.dialog [data-action="review"]');await page.waitForSelector('.seat-name');

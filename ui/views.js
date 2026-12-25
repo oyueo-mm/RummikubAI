@@ -40,7 +40,7 @@ const modelOptions=selected=>{
 /* ---------- play ---------- */
 function playTile(t,zone,key,index,s){
   const selected=s.selection.includes(t.id),locked=zone==='board'&&!s.opened&&s.locked.has(t.id);
-  const state=(selected?' is-selected':'')+(s.suggested.has(t.id)?' is-hint':'')+(s.recent.has(t.id)?' is-new':'');
+  const state=(selected?' is-selected':'')+(s.recent.has(t.id)?' is-new':'');
   return '<button type="button" class="tile '+t.color+state+'" data-k="'+t.id+'" data-tile="'+t.id+'" data-zone="'+zone+'" data-key="'+escapeHTML(key)+'" data-index="'+index+'" aria-label="'+tileName(t)+'" aria-pressed="'+selected+'"'+muted(locked||!s.interactive)+'>'+face(t)+'</button>';
 }
 /** Room kept for melds that are about to be laid. */
@@ -70,7 +70,6 @@ export function playView(s){
       '<div class="tools" data-k="tools">'+
         tool('data-sort="color"','색상','색상순 정렬',ICONS.byColor,!on)+
         tool('data-sort="number"','숫자','숫자순 정렬','<b class="icon">123</b>',!on)+
-        tool('data-action="hint"','힌트','힌트 (H)',ICONS.hint,!on)+
         tool('data-action="undo"','취소','되돌리기 (Ctrl+Z)',ICONS.undo,!on||atStart)+
         tool('data-action="redo"','다시','다시 실행 (Ctrl+Y)',ICONS.redo,!on||atEnd)+
         tool('data-action="reset"','처음','이번 턴 처음으로',ICONS.reset,!on||atStart)+
@@ -144,7 +143,7 @@ function ratingCard(rating){
   return '<article class="card" data-k="rating"><header><h2>실력 점수</h2>'+(rating.n?'<small>'+rating.n+'판</small>':'')+'</header>'+
     (rating.n?'<p class="card-main"><strong>'+now.toLocaleString('ko-KR')+'</strong>'+(change?'<em>'+signed(change)+'</em>':'')+'</p>':'<p class="card-main">나는 어느 AI쯤일까요?</p>')+scale+
     (log.length>2?'<svg class="trend" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="최근 '+log.length+'판의 점수 변화, '+log[0]+'점에서 '+now+'점"><path d="M'+line+'"/></svg>':'')+
-    '<p>'+(!rating.n?'AI와 한 판을 끝내면 점수가 나와요. 힌트를 쓴 판은 넣지 않아요.':isSettled(rating)?'최고 '+Math.max(...rating.log.map(e=>e.r)).toLocaleString('ko-KR')+'점 · 어려움 AI가 1,000점이에요.':'아직 어림이에요. '+test+' AI와 몇 판 두면 정확해져요.')+'</p></article>';
+    '<p>'+(!rating.n?'AI와 한 판을 끝내면 점수가 나와요.':isSettled(rating)?'최고 '+Math.max(...rating.log.map(e=>e.r)).toLocaleString('ko-KR')+'점 · 어려움 AI가 1,000점이에요.':'아직 어림이에요. '+test+' AI와 몇 판 두면 정확해져요.')+'</p></article>';
 }
 const versus=(mine,friend)=>{const d=compareResults(mine,friend);return d>0?'내가 앞섰어요!':d<0?'친구가 앞섰어요':'친구와 똑같아요';};
 const duelRows=(mine,friend)=>'<div class="duel-rows">'+[['나',mine],['친구',friend]].filter(([,r])=>r).map(([who,r])=>'<div><b>'+who+'</b><span>'+escapeHTML(outcomeOf(r))+(r.h?' · 힌트 '+Number(r.h)+'번':'')+'</span></div>').join('')+'</div>';
@@ -163,7 +162,7 @@ const dailyBlock=d=>d?.result?'<div class="result-daily"><b>오늘의 판 '+d.da
 /** What is kept, what is sent and how to stop it. Keep it in step with ui/record.js, ui/collect.js and the README. */
 export function privacyView({share,erasing}){
   return dialog('기록과 개인정보','<h3>이 기기에만 남는 것</h3><p>지난 대국 30판, 전적, 실력 점수, 오늘의 판 결과, 두던 판, 설정</p>'+
-    '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 힌트를 썼는지, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
+    '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
     '<label class="toggle"><input type="checkbox" data-setting="share"'+(share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>'+
     '<h3>모으지 않는 것</h3><p>이름, 연락처, 계정, 위치, 실력 점수. 광고와 방문 분석 도구도 쓰지 않아요.</p>'+
     '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub, 기록을 받는 구글, AI를 계산하는 Vercel에 전달돼요.</p>'+
@@ -273,7 +272,7 @@ export function helpView(s){
     rule('조커','어떤 타일이든 대신해요. 손에 남으면 벌점 30점',row(['black',2],['joker',0],['black',4]))+
     '</ol><p class="goal">낼 것이 없으면 하나 뽑고 차례를 넘겨요.</p>'+
   '<h3>조작</h3><ul><li>타일을 끌어서 놓거나, 눌러서 고른 뒤 놓을 곳을 눌러요.</li><li>길게 누르면 오른쪽으로 이어진 타일까지 함께 잡혀요.</li><li>AI가 두는 동안 화면을 누르면 바로 넘어가요.</li><li>두 손가락으로 테이블을 확대해요.<span class="pc"> PC에서는 Ctrl+휠을 써요.</span></li></ul>'+
-  '<p class="keys"><kbd>D</kbd> 뽑기 <kbd>Enter</kbd> 완료 <kbd>H</kbd> 힌트 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 <kbd>Esc</kbd> 선택 해제</p>'+
+  '<p class="keys"><kbd>D</kbd> 뽑기 <kbd>Enter</kbd> 완료 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 <kbd>Esc</kbd> 선택 해제</p>'+
   '<label class="toggle"><input type="checkbox" data-setting="marks"'+(s.marks?' checked':'')+'><span>색을 구분하는 도형 함께 표시</span></label>';
   return dialog('규칙과 조작',body,'<a class="button" href="https://github.com/oyueo-mm/RummikubAI" target="_blank" rel="noopener noreferrer">GitHub</a><button type="button" class="button is-main" data-action="close">확인</button>','help');
 }

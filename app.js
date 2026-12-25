@@ -1,8 +1,8 @@
-import {createGame,validateMeld,verifyHumanMove,solveRack,playerObservation,drawFor,endTurn,PAGE_MODELS} from './engine.js';
-import {CORE_MODELS,NET_MODELS,corePlan,coreReady} from './research/rummi-core.js';
+import {createGame,validateMeld,verifyHumanMove,drawFor,endTurn,PAGE_MODELS} from './engine.js';
+import {CORE_MODELS,NET_MODELS} from './research/rummi-core.js';
 import {createSpectator,stepSpectator,seekSpectator,spectatorFinished} from './spectator.js';
 import {pairedBootstrapCI} from './matchup.js';
-import {startDraft,copyDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
+import {startDraft,moveTiles,sortDraftRack,makeHistory,recordHistory,undoHistory,redoHistory} from './draft.js';
 import {collectHold} from './hold.js';
 import {createSoundSystem} from './sound.js';
 import {patch} from './ui/dom.js';
@@ -35,7 +35,7 @@ const VERSION=import.meta.url.match(/\/v-([\w-]+)\//)?.[1]||'dev';
 const prefs={marks:false,share:true,choice:'value-net',...readStore('rummikubai-prefs')};
 if(!isModel(prefs.choice))prefs.choice='value-net';
 let tab='home',mode='value-net',gameMode='ai',game=createGame(),hasStarted=false,handoff=false,busy=false;
-let draft=startDraft(game),history=makeHistory(draft),selection=[],suggested=new Set(),hintPlan=null,recent=new Set(),said='',rackCols=7,zoom=1;
+let draft=startDraft(game),history=makeHistory(draft),selection=[],recent=new Set(),said='',rackCols=7,zoom=1;
 let modal=null,pending='ai',resultOpen=false,resultTimer=null,notice=null,noticeTimer=null,nextAiTimer=null,returnFocus=null;
 let watch=createSpectator(20261123,['value-net','strategic-plus']),watchRunning=false,watchTimer=null,watchSpeed=1,watchReveal=true,watchSeed=20261123;
 let compareModels=['value-net','strategic-plus'],compareCount=20,compareSeed=6000,compareRun=0,experiment=null,experimentBusy=false;
@@ -47,7 +47,7 @@ const thinker=createThinker(),watcher=createThinker();let hurry=false,asked=0;
 /* Two players on one device: what the other player just laid. */
 let passed=[];
 /* The running game's record, the reel under review, and when the current turn began. */
-let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=false;
+let tape=null,review=null,lastRecord=null,turnBegan=performance.now();
 /* The AI's opinion of the game under review; `better` shows its move in place of the one that was played. */
 let study=null,better=false;
 const analyst=createAnalyst({onProgress(found){if(tab==='review'&&found===study)renderSoon();}});
@@ -81,7 +81,7 @@ const openingPoints=()=>{const old=new Set(lockedIds());return draftBoard().filt
 
 /* ---------- rendering ---------- */
 function mainView(){
-  if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
+  if(tab==='play')return playView({game,draft,history,selection,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
   if(tab==='spectate'||tab==='review'){const suggested=better&&tab==='review'?{...review,...betterFrame(review,study.entries,review.cursor-1,stableBoard)}:null,shown=stage||suggested||reel();return spectateView({watch:shown,study,better,summary:tab==='review'&&(!review.cursor||reelEnded(review)&&!watchRunning&&!stage),fresh:stage?.fresh,coming:stage?.coming,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&!suggested&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
   const day=today(),played=dailyResults();
@@ -199,7 +199,7 @@ function wakeGame(){if(gameMode==='ai'&&game.active===1&&!game.finished&&!busy)a
 function engineOf(id){
   return CORE_MODELS[id]?{weights:null,options:CORE_MODELS[id]}:null;
 }
-function beginTurn(){turnBegan=performance.now();hinted=false;}
+function beginTurn(){turnBegan=performance.now();}
 /** Every finished game stays on this device; it is also sent for training unless the player opted out. */
 function archive(){
   if(!tape)return;
@@ -309,9 +309,8 @@ function perform(steps,{delay=0,speed=1,show,finish}){
 }
 function dropAct(){asked++;better=false;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;coming=[];}
 
-function clearHint(){suggested=new Set();hintPlan=null;}
-function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
-function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];clearHint();recent=new Set();clearNotice();audio.play('drop');render(motion);}
+function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];recent=new Set();}
+function applyDraft(next,motion={}){clearHoldTimer();draft=next;history=recordHistory(history,next,100);selection=[];recent=new Set();clearNotice();audio.play('drop');render(motion);}
 function freshGame({from=null,day=0,friend:other=null}={}){
   if(inProgress())archive();
   clearTimeout(nextAiTimer);clearTimeout(resultTimer);dropAct();gameMode=from?from.mode:day?'ai':pending;mode=from?.ai||(day?DAILY_AI:prefs.choice);
@@ -373,7 +372,7 @@ function submitTurn(){
   const known=new Set(lockedIds()),placed=draftBoard().flat().filter(t=>!known.has(t.id)).map(t=>t.id);
   game.board=draftBoard().map(m=>m.slice());game.racks[p]=draft.rack.slice();game.opened[p]=true;game.passes=0;
   game.log.unshift('플레이어 '+(p+1)+' · '+result.added+'개 배치');audio.play('commit');
-  if(tape)recordTurn(tape,p,'meld',game,{ms,hint:hinted});
+  if(tape)recordTurn(tape,p,'meld',game,{ms});
   if(!game.racks[p].length){game.finished=true;game.winner=p;resetDraft();finishGame();render();return;}
   afterHumanTurn({},result.added+'개 냈어요',placed);
 }
@@ -382,7 +381,7 @@ function drawTile(){
   const p=playerIndex(),hadTile=game.bag.length>0;
   game.racks[p]=draft.rack.slice();drawFor(game,p);game.log.unshift('플레이어 '+(p+1)+' · '+(hadTile?'타일 뽑기':'패스'));
   const drawn=hadTile?game.racks[p].at(-1).id:null;
-  if(tape)recordTurn(tape,p,hadTile?'draw':'pass',game,{ms:performance.now()-turnBegan,hint:hinted});
+  if(tape)recordTurn(tape,p,hadTile?'draw':'pass',game,{ms:performance.now()-turnBegan});
   resetDraft();audio.play('draw');
   if(game.finished){finishGame();render();return;}
   const motion=drawn&&gameMode==='ai'?{order:[drawn],from:'bag'}:{};
@@ -403,28 +402,9 @@ function moveBack(){if(selection.length)commitMove(selection,{kind:'rack',index:
 function useHistory(kind){
   if(!canPlay())return;
   const result=kind==='undo'?undoHistory(history):redoHistory(history);if(!result.changed)return;
-  history=result.history;draft=result.state;selection=[];clearHint();recent=new Set();clearNotice();audio.play('undo');render({});
+  history=result.history;draft=result.state;selection=[];recent=new Set();clearNotice();audio.play('undo');render({});
 }
 function resetTurn(){resetDraft();clearNotice();audio.play('undo');render({});}
-/** First press marks playable hand tiles; the player may then ask to see the whole move. */
-function hint(){
-  const p=playerIndex(),rack=game.racks[p];let plan=null;
-  if(coreReady()){try{plan=corePlan(playerObservation({...game,racks:game.racks.map((r,i)=>i===p?rack:r)},p),CORE_MODELS['exact-max']).plan;}catch{plan=null;}}
-  else{const own=solveRack(rack,game.opened[p]);if(own.used)plan={board:[...game.board,...own.melds],remaining:rack.filter(t=>!own.melds.flat().includes(t)),used:own.used};}
-  selection=[];
-  if(!plan){clearHint();return inform('지금 낼 수 있는 타일이 없어요. 하나 뽑으세요.');}
-  const left=new Set(plan.remaining.map(t=>t.id));
-  hinted=true;hintPlan=plan;suggested=new Set(rack.filter(t=>!left.has(t.id)).map(t=>t.id));
-  inform(plan.used+'개까지 낼 수 있어요.',false,{id:'show-hint',label:'놓아 보기'});
-}
-function showHint(){
-  if(!hintPlan||!canPlay())return;
-  const order=new Map(draft.rack.map((t,i)=>[t.id,i])),board=stableBoard(game.board,hintPlan.board);
-  const same=(a,b)=>a.length===b.length&&a.every((t,i)=>t.id===b[i].id);
-  const groups=board.map((tiles,i)=>{const k=game.board.findIndex(m=>same(m,tiles));return{key:k>=0?'original-'+k:'hint-'+draft.serial+'-'+i,tiles:tiles.slice()};});
-  const next={board:groups,rack:hintPlan.remaining.slice().sort((a,b)=>(order.get(a.id)??99)-(order.get(b.id)??99)),serial:draft.serial+1};
-  applyDraft(copyDraft(next),{order:[...suggested],staged:true});
-}
 function toggleSelection(id){selection=selection.includes(id)?selection.filter(x=>x!==id):[...selection,id];audio.play('pick');render({});}
 /** Tap: select, or drop an already selected hand group onto the tapped table meld. */
 function tapTile(id){
@@ -588,7 +568,7 @@ const ACTIONS={
   benchmark:runBenchmark,
   'benchmark-stop':()=>{stopBenchmark();render();}
 };
-const TURN_ACTIONS={undo:()=>useHistory('undo'),redo:()=>useHistory('redo'),reset:resetTurn,hint,newmeld:createNewMeld,backrack:moveBack,commit:submitTurn,draw:drawTile,'show-hint':showHint,'reset-draw':()=>{resetDraft();drawTile();}};
+const TURN_ACTIONS={undo:()=>useHistory('undo'),redo:()=>useHistory('redo'),reset:resetTurn,newmeld:createNewMeld,backrack:moveBack,commit:submitTurn,draw:drawTile,'reset-draw':()=>{resetDraft();drawTile();}};
 function onAction(action){if(ACTIONS[action])ACTIONS[action]();else if(TURN_ACTIONS[action]&&canPlay())TURN_ACTIONS[action]();}
 
 root.addEventListener('click',event=>{
@@ -633,7 +613,7 @@ function beginDrag(ev,ids,held=false){
   const nodes=ids.map(id=>root.querySelector('[data-tile="'+id+'"]')).filter(Boolean);if(!nodes.length)return;
   settle();
   const ghost=document.createElement('div');ghost.className='drag-ghost';ghost.style.setProperty('--tile-w',nodes[0].offsetWidth+'px');
-  for(const node of nodes){const copy=node.cloneNode(true);copy.removeAttribute('data-k');copy.removeAttribute('data-tile');copy.dataset.ghost=node.dataset.tile;copy.classList.remove('is-selected','is-new','is-hint');ghost.append(copy);node.classList.add('is-lifted');}
+  for(const node of nodes){const copy=node.cloneNode(true);copy.removeAttribute('data-k');copy.removeAttribute('data-tile');copy.dataset.ghost=node.dataset.tile;copy.classList.remove('is-selected','is-new');ghost.append(copy);node.classList.add('is-lifted');}
   document.body.append(ghost);document.body.classList.add('is-dragging');
   drag={ids:nodes.map(n=>n.dataset.tile),ghost,pointerId:ev.pointerId,held,x:ev.clientX,y:ev.clientY,moved:false,grab:Math.max(0,ids.indexOf(grabbed?.id)),touch:ev.pointerType==='touch'};
   positionGhost(ev.clientX,ev.clientY);
@@ -738,7 +718,6 @@ document.addEventListener('keydown',ev=>{
   if(mod){if(key==='z'||key==='y'){ev.preventDefault();useHistory(key==='y'||ev.shiftKey?'redo':'undo');}return;}
   if(tile&&key.startsWith('arrow')){ev.preventDefault();focusNeighbour(tile,ev.key);}
   else if(key==='enter'&&(tile||target.tagName!=='BUTTON')){ev.preventDefault();submitTurn();}
-  else if(key==='h')hint();
   else if(key==='d')drawTile();
 });
 
