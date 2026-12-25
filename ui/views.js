@@ -96,7 +96,7 @@ export function homeView(s){
     '<div class="home-ai" data-k="ai">'+levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p>'+
     '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button>'+
     (s.collects?'<label class="share" data-k="share"><input type="checkbox" data-setting="share"'+(s.share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>':'')+'</div></div>'+
-    '<picture class="hero-art"><img src="./art/hero-still.webp" width="1760" height="1320" alt="" fetchpriority="high"></picture></div></section>'+
+    '<picture class="hero-art"><source media="(prefers-reduced-motion:reduce)" srcset="./art/hero-still.webp"><img src="./art/hero-move.webp" width="1280" height="960" alt="" fetchpriority="high"></picture></div></section>'+
     '<div class="home-more"><section class="showcase" data-k="showcase"><header><h2>참았다가 한 번에 끝내요</h2><p>실제로 둔 판이에요. '+HELD.turn+'턴에는 '+HELD.count+'개 중 '+HELD.most+'개를 낼 수 있었지만 뽑았고, '+s.demo.turn+'턴에 '+s.demo.total+'개를 모두 냈어요.</p></header>'+
     '<div class="showcase-stage" aria-hidden="true"><div class="home-table" data-area="board" id="homeTable"><div class="meld-grid">'+s.demo.board.map(m=>'<div class="meld">'+m.map(showTile).join('')+'</div>').join('')+roomFor(s.demo.coming)+'</div></div>'+
     '<div class="showcase-rack"><b>'+(held?'AI의 손패 '+held+'개':s.demo.total+'개를 한 번에 냈어요')+'</b><div class="showcase-tiles" data-area="rack">'+s.demo.rack.map(showTile).join('')+'</div></div></div></section>'+
