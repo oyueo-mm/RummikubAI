@@ -4,32 +4,37 @@
 //! `patient` with some random ones, so that it first learns what that style is worth.
 //! MIX share of games against them,
 //! SAFE hands sampled for the check of whether the opponent can go out next (as in the shipped AI) when a network moves.
+//! LOOK moves that are followed by the opponent's reply once the bag is empty (as in the shipped AI); their value also
+//! teaches the network, because it sees one turn further. Random moves (EPS) are cut out of the returns.
 //! REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
-use rummi::{game::*, net::*, policy::*, rng::Rng, solver::Counts};
+use rummi::{endgame::look_ahead, game::*, net::*, policy::*, rng::Rng, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
 type Sample = (Vec<u16>, f32);
+/// One own move: the features after it, its value if look-ahead gave one, and for a random move the value of the move the policy wanted.
+struct Step { f: Vec<u16>, looked: Option<f32>, wanted: Option<f32>, foe_random: bool }
 enum Foe { Net(Net), Greedy, Hoarder, Patient }
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
 /// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
-fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
+fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, look: usize, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
     let mut g = Game::new(seed);
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
-    let mut chain: [Vec<Vec<u16>>; 2] = Default::default();
+    let mut chain: [Vec<Step>; 2] = Default::default();
     let frozen = opp.map(|n| (n, (seed / 2 % 2) as usize));
     while !g.finished && g.turn < 250 {
         let o = g.obs();
         let p = g.active;
         if let Some((n, _)) = frozen.filter(|x| x.1 == p) {
-            let mv = match n { Foe::Net(n) if safe > 0 => ag.choose_safe(n, &o, safe, 8, &mut r).0, Foe::Net(n) => ag.choose(n, &o), Foe::Greedy => greedy(&mut ag.solver, &o),
+            let mv = match n { Foe::Net(n) if look > 0 && o.bag_n == 0 => look_ahead(ag, n, &o, &[look]).0, Foe::Net(n) if safe > 0 => ag.choose_safe(n, &o, safe, 8, &mut r).0, Foe::Net(n) => ag.choose(n, &o), Foe::Greedy => greedy(&mut ag.solver, &o),
                 Foe::Hoarder => hoarder(&mut ag.solver, &o), Foe::Patient => patient(&mut ag.solver, &o) };
             g.play(mv.as_ref());
             continue;
         }
+        let (mut looked, mut wanted) = (None, None);
         let mv: Option<Counts> = match net {
             Some(_) if teach => {
                 if r.f32() < 0.15 {
@@ -39,9 +44,14 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
             }
             Some(n) => {
                 if r.f32() < eps {
-                    candidates(&mut ag.solver, &o, &mut ag.cands);
+                    let v = ag.evaluate(n, &o);
                     let whole = ag.cands.first().map_or(false, |m| total(m) == total(&o.hand));
+                    if !whole { wanted = Some(v[argmax(&v)]); }
                     ag.cands.get(if whole { 0 } else { r.below(ag.cands.len() + 1) }).copied()
+                } else if look > 0 && o.bag_n == 0 {
+                    let (mv, v) = look_ahead(ag, n, &o, &[look]);
+                    looked = Some(v);
+                    mv
                 } else if safe > 0 { ag.choose_safe(n, &o, safe, 8, &mut r).0 } else { ag.choose(n, &o) }
             }
             None => {
@@ -50,6 +60,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 if r.f32() < 0.15 { ag.cands.get(r.below(k + 1)).copied() } else { ag.cands.first().copied() }
             }
         };
+        if wanted.is_some() { if let Some(s) = chain[1 - p].last_mut() { s.foe_random = true; } }
         g.play(mv.as_ref());
         if g.finished && g.winner == Some(p) && g.n[p] == 0 { break; }
         g.active = p;
@@ -59,15 +70,17 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         let mut f = vec![];
         let left = ag.left(&a);
         features(&a, ag.solver.playable_singles(&a.table), left, &mut f);
-        chain[p].push(f);
+        chain[p].push(Step { f, looked, wanted, foe_random: false });
     }
     if !g.finished { return g.turn; }
     for p in 0..2 {
         let mut t = g.score(p);
-        for f in std::mem::take(&mut chain[p]).into_iter().rev() {
-            let v = net.map(|n| n.forward(&f).y);
-            out.push((f, t));
-            if let Some(v) = v { t = lambda * t + (1.0 - lambda) * v; }
+        for s in std::mem::take(&mut chain[p]).into_iter().rev() {
+            let own = net.map(|n| n.forward(&s.f).y);
+            // What follows a random reply says little about this position: no sample, start again from the estimate.
+            if let (true, Some(v)) = (s.foe_random, own) { t = v; } else { out.push((s.f, t)); }
+            if let Some(v) = s.looked.or(own) { t = lambda * t + (1.0 - lambda) * v; }
+            if let Some(v) = s.wanted { t = v; }
         }
     }
     g.turn
@@ -103,7 +116,7 @@ fn main() {
                     if k >= end { break; }
                     let mut r = Rng::new(k ^ 0x5EED);
                     let against = if have && !foes.is_empty() && r.f32() < mix { Some(&foes[r.below(foes.len())]) } else { None };
-                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), env("SAFE", 0.0) as usize, eps * (1.0 - frac), lambda, &mut v) as u64;
+                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), env("SAFE", 0.0) as usize, env("LOOK", 0.0) as usize, eps * (1.0 - frac), lambda, &mut v) as u64;
                 }
                 (v, turns)
             })).collect();
