@@ -7,6 +7,14 @@
         ".write": "!data.exists() && newData.exists()",
         ".validate": "$id.matches(/^[0-9a-f-]{36}$/) && newData.isString() && newData.val().length > 200 && newData.val().length <= 40000 && newData.val().contains('2p-open30-joker0')"
       }
+    },
+    "cpu": {
+      "$id": {
+        ".read": "$id.matches(/^[0-9a-f]{40}$/)",
+        "$when": {
+          ".write": "$id.matches(/^[0-9a-f]{40}$/) && $when.matches(/^(d-[0-9]{4}-[0-9]{2}-[0-9]{2}|m-[0-9]{4}-[0-9]{2})$/) && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 60000"
+        }
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ const [out,version]=process.argv.slice(2);
 if(!out||!/^[\w-]+$/.test(version||''))throw Error('Usage: build-site.mjs <directory> <version>');
 const top=['icon.svg','icon.png','og.png','manifest.webmanifest',...['fonts','art'].flatMap(folder=>fs.readdirSync(folder).map(name=>folder+'/'+name))],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css','docs/readme/results.json'];
 for(const folder of ['ui','research'])for(const name of fs.readdirSync(folder))if(name.endsWith('.js'))code.push(folder+'/'+name);
+if(!/SERVER='https:/.test(fs.readFileSync('research/remote.js','utf8')))throw Error('research/remote.js has no server address');
 const copy=(name,to)=>{const target=path.join(out,to);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(name,target);};
 for(const name of top)copy(name,name);
 for(const name of code)copy(name,'v-'+version+'/'+name);

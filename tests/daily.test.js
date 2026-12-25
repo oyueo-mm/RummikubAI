@@ -2,6 +2,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {takeAiTurn} from '../engine.js';
 import {closeRecord,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {compareResults,dailyGame,dailyResult,dailyText,dayLabel,dayOf,dayStart,decodeDaily,encodeDaily,squaresOf,streakOf} from '../ui/daily.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 const NAMES={name:'이름',level:'매우 어려움'};
 function play(day,limit=400){
   const game=dailyGame(day),record=startRecord(game,{mode:'ai',ai:'value-net',id:'x',at:dayStart(day)+5});record.daily=day;

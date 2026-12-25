@@ -3,6 +3,8 @@ import {boardHeight,fitBoard,fitRack,stableBoard} from '../ui/layout.js';
 import {isSavedGame} from '../ui/save.js';
 import {createGame} from '../engine.js';
 import {createSpectator,stepSpectator} from '../spectator.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 test('table tiles shrink only as far as needed to stay visible',()=>{
   assert.equal(fitBoard([3,3],900,400),60);
   const melds=Array(16).fill(4),w=fitBoard(melds,900,300);assert.ok(w<60&&boardHeight(melds,900,w)<=300&&boardHeight(melds,900,w+1)>300);

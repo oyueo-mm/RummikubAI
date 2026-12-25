@@ -1,11 +1,22 @@
 # RummikubAI — 최신 구현·연구 상태 (2026-11-24)
 
+## 2026-12-26 신경망을 서버로 옮김 v2.3 (최신)
+
+- `value-net`(매우 어려움)과 대국 리뷰는 Vercel 함수(`server/`, 무료 요금제, 서울)가 계산한다. 페이지에는 가중치가 없다. 나머지 AI, 힌트, 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다. 옮길 때는 `research/remote.js`의 `SERVER` 한 줄을 바꾼다. `server/handler.js`는 Request→Response라 다른 곳에서도 돈다.
+- 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 주소마다 하루 4,000국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
+- 서버가 답하지 않으면 "다시 시도" 또는 "어려움 AI로 이어 하기"(`tape.swap`, 전적과 실력 점수에서 뺌). 오늘의 판은 다시 시도만 된다.
+- 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
+- `belief-net`은 웹에서 뺐다(`PAGE_MODELS`). 한 수가 최대 24초라 무료 계산량을 너무 많이 쓴다. Node에서는 그대로 쓴다.
+- **계산량 상한:** Vercel 무료 한도(CPU 월 4시간)는 계정 전체가 함께 쓰고, 넘으면 호호의 다른 사이트까지 멈출 수 있다. `server/budget.js`가 실제 CPU 시간을 Firebase(`cpu/<비밀 이름>`)에 더해 하루 10분, 한 달 2시간이면 스스로 쉰다. 계수기가 고장 나도 쉰다. 배포판으로 116국면에 2.3초(이 컴퓨터). 규칙은 `database.rules.json`.
+- 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
+- **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
+
 ## 2026-12-25 학습 차수별 Elo
 
 - 1~11차의 Elo를 `docs/research/ELO.md`에 공개했다. 6차(지금 웹) 1,979, 8~11차 1,938~1,964. 12차와 신경망 평균은 넣지 않았다.
 - 새 차수를 더할 때는 시드 81000000부터 쓰고, 절댓값보다 6차와의 차이와 구간으로 말한다.
 
-## 2026-12-26 오늘의 판과 실력 점수 v2.2 (최신)
+## 2026-12-26 오늘의 판과 실력 점수 v2.2
 
 - `ui/daily.js`: 날짜 번호로 패를 만들고(한국 자정, 1번 = 2026-12-26) 결과, 연속 기록, 링크(`#d=번호-결과`), 보낼 글을 만든다. 서버는 쓰지 않는다. **`dailyGame`의 시드 식이나 `createGame`의 섞는 순서를 바꾸면 이미 보낸 링크의 패가 달라진다**(`tests/daily.test.js`가 막는다).
 - `ui/rating.js`: Glicko-1. 난이도별 점수와 근거는 `docs/research/PLAYER_RATING.md`. **기본 AI를 바꾸면 `value-net`의 점수도 고친다.** 그날의 AI가 바뀌면 같은 날 둔 사람끼리 상대가 달라지므로 자정 무렵에 올리는 편이 낫다.
@@ -15,7 +26,7 @@
 ## 2026-12-25 대국 리뷰 v2.1
 
 - 끝난 판을 열면 기본 AI가 모든 턴을 평가한다: 등급 6개, 정확도, 예상 승률 그래프, 아쉬운 수로 이동, AI라면 둔 수를 테이블에서 보기. 결과 창, 끝난 테이블, 지난 대국, 기보 파일, 받은 링크에서 열린다.
-- `core/src/review.rs`(WASM `judge`) → `coreJudge`(`research/rummi-core.js`) → `ui/review-worker.js`·`ui/analyst.js`(Worker 최대 3개) → `ui/review.js`(등급·문장·그래프 값) → `coachView`(`ui/views.js`).
+- `core/src/review.rs`(WASM `judge`) → `coreJudge`(`research/rummi-core.js`) → `ui/review-worker.js`·`ui/analyst.js`(Worker 1개, 계산은 서버) → `ui/review.js`(등급·문장·그래프 값) → `coachView`(`ui/views.js`).
 - **기본 AI를 바꿀 때:** `decide`의 기본 경로(`choose_safe`, `look_ahead`)를 바꾸면 `review.rs`도 같이 바꾼다. `tests/review.test.js`와 `review.rs`의 시험이 리뷰의 최선 수와 AI가 둔 수가 다르면 실패한다. 가중치만 바꾸면 고칠 것이 없다.
 - 새 WASM의 기본 AI 결정은 534턴에서 이전과 같았다. 62턴 한 판의 리뷰는 이 서버의 Chromium에서 약 1초였다. 실제 휴대폰의 시간은 미측정.
 - 예상 승률은 가치망의 예측이다. 자기 대국 12판에서 60~80%로 본 자리의 실제 승률은 약 49%였다(표본이 적고 같은 판의 자리가 겹침). 초반에는 양쪽 모두 65%쯤으로 본다. 등급은 두 수의 차이만 쓴다.

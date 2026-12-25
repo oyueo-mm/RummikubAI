@@ -12,6 +12,7 @@ export function unrated(record){
   if(record.mode!=='ai'||!(record.ai in LEVEL_RATINGS))return 'opponent';
   if(record.result==='quit')return 'quit';
   if(record.again)return 'again';
+  if(record.swap)return 'swap';
   return record.turns.some(turn=>turn.p===0&&turn.h)?'hint':null;
 }
 export const chanceAgainst=(rating,ai)=>1/(1+10**((LEVEL_RATINGS[ai]-rating)/400));

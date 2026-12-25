@@ -1,0 +1,31 @@
+name: AI server
+# Puts the AI server on Vercel and checks its answers.
+on:
+  push:
+    branches: [main, 'claude/project-thread-ktq3ny']
+    paths: ['server/**', 'research/rummi-*.js', 'research/remote.js', 'core/weights/**', 'scripts/build-server.mjs', '.github/workflows/server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: ai-server
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+      # The one project (tile-ai-server) this may touch; the token opens nothing else.
+      VERCEL_ORG_ID: team_5d9j3Be183hpjplX8uyfPKsP
+      VERCEL_PROJECT_ID: prj_et870Ividv4Ai2jdhVqG8FYXYYwc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: '[ -n "$VERCEL_TOKEN" ] || { echo "VERCEL_TOKEN is missing"; exit 1; }'
+      - run: node scripts/build-server.mjs .vercel/output
+      - run: npx --yes vercel@latest deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+      # The address the site uses.
+      - run: node --input-type=module -e "import{SERVER}from'./research/remote.js';console.log('server='+SERVER)" >> "$GITHUB_ENV"
+      - run: node server/check.mjs "$server"

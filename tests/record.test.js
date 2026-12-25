@@ -3,6 +3,8 @@ import {createGame,takeAiTurn,validateMeld} from '../engine.js';
 import {turnSteps,thinkingTime,turnSpeed} from '../ui/steps.js';
 import {closeRecord,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {createCollector} from '../ui/collect.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 const ids=board=>board.flat().map(t=>t.id).sort();
 /** One whole game between two models, with its record and every table change. */
 function play(seed,models,turns=200){

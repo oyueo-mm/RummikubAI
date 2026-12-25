@@ -1,6 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {buildTiles,createGame,drawFor,endTurn,playerObservation,takeAiTurn,validateMeld,verifyHumanMove,solveBoardRearrangement} from '../engine.js';
 import {CORE_MODELS,corePlan,coreReady,streak} from '../research/rummi-core.js';
+import {useWeights} from '../server/weights.mjs';
+await useWeights();
 const t=(id,color,value)=>({id,color,value});
 const check=g=>{const ids=[...g.bag,...g.racks.flat(),...g.board.flat()].map(x=>x.id);assert.equal(ids.length,106);assert.equal(new Set(ids).size,106);assert.ok(g.board.every(m=>validateMeld(m).valid));};
 

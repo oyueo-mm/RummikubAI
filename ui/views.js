@@ -1,5 +1,6 @@
 /** HTML templates only. Every function is pure: state in, markup out (see dom.js for patching). */
-import {AI_MODELS,LABELS,rackPenalty,validateMeld} from '../engine.js';
+import {AI_MODELS,PAGE_MODELS,LABELS,rackPenalty,validateMeld} from '../engine.js';
+import {NET_MODELS} from '../research/rummi-core.js';
 import {ICONS} from './icons.js';
 import {NAME} from './brand.js';
 import {QR} from './qr.js';
@@ -33,7 +34,7 @@ const levelPicker=selected=>'<div class="levels" role="group" aria-label="AI 난
 /** The four levels first; the nine study models form their own group. */
 const modelOptions=selected=>{
   const option=(id,name)=>'<option value="'+id+'"'+(selected===id?' selected':'')+'>'+name+'</option>';
-  return '<optgroup label="난이도">'+LEVELS.slice().reverse().map(l=>option(l.id,l.label+' · '+modelInfo(l.id).name)).join('')+'</optgroup><optgroup label="연구 모델">'+AI_MODELS.filter(m=>!levelOf(m.id)).map(m=>option(m.id,m.name)).join('')+'</optgroup>';
+  return '<optgroup label="난이도">'+LEVELS.slice().reverse().map(l=>option(l.id,l.label+' · '+modelInfo(l.id).name)).join('')+'</optgroup><optgroup label="연구 모델">'+PAGE_MODELS.filter(m=>!levelOf(m.id)).map(m=>option(m.id,m.name)).join('')+'</optgroup>';
 };
 
 /* ---------- play ---------- */
@@ -160,8 +161,9 @@ export function privacyView({share,erasing}){
     '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 힌트를 썼는지, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
     '<label class="toggle"><input type="checkbox" data-setting="share"'+(share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>'+
     '<h3>모으지 않는 것</h3><p>이름, 연락처, 계정, 위치, 실력 점수. 광고와 방문 분석 도구도 쓰지 않아요.</p>'+
-    '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub와 기록을 받는 구글에 전달돼요.</p>'+
+    '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub, 기록을 받는 구글, AI를 계산하는 Vercel에 전달돼요.</p>'+
     '<h3>링크로 보낼 때</h3><p>판이나 결과가 링크 안에 들어 있어요. 링크를 받은 사람은 누구나 볼 수 있어요.</p>'+
+    '<h3>매우 어려움 AI와 둘 때</h3><p>그 AI와 대국 리뷰는 서버에서 계산해요. 두는 쪽이 볼 수 있는 타일만 서울의 Vercel 서버로 보내고, 답을 준 뒤 저장하지 않아요. 하루 횟수를 세는 동안에만 IP 주소를 기억하고, 우리가 따로 보관하지 않아요.</p>'+
     '<p><a href="https://github.com/oyueo-mm/RummikubAI/issues" target="_blank" rel="noopener noreferrer">궁금한 점 남기기</a></p>',
     '<button type="button" class="button'+(erasing?' is-danger':'')+'" data-action="erase">'+(erasing?'정말 지우기':'기기의 기록 지우기')+'</button><button type="button" class="button is-main" data-action="close">확인</button>','help privacy');
 }
@@ -231,21 +233,27 @@ export function compareView(s){
   const pick=(i,name)=>'<label>모델 '+name+'<select data-compare-model="'+i+'"'+off(busy)+'>'+modelOptions(models[i])+'</select></label>';
   const side=(i,name)=>'<div class="duelist">'+star(models[i],total&&!busy&&(i?scoreA>.5:scoreA<.5)?'beaten':'')+'<strong>'+modelInfo(models[i]).name+'</strong><small>'+modelInfo(models[i]).family+'</small><output>'+(total?(i?x.b:x.a)+'승':'–')+'</output></div>';
   return '<div class="compare"><header><h1>AI 성능 비교</h1><p>같은 패를 자리를 바꿔 두 번씩 둬요</p></header>'+
-    '<div class="compare-form">'+pick(0,'A')+pick(1,'B')+'<label>대국 수<select data-compare-count'+off(busy)+'>'+[20,40,100].map(n=>'<option value="'+n+'"'+(count===n?' selected':'')+'>'+n+'판</option>').join('')+'</select></label><label>시드<input type="number" min="0" data-compare-seed value="'+seed+'"'+off(busy)+'></label>'+
+    '<div class="compare-form">'+pick(0,'A')+pick(1,'B')+'<label>대국 수<select data-compare-count'+off(busy)+'>'+(models.some(id=>NET_MODELS.has(id))?[20]:[20,40,100]).map(n=>'<option value="'+n+'"'+(count===n?' selected':'')+'>'+n+'판</option>').join('')+'</select></label><label>시드<input type="number" min="0" data-compare-seed value="'+seed+'"'+off(busy)+'></label>'+
     (busy?'<button type="button" class="button" data-k="stop" data-action="benchmark-stop">중지</button>':'<button type="button" class="button is-main" data-k="go" data-action="benchmark">비교 시작</button>')+'</div>'+
     '<section class="duel" aria-live="off"><div class="duel-sides">'+side(0,'A')+'<div class="duel-score"><b>'+(total?Math.round(scoreA*100)+'%':'–')+'</b><small>A 점수율</small></div>'+side(1,'B')+'</div>'+
     '<div class="meter" role="img" aria-label="A '+share(x?.a||0)+'%, 무승부 '+share(x?.draw||0)+'%, B '+share(x?.b||0)+'%"><i class="a" style="width:'+(total?100*x.a/total:0)+'%"></i><i class="draw" style="width:'+(total?100*x.draw/total:0)+'%"></i><i class="b" style="width:'+(total?100*x.b/total:0)+'%"></i></div>'+
     '<div class="outcomes" aria-hidden="true">'+Array.from({length:x?.total||count},(_,i)=>'<i class="'+(x?.outcomes[i]||'pending')+'"></i>').join('')+'</div>'+
     '<p class="duel-note" role="status">'+(total?total+' / '+x.total+'판'+(x.draw?' · 무승부 '+x.draw:'')+(x.capped?' · 턴 제한 '+x.capped+'판':'')+(interval?' · 95% 구간 '+Math.round(interval.lower*100)+'–'+Math.round(interval.upper*100)+'%':''):'결과가 여기에 표시돼요')+(interval&&interval.lower<=.5&&interval.upper>=.5&&!busy?'<br>이 표본으로는 우열을 가릴 수 없어요.':'')+'</p></section>'+
-    '<section class="models"><h2>모델 '+AI_MODELS.length+'종</h2><ul>'+AI_MODELS.slice().reverse().map(m=>'<li>'+star(m.id)+'<b>'+m.name+(levelOf(m.id)?' <em>'+levelOf(m.id)+'</em>':'')+'</b><small>'+m.family+'</small><span>'+m.description+'</span></li>').join('')+'</ul><p>결과는 이 프로젝트의 규칙과 구현에만 해당해요. 모델마다 한 수에 쓰는 계산 시간이 달라요.</p></section></div>';
+    '<section class="models"><h2>모델 '+PAGE_MODELS.length+'종</h2><ul>'+PAGE_MODELS.slice().reverse().map(m=>'<li>'+star(m.id)+'<b>'+m.name+(levelOf(m.id)?' <em>'+levelOf(m.id)+'</em>':'')+'</b><small>'+m.family+'</small><span>'+m.description+'</span></li>').join('')+'</ul><p>결과는 이 프로젝트의 규칙과 구현에만 해당해요. 모델마다 한 수에 쓰는 계산 시간이 달라요.</p></section></div>';
 }
 
 /* ---------- dialogs ---------- */
 const dialog=(title,body,footer,extra='')=>'<div class="backdrop" data-k="dialog-'+extra+'" data-action="close"><section class="dialog '+extra+'" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><header><h2 id="dialog-title">'+title+'</h2>'+iconButton('close','닫기',ICONS.close)+'</header><div class="dialog-body">'+body+'</div><footer>'+footer+'</footer></section></div>';
+/** The AI server did not answer: try again, or go on with an AI that runs on this device. A daily deal stays with its AI. */
+export function serverView({code,daily}){
+  const spent=code==='too-many',resting=code==='resting',broken=code==='failed';
+  return dialog(spent?'오늘은 여기까지 둘 수 있어요':resting?'AI 서버가 쉬고 있어요':broken?'AI가 두지 못했어요':'AI 서버에 연결하지 못했어요','<p>'+(spent?'매우 어려움 AI와 둘 수 있는 하루 횟수를 다 썼어요. 내일 오전 9시에 다시 이어 둘 수 있어요.':resting?'무료 서버가 쓸 수 있는 계산량을 다 썼어요. 두던 판은 그대로 있으니 내일 오전 9시가 지나면 다시 시도해 주세요.':broken?'두던 판은 그대로 있어요. 다시 시도해 주세요.':'두던 판은 그대로 있어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')+'</p>'+(daily?'':'<p>어려움 AI로 이어 두면 이 판은 전적과 실력 점수에 넣지 않아요.</p>'),
+    (daily?'':'<button type="button" class="button" data-action="server-swap">어려움 AI로 이어 하기</button>')+'<button type="button" class="button is-main" data-action="server-retry">다시 시도</button>','server');
+}
 const ending=daily=>daily?'지금 두던 오늘의 판은 그만둔 것으로 남고, 다시 둘 수 없어요.':'지금 두던 판은 끝나요.';
 export function newGameView(s){
   const option=(m,label,about)=>'<button type="button" data-mode="'+m.id+'" aria-pressed="'+(s.mode===m.id)+'">'+star(m.id)+'<b>'+(label||m.name)+'</b><small>'+(about||m.description)+'</small></button>';
-  const others=AI_MODELS.filter(m=>!levelOf(m.id));
+  const others=PAGE_MODELS.filter(m=>!levelOf(m.id));
   const body=s.gameMode==='ai'?'<div class="options">'+LEVELS.map(level=>option(modelInfo(level.id),level.label,level.about)).join('')+'</div><details'+(levelOf(s.mode)?'':' open')+'><summary>다른 연구 모델 '+others.length+'종</summary><div class="options">'+others.map(m=>option(m)).join('')+'</div></details>':'<p>한 기기를 주고받으며 번갈아 둬요.</p>';
   return dialog('새 게임',(s.inProgress?'<p>'+ending(s.daily)+'</p>':'')+body,'<button type="button" class="button" data-action="close">취소</button><button type="button" class="button is-main" data-action="restart">시작</button>','new-game');
 }

@@ -83,7 +83,7 @@ Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 �
 
 ### 직접 확인하기
 
-Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 50승이 나옵니다.
+Strategic+와의 첫 50판은 아래 명령으로 재현합니다. 2분쯤 걸리고, 50승이 나옵니다. 신경망 파일은 공개하지 않으므로 지금은 프로젝트 안에서만 돌릴 수 있고, 공개 사이트에서는 누구나 "매우 어려움"과 직접 둘 수 있습니다.
 
 ```bash
 node bench/matchup.mjs 50 67000000 value-net strategic-plus
@@ -110,7 +110,7 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 3. **상대가 끝낼 위험을 뺍니다.** 유력한 8수마다 상대의 손패를 64가지로 가정해, 다음 차례에 전부 낼 수 있는 비율만큼 승률을 깎습니다.
 4. **더미가 비면 상대의 다음 수까지 봅니다.** 그때는 보이지 않는 타일이 모두 상대의 손패이므로, 상대의 가장 좋은 응수까지 계산합니다.
 
-솔버와 신경망은 Rust로 작성했고, 브라우저 안에서 WebAssembly로 돌아갑니다.
+솔버와 신경망은 Rust로 작성해 WebAssembly로 돌립니다. 솔버는 브라우저 안에서, 신경망은 서버에서 계산합니다. 학습한 신경망 파일은 공개하지 않습니다.
 
 <details>
 <summary>모델 13종 보기</summary>
@@ -119,7 +119,7 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 | --- | --- |
 | **Value Net** (매우 어려움) | 정확 솔버의 후보를 신경망이 평가하고, 상대가 끝낼 위험을 반영 |
 | Exact Max (어려움) | 테이블 전체를 재배열해 매 턴 가장 많은 타일을 배치 |
-| Belief Net | Value Net에 상대 손패 추론과 탐색을 추가한 실험 모델. Value Net보다 강하다고 확인되지 않음 |
+| Belief Net | Value Net에 상대 손패 추론과 탐색을 추가한 실험 모델. Value Net보다 강하다고 확인되지 않음. 한 수에 오래 걸려 웹에서는 고를 수 없음 |
 | Strategic+ v1 (보통) | 테이블 일부의 재배열을 최대 48개 문제까지 탐색 |
 | Strategic v1.1 | 같은 방식으로 최대 16개 문제까지 탐색 |
 | Global Cover β | 테이블 전체 재배열을 제한된 횟수 안에서 탐색 |
@@ -143,7 +143,7 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 <a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-review-dark.svg"><img src="docs/readme/art/card-review-light.svg" width="412" alt="지난 대국 다시 보기: 한 턴씩 되짚고 AI의 리뷰를 봅니다"></picture></a>
 <a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-share-dark.svg"><img src="docs/readme/art/card-share-light.svg" width="412" alt="판 보내기: 링크를 받은 사람이 같은 패로 둡니다"></picture></a>
 <a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-two-dark.svg"><img src="docs/readme/art/card-two-light.svg" width="412" alt="사람과 플레이: 한 기기에서 손패를 가리며 번갈아 둡니다"></picture></a>
-<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 13종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 12종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
 
 </div>
 <!-- cards:end -->
@@ -196,13 +196,13 @@ AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 
 
 ## <img src="docs/readme/art/h6.svg" height="30" align="top" alt=""> 직접 실행하기
 
-빌드나 패키지 설치가 필요 없습니다. 웹 서버만 띄우면 됩니다.
+빌드나 패키지 설치가 필요 없습니다. 웹 서버만 띄우면 됩니다. "매우 어려움"과 대국 리뷰는 공개 사이트에서만 됩니다. 학습한 신경망이 필요한 시험과 대국은 그 파일이 없으면 실행되지 않습니다.
 
 ```bash
 git clone https://github.com/oyueo-mm/RummikubAI.git
 cd RummikubAI
 python3 -m http.server 8000   # http://localhost:8000
-npm test                      # 웹 엔진 시험, Node.js 20 이상
+npm test                      # 웹 엔진 시험, Node.js 20 이상 (일부는 신경망 파일 필요)
 npm run test:browser          # 화면 시험, Playwright 필요
 ```
 

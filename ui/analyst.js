@@ -1,9 +1,10 @@
 /** Has a whole game judged in the background, the turns of the first player first. */
 import {questionOf} from './review.js';
-export function createAnalyst({onProgress,open=()=>new Worker(new URL('./review-worker.js',import.meta.url),{type:'module'}),size=()=>Math.min(3,Math.max(1,(globalThis.navigator?.hardwareConcurrency||2)-1))}){
-  let workers=[],run=0;const seen=new Map();
-  function stop(){run++;workers.forEach(w=>w.terminate());workers=[];}
-  /** Returns {entries, done, total, failed}; it fills up while the workers answer. Asking again continues where it stopped. */
+/** `slots` questions are open at a time, so that the worker can put several into one request to the server. */
+export function createAnalyst({onProgress,open=()=>new Worker(new URL('./review-worker.js',import.meta.url),{type:'module'}),slots=12}){
+  let worker=null,run=0;const seen=new Map();
+  function stop(){run++;worker?.terminate();worker=null;}
+  /** Returns {entries, done, total, failed}; it fills up while the worker answers. Asking again continues where it stopped. */
   function study(reel){
     stop();
     const {record}=reel,key=record.id+' '+record.at+' '+record.turns.length,total=reel.records.length;
@@ -12,24 +13,19 @@ export function createAnalyst({onProgress,open=()=>new Worker(new URL('./review-
     study.failed=false;
     const mine=run,queue=[0,1].flatMap(p=>reel.records.flatMap((r,i)=>r.player===p&&!study.entries[i]?[i]:[]));
     study.done=total-queue.length;
-    const count=Math.min(size(),queue.length);let waiting=count;
-    const lose=(worker,index)=>{
-      worker.terminate();if(index!==null)queue.unshift(index);
-      if(--waiting===0&&study.done<total){study.failed=true;onProgress(study);}
+    if(!queue.length)return study;
+    const drop=()=>{if(mine!==run)return;stop();study.failed=true;onProgress(study);};
+    const next=()=>{const index=queue.shift();if(index!==undefined)worker.postMessage({index,...questionOf(reel,index)});};
+    try{worker=open();}catch{drop();return study;}
+    worker.onerror=drop;
+    worker.onmessage=({data})=>{
+      if(mine!==run)return;
+      if('ready' in data){if(!data.ready)return drop();for(let i=0;i<slots;i++)next();return;}
+      if(data.error)return drop();
+      study.entries[data.index]=data.entry;study.done++;next();
+      if(study.done===total)stop();
+      onProgress(study);
     };
-    for(let k=0;k<count;k++){
-      let worker,current=null,lost=false;
-      const drop=()=>{if(mine!==run||lost)return;lost=true;lose(worker,current);};
-      const next=()=>{current=queue.shift()??null;if(current===null){worker.terminate();waiting--;return;}worker.postMessage({index:current,...questionOf(reel,current)});};
-      try{worker=open();}catch{worker={terminate(){}};drop();continue;}
-      workers.push(worker);worker.onerror=drop;
-      worker.onmessage=({data})=>{
-        if(mine!==run||lost)return;
-        if('ready' in data)return data.ready?next():drop();
-        if(data.error)return drop();
-        study.entries[data.index]=data.entry;study.done++;next();onProgress(study);
-      };
-    }
     return study;
   }
   return{study,stop};
