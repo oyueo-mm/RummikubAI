@@ -1,8 +1,7 @@
 {
-  "note": "Fetch r9fleet and see how it does against hoarder with the look-ahead (87.2% without). Screening seeds. The comparison with r6pool runs locally, seeds 33800000.",
-  "weights_run": "51660703875",
-  "export": "value-r9fleet",
+  "note": "Screening: while the bag still holds at most B tiles, follow the K best moves by the opponent's best reply in W random deals (safe:PATH:64:8:8-B-K-W, endgame::sampled), against the shipped AI. Local pilot over 16 games: 75% for 14-4-16. Screening seeds.",
   "matches": [
-    {"a": "safe:trained/value-r9fleet/value.bin:64:8:8", "b": "hoarder", "pairs": 500, "seed": 33900000}
+    {"a": "safe:weights/value.bin:64:8:8-40-4-16", "b": "safe:weights/value.bin:64:8:8", "pairs": 300, "seed": 34000000},
+    {"a": "safe:weights/value.bin:64:8:8-92-4-16", "b": "safe:weights/value.bin:64:8:8", "pairs": 250, "seed": 34000000}
   ]
 }
