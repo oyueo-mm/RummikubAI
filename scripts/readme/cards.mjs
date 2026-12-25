@@ -1,4 +1,5 @@
 // 기능 카드, 규칙 그림, 제목 옆 타일, 버튼을 만든다.
+import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';
 import {LEVELS,RATIO,TABLE,back,dot,face,fill,line,rect,save,star,text,tile} from './art.mjs';
 import {replay} from './game.mjs';
 const SITE='https://oyueo-mm.github.io/RummikubAI/',game=replay(),W=412,H=226;
@@ -24,7 +25,7 @@ const cards=[
       css:'.g{animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11}}'+hand.map((_,i)=>`.h${i}{animation:h${i} 4s -2.2s infinite}@keyframes h${i}{0%,${10+i*7}%{opacity:0;transform:translateX(-14px)}${16+i*7}%,94%{opacity:1;transform:none}100%{opacity:0}}`).join('')};}],
   ['two','사람과 플레이','한 기기에서 손패를 가리며 번갈아 둡니다',()=>{
     const w=34,mine=[['blue',10],['blue',11],['blue',12],['joker',0],['red',1],['yellow',1],['black',1],['yellow',13]],x=i=>W/2-4*(w+4)+2+i*(w+4);
-    return{body:rect(24,86,W-48,60,12,TABLE.edge)+mine.map((_,i)=>back(x(i),93.5,w,'#6d8fdc')).join('')+rect(24,154,W-48,60,12,TABLE.rack)+mine.map(([a,b],i)=>`<g class="o${i}">${tile(x(i),161.5,w,a,b)}</g>`).join(''),
+    return{body:rect(24,86,W-48,60,12,TABLE.edge)+mine.map((_,i)=>back(x(i),93.5,w)).join('')+rect(24,154,W-48,60,12,TABLE.rack)+mine.map(([a,b],i)=>`<g class="o${i}">${tile(x(i),161.5,w,a,b)}</g>`).join(''),
       css:mine.map((_,i)=>`.o${i}{transform-box:fill-box;transform-origin:center;animation:o${i} 5s -1.8s infinite}@keyframes o${i}{0%,${4+i*2}%{transform:scaleX(0)}${10+i*2}%,${84+i}%{transform:none}${90+i}%,100%{transform:scaleX(0)}}`).join('')};}],
   // node bench/matchup.mjs 100 9000 exact-max strategic-plus의 결과
   ['compare','AI 비교','AI 13종 중 둘을 골라 최대 100판을 붙입니다',c=>{
@@ -49,5 +50,15 @@ fill('rules',save('rules',rules.map(([a,b])=>`${a}: ${b}`).join('. '),({c,mobile
 
 // 제목 옆 타일은 절마다 하나씩 이어져 연속 조합이 된다.
 for(let i=1;i<=9;i++)save('h'+i,'',()=>({height:40,body:face({color:'red',value:i},40/RATIO)}),{widths:[Math.ceil(40/RATIO)],themed:false});
-const button=(name,label,fillColor,ink,level)=>save(name,label,()=>({height:62,body:rect(0,3,232,53,14,level?'#d99f00':'#112d75')+rect(0,0,232,52,14,fillColor)+(level?star(34,26,15,3):`<path d="M28 16l18 10-18 10z" fill="${ink}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`)+text(level?132:130,32.500,label,{fill:ink,size:18,weight:800,anchor:'middle'})}),{widths:[232],themed:false,shown:'232'});
+const button=(name,label,fillColor,ink,level)=>save(name,label,()=>({height:62,body:rect(0,3,232,53,14,level?'#d59a00':'#112d75')+rect(0,0,232,52,14,fillColor)+(level?star(36,25,17,3):`<path d="M28 16l18 10-18 10z" fill="${ink}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`)+text(level?132:130,32.500,label,{fill:ink,size:18,weight:800,anchor:'middle'})}),{widths:[232],themed:false,shown:'232'});
 fill('buttons',`<p align="center">\n<a href="${SITE}">${button('btn-play','지금 플레이하기',TABLE.felt,'#ffffff')}</a>\n<a href="${SITE}?hard">${button('btn-hard','매우 어려움 도전',TABLE.accent,'#141c2e',1)}</a>\n</p>`);
+
+// 마지막 그림: 사이트의 3D 장면을 줄여 넣는다(ffmpeg 필요).
+const small=path.join(os.tmpdir(),'rummikub-scene.webp'); // webp는 크기를 나중에 적으므로 파일로 받아야 한다.
+execFileSync('ffmpeg',['-loglevel','error','-y','-i',fileURLToPath(new URL('../../art/hero-still.webp',import.meta.url)),'-vf','scale=960:-1:flags=lanczos','-c:v','libwebp','-quality','82',small]);
+const scene=fs.readFileSync(small).toString('base64');
+fill('invite',`<p align="center"><a href="${SITE}?hard">${save('invite','이제 여러분 차례입니다. 매우 어려움에 도전해 보세요.',({mobile:m,width})=>{
+  const height=m?470:330,iw=m?430:470,button=(x,y)=>rect(x,y+3,196,49,13,'#d59a00')+rect(x,y,196,48,13,TABLE.accent)+text(x+98,y+30.5,'매우 어려움 도전',{fill:'#141c2e',size:17,weight:800,anchor:'middle'});
+  return{height,body:rect(0,0,width,height,16,TABLE.felt)+`<image href="data:image/webp;base64,${scene}" x="${m?5:width-iw-6}" y="${m?142:-8}" width="${iw}" height="${iw*.75}"/>`
+    +(m?text(width/2,56,'이제 여러분 차례입니다',{fill:'#fff',size:28,weight:800,anchor:'middle'})+button(width/2-98,84):text(48,130,'이제 여러분',{fill:'#fff',size:42,weight:800})+text(48,182,'차례입니다',{fill:'#fff',size:42,weight:800})+button(48,218))};
+},{themed:false})}</a></p>`);

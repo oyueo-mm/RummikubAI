@@ -41,6 +41,8 @@
 </div>
 <!-- cards:end -->
 
+![두 AI의 대국을 관전하는 화면. 아래쪽 Value Net이 손패를 모으다가 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+
 AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있고, 최근 30판은 기기에 남아 다시 볼 수 있습니다. 기보는 파일로도 저장합니다. 루미큐브가 처음이라면 홈의 **규칙 보기**에서 타일 그림으로 규칙을 익힐 수 있습니다.
 
 카드 속 승률 곡선은 맨 위 대국에서 AI가 예측한 값이고, AI 비교 결과는 시드 9000에서 실제로 둔 100판입니다.
@@ -204,7 +206,7 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 - 성능 차트와 표: [`docs/readme/results.json`](docs/readme/results.json)을 고친 뒤 `node scripts/readme/results.mjs`
 - 기본 AI가 바뀌면: `hero.mjs`(첫 그림), `story.mjs`(손패 그래프와 설명), `think.mjs`(수를 고르는 과정, Rust 필요), `cards.mjs`(기능 카드와 규칙)
 - 색, 글자, 타일 모양: [`scripts/readme/art.mjs`](scripts/readme/art.mjs)에서 고친 뒤 위의 다섯 개를 모두 실행
-- 화면 영상과 이미지: `node scripts/readme/capture.mjs` (Playwright와 ffmpeg 필요)
+- 화면이 바뀌면: `node scripts/readme/capture.mjs` (Playwright와 ffmpeg 필요)
 
 </details>
 
@@ -234,6 +236,10 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 - 솔버는 [van Rijn 외, The Complexity of Rummikub Problems](https://arxiv.org/abs/1604.07553)의 동적 계획법에 조커와 30점 첫 등록을 더한 것입니다.
 - 상대가 끝낼 위험을 계산하는 방법은 [ngh3651/rummikub-master](https://github.com/ngh3651/rummikub-master)의 `m5`를 참고했습니다.
 
+<!-- invite:start -->
+<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/?hard"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/invite-m.svg"><img src="docs/readme/art/invite.svg" width="100%" alt="이제 여러분 차례입니다. 매우 어려움에 도전해 보세요."></picture></a></p>
+<!-- invite:end -->
+
 ## <img src="docs/readme/art/h9.svg" height="30" align="top" alt=""> 라이선스
 
-아직 라이선스를 정하지 않았으며 모든 권리는 작성자에게 있습니다. 공식 Rummikub 제품과 무관한 독립 연구 프로젝트입니다.
+아직 라이선스를 정하지 않았으며 모든 권리는 작성자에게 있습니다. 공식 Rummikub 제품과 무관한 독립 연구 프로젝트입니다. 글꼴 [Pretendard와 Rubik](fonts)은 SIL Open Font License를 따릅니다.

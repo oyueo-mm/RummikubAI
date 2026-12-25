@@ -1,5 +1,5 @@
 // 첫 그림: 실제 대국의 손패가 쌓이다가 마지막 턴에 한꺼번에 테이블로 올라간다.
-import {RATIO,TABLE,TILE,fill,measure,rect,save,sheet,text} from './art.mjs';
+import {RATIO,TABLE,TILE,fill,measure,rect,save,sheet,text,tile} from './art.mjs';
 import {replay} from './game.mjs';
 const game=replay(),SECONDS=13;
 const pct=v=>(Math.round(v*1e4)/100)+'%';
@@ -38,8 +38,10 @@ function draw({mobile,width}){
   css+=`.n{animation:n ${SECONDS}s -.6s infinite}@keyframes n{0%,5%{transform:none;animation-timing-function:steps(${steps},end)}35%,100%{transform:translateY(${-steps*numH}px)}}`;
   css+=`.w{animation:w ${SECONDS}s -.6s infinite}@keyframes w{0%,42%{opacity:1}46%,100%{opacity:0}}.d{animation:d ${SECONDS}s -.6s infinite}@keyframes d{0%,66%{opacity:0;transform:translateY(8px)}69%,96%{opacity:1;transform:none}99%,100%{opacity:0}}`;
   const midY=rackTop+rackH/2,big=mobile?21:30;
-  const head=mobile?text(width/2,62,'RummikubAI',{fill:TABLE.ink,size:42,weight:800,anchor:'middle'})+text(width/2,98,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:18,weight:600,anchor:'middle'})
-    :text(width/2,86,'RummikubAI',{fill:TABLE.ink,size:64,weight:800,anchor:'middle'})+text(width/2,128,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:23,weight:600,anchor:'middle'});
+  // 사이트 머리글처럼 흰 타일 위의 별과 노란 AI를 이름에 붙인다.
+  const title=(y,size)=>{const lw=size*.78,a=measure('Rummikub',size,800),x=(width-lw-size*.26-a-measure('AI',size,800))/2+lw+size*.26;return tile(x-lw-size*.26,y-size*.36-lw*RATIO/2,lw,'joker',0)+text(x,y,'Rummikub',{fill:TABLE.ink,size,weight:800})+text(x+a,y,'AI',{fill:TABLE.accent,size,weight:800});};
+  const head=mobile?title(62,42)+text(width/2,98,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:18,weight:600,anchor:'middle'})
+    :title(86,64)+text(width/2,128,'참았다가, 한 번에 끝내는 루미큐브 AI',{fill:TABLE.sub,size:23,weight:600,anchor:'middle'});
   return{height,css,body:art.defs()+`<defs><clipPath id="c"><rect width="${width}" height="${height}" rx="16"/></clipPath><clipPath id="v"><rect x="${numX-4}" y="${labelY-20}" width="60" height="26"/></clipPath></defs><g clip-path="url(#c)">`
     +rect(0,0,width,height,0,TABLE.felt)+rect(0,rackTop,width,rackH,0,TABLE.rack)+head
     +`<g class="w" opacity="0">${text(side,labelY,name,{fill:TABLE.ink,size,weight:600})}<g clip-path="url(#v)"><g class="n">${numbers}</g></g></g>`
