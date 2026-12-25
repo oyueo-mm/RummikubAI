@@ -1,17 +1,18 @@
 {
-  "note": "Round 12: from round 11 (54.5% [52.1, 56.9] against the shipped AI half way), same method, with miser among the opponents: the bot that gives away as little as it can. greedy left out, it is beaten 99.5% of the time.",
-  "name": "r12fleet",
-  "workers": 8,
-  "weights_run": 51723389204,
-  "init": "core/trained/value-r11fleet/value.bin",
-  "minutes": 240,
-  "sync_minutes": 6,
-  "games": 300,
+  "note": "Check of the encryption with a public network: 2 runners, 4 minutes. Not a training round.",
+  "name": "sealtest",
+  "workers": 2,
+  "encrypted": true,
+  "init": "core/weights/r5half.bin",
+  "minutes": 4,
+  "sync_minutes": 1,
+  "games": 40,
   "lambda": 0.75,
   "lr": 0.001,
   "mix": 0.5,
   "safe": 32,
   "look": 4,
-  "opp": "core/weights/value.bin,core/trained/value-r11fleet/value.bin,miser,miser,hoarder,patient",
-  "seed": 63000000000
+  "screen_pairs": 5,
+  "opp": "greedy,miser",
+  "seed": 48000000
 }

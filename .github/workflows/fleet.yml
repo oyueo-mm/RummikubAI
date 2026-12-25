@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write # weights travel as assets of a prerelease
   actions: read
-concurrency: fleet
+concurrency: ${{ contains(github.event.head_commit.message, '[fleet-test]') && 'fleet-test' || 'fleet' }} # a short check may run beside a long training
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -101,5 +101,6 @@ jobs:
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - env:
           B: ${{ matrix.against }}
+          PAIRS: ${{ fromJSON(needs.plan.outputs.config).screen_pairs || 750 }}
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
-        run: sh scripts/harness/seal.sh open value.bin && ./core/target/release/arena safe:value.bin:64:8:8 "$B" 750 33000000
+        run: sh scripts/harness/seal.sh open value.bin && ./core/target/release/arena safe:value.bin:64:8:8 "$B" "$PAIRS" 33000000
