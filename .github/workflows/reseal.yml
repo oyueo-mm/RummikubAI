@@ -1,0 +1,42 @@
+name: Seal old weights
+# Republishes the weights of finished runs as encrypted artifacts of one run, so that arena.json can keep
+# using them (`weights_run`) after the readable originals are deleted. Runs only when reseal.json is edited.
+on:
+  push:
+    branches: ['claude/project-thread-ow4sqk']
+    paths: ['core/experiments/reseal.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      max-parallel: 2
+      matrix:
+        include:
+          - { name: value-r8l60, run: '51660217309' }
+          - { name: value-r8l85, run: '51660217309' }
+          - { name: value-r9fleet, run: '51660703875' }
+          - { name: value-r10fleet, run: '51693391991' }
+          - { name: value-r11fleet, run: '51723389204' }
+          - { name: value-r12fleet, run: '51752449168' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: |
+          sha256sum value.bin
+          sh scripts/harness/seal.sh close value.bin
+          [ "$(head -c 8 value.bin | tr -d '\0')" = Salted__ ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: value.bin
+          if-no-files-found: error
