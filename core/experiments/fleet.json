@@ -1,9 +1,9 @@
 {
-  "note": "Round 11: from round 10, which plays level with the shipped r6pool half way (48.9% [46.0, 51.8]), as do rounds 8 and 9: more of the same games no longer help. New: once the bag is empty the learner and the networks it meets look ahead (4 moves) as the shipped AI does, and that deeper value is what the network learns from. Random moves are cut out of the returns.",
-  "name": "r11fleet",
+  "note": "Round 12: from round 11 (54.5% [52.1, 56.9] against the shipped AI half way), same method, with miser among the opponents: the bot that gives away as little as it can. greedy left out, it is beaten 99.5% of the time.",
+  "name": "r12fleet",
   "workers": 8,
-  "weights_run": 51693391991,
-  "init": "core/trained/value-r10fleet/value.bin",
+  "weights_run": 51723389204,
+  "init": "core/trained/value-r11fleet/value.bin",
   "minutes": 240,
   "sync_minutes": 6,
   "games": 300,
@@ -12,6 +12,6 @@
   "mix": 0.5,
   "safe": 32,
   "look": 4,
-  "opp": "core/weights/value.bin,core/weights/r5half.bin,greedy,hoarder,patient",
-  "seed": 62000000000
+  "opp": "core/weights/value.bin,core/trained/value-r11fleet/value.bin,miser,miser,hoarder,patient",
+  "seed": 63000000000
 }

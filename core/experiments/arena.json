@@ -1,7 +1,8 @@
 {
-  "note": "Screening of round 11 half way (learns from the look-ahead) against the shipped AI, and against hoarder.",
+  "note": "Screening against miser, a new practice opponent written from a description of the strongest outside bot found so far (Adaptive Hoarder, about 80% for the shipped AI): shipped AI, and round 11 while it trains.",
   "weights_tag": "fleet-51723389204",
   "matches": [
-    {"a": "safe:trained/fleet.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 750, "seed": 34500000}
+    {"a": "safe:weights/value.bin:64:8:8", "b": "miser", "pairs": 500, "seed": 34600000},
+    {"a": "safe:trained/fleet.bin:64:8:8", "b": "miser", "pairs": 500, "seed": 34600000}
   ]
 }

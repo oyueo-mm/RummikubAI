@@ -1,5 +1,5 @@
 //! Self-play TD(lambda) training. Usage: train OUT MINUTES GAMES_PER_ITER [INIT|-] [START_SEED]
-//! Environment: T threads, LAMBDA, LR, EPS, OPP opponents separated by commas (weight files, `greedy`, `hoarder` or `patient`),
+//! Environment: T threads, LAMBDA, LR, EPS, OPP opponents separated by commas (weight files, `greedy`, `hoarder`, `patient` or `miser`),
 //! TEACH share of games at the start (falling to none halfway) in which the learner's own moves are those of
 //! `patient` with some random ones, so that it first learns what that style is worth.
 //! MIX share of games against them,
@@ -16,7 +16,7 @@ use std::time::Instant;
 type Sample = (Vec<u16>, f32);
 /// One own move: the features after it, its value if look-ahead gave one, and for a random move the value of the move the policy wanted.
 struct Step { f: Vec<u16>, looked: Option<f32>, wanted: Option<f32>, foe_random: bool }
-enum Foe { Net(Net), Greedy, Hoarder, Patient }
+enum Foe { Net(Net), Greedy, Hoarder, Patient, Miser }
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
 /// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
@@ -30,7 +30,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         let p = g.active;
         if let Some((n, _)) = frozen.filter(|x| x.1 == p) {
             let mv = match n { Foe::Net(n) if look > 0 && o.bag_n == 0 => look_ahead(ag, n, &o, &[look]).0, Foe::Net(n) if safe > 0 => ag.choose_safe(n, &o, safe, 8, &mut r).0, Foe::Net(n) => ag.choose(n, &o), Foe::Greedy => greedy(&mut ag.solver, &o),
-                Foe::Hoarder => hoarder(&mut ag.solver, &o), Foe::Patient => patient(&mut ag.solver, &o) };
+                Foe::Hoarder => hoarder(&mut ag.solver, &o), Foe::Patient => patient(&mut ag.solver, &o), Foe::Miser => miser(&mut ag.solver, &o) };
             g.play(mv.as_ref());
             continue;
         }
@@ -94,7 +94,7 @@ fn main() {
     let mut have = init.is_some();
     let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
     let foes: Vec<Foe> = std::env::var("OPP").unwrap_or_default().split(',').filter(|p| !p.is_empty() && *p != "-")
-        .map(|p| match p { "greedy" => Foe::Greedy, "hoarder" => Foe::Hoarder, "patient" => Foe::Patient, _ => Foe::Net(Net::load(p)) }).collect();
+        .map(|p| match p { "greedy" => Foe::Greedy, "hoarder" => Foe::Hoarder, "patient" => Foe::Patient, "miser" => Foe::Miser, _ => Foe::Net(Net::load(p)) }).collect();
     let (mix, teach) = (env("MIX", 0.0), env("TEACH", 0.0));
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
     let mut adam = Adam::new();
