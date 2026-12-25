@@ -38,14 +38,14 @@
 | 내다보기를 넣은 AI vs 같은 AI(r5half, 내다보기 없음) | 33600000~ | 1000 | **67.5% [65.1, 69.9]** | 선별. 한 수 더(8-3) 보면 69.0% [65.8, 72.2], 시간은 2.6배, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51672287706) |
 | **배포판: r6pool + 내다보기 + 패스 수정** vs 직전 배포판 safe(r5half) | 56700000~ | 3000 | **72.1% [70.7, 73.6]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51676730257) |
 | **배포판** vs strategic-plus (웹 엔진) | 67000000~, +100, +200, +300 | 400 | **99.8% [98.6, 100] (399승, Wilson)** | 확정, 수당 약 23ms vs 11ms |
-| **배포판** vs patient / hoarder / greedy | 56800000~ / 56900000~ / 57000000~ | 각 2000 | @@ | 확정, 로컬 |
+| **배포판** vs patient / hoarder / greedy | 56800000~ / 56900000~ / 57000000~ | 각 2000 | **98.0% [97.4, 98.6] / 94.8% [93.8, 95.8] / 99.5% [99.1, 99.8]** | 확정, 로컬 |
 
 - 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)이고, 더미가 비면 `endgame::look_ahead`(상위 8수에 대한 상대의 응수까지, 계산량 상한 있음)다.
 - `core/weights/value.bin`은 6차 학습의 `r6pool`이다(r2l60에서 시작해 절반은 자기 자신, 절반은 greedy·hoarder·patient와 약 8만 판). 직전 배포판 `r5half`는 `core/weights/r5half.bin`에 비교용으로 둔다. 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 ceb4e8f에 있다.
 
 ### 진행 중·다음 단계
 
-1. 진행 중(모두 r5half에서 시작): 7차 `run.json` r7safe·r7plain·r7self([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51657362570)), 8차 `modal.json` r8l60·r8l85([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51660217309)), 9차 `fleet.json` r9fleet([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51660703875)). 10차 `fleet.json` r10fleet은 r6pool에서 시작([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51687908185)). 비교할 때는 `safe:PATH:64:8:8`(마지막 8이 내다보기)을 배포판으로 쓴다. 6차 r6teach는 patient 87.2%, hoarder 87.1%, r2l60 77.6%로 r5half보다 약하다.
+1. 진행 중(모두 r5half에서 시작): 7차 `run.json` r7safe·r7plain·r7self([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51657362570)), 8차 `modal.json` r8l60·r8l85([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51660217309)), 9차 `fleet.json` r9fleet([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51660703875)). 10차 `fleet.json` r10fleet은 r6pool에서 시작(실행은 Actions의 "Train on many runners"). 비교할 때는 `safe:PATH:64:8:8`(마지막 8이 내다보기)을 배포판으로 쓴다. 8차 r8l60은 배포판 상대 48.7% [45.7, 51.6](선별 1,000판). 9차 r9fleet은 직전 배포판을 68.8%로 이겼지만 r6pool 상대 45.9% [41.4, 50.3], hoarder 87.0%라 채택하지 않았다. 같은 상대에게 더 잘한다고 서로 붙었을 때 이기는 것은 아니니, 후보는 반드시 지금 배포판과 직접 붙인다. 6차 r6teach는 patient 87.2%, hoarder 87.1%, r2l60 77.6%로 r5half보다 약하다.
    신경망 크기 비교(`research/net_size`, 코랩 T4): 작은 망(10만)과 비교해 63만은 -0.0001 ± 0.0006, 891만은 0.0005 ± 0.0006으로 차이 없음. 축 방향 Transformer는 측정 중.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.

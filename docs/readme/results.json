@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-25",
-  "weights": "r5half + 끝내기 확률 계산",
+  "weights": "r6pool + 끝내기 확률 계산 + 더미가 빈 뒤 내다보기",
   "groups": [
     {
       "title": "다른 사람이 만든 AI",
@@ -60,7 +60,7 @@
           "time": "50ms / 12ms"
         }
       ],
-      "source": "네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 87.2%, rummi-online 상대 99.8%였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
+      "source": "직전 버전(r5half)의 결과입니다. 새 버전의 재대결을 진행하고 있습니다. 네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 87.2%, rummi-online 상대 99.8%였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
       "title": "이 저장소의 AI",
@@ -69,40 +69,40 @@
           "name": "Strategic+",
           "about": "난이도 ‘보통’",
           "games": 400,
-          "score": 100.0,
-          "low": 99.1,
-          "high": 100.0,
-          "time": "34ms / 12ms"
+          "score": 99.8,
+          "low": 98.6,
+          "high": 100,
+          "time": "23ms / 11ms"
         },
         {
           "name": "Exact Max",
           "about": "난이도 ‘어려움’",
           "games": 2000,
-          "score": 99.7,
-          "low": 99.5,
-          "high": 99.9,
-          "time": "13.7ms / 0.01ms"
+          "score": 99.5,
+          "low": 99.1,
+          "high": 99.8,
+          "time": "20.4ms / 0.01ms"
         },
         {
           "name": "Hoarder",
           "about": "다 낼 수 있을 때까지 참음",
           "games": 2000,
-          "score": 94.7,
-          "low": 93.7,
-          "high": 95.7,
-          "time": "12.9ms / 0.1ms"
+          "score": 94.8,
+          "low": 93.8,
+          "high": 95.8,
+          "time": "38ms / 0.1ms"
         },
         {
           "name": "Patient",
           "about": "더미가 비어도 참음",
           "games": 2000,
-          "score": 94.2,
-          "low": 93.2,
-          "high": 95.2,
-          "time": "11.2ms / 0.3ms"
+          "score": 98.0,
+          "low": 97.4,
+          "high": 98.6,
+          "time": "29ms / 0.2ms"
         }
       ],
-      "source": "Strategic+는 웹 엔진, 시드 66000000·66000100·66000200·66000300부터 각 100판이고, 전승이라 구간은 Wilson 방식입니다. 나머지는 네이티브(ARM), 시드 55100000·55200000·55300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51653807180)입니다. Hoarder는 학습 때도 만난 상대입니다."
+      "source": "Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 각 100판(399승 1패)이고 구간은 Wilson 방식입니다. 나머지는 네이티브, 시드 56800000·56900000·57000000부터입니다. 네 상대 중 Strategic+를 뺀 셋은 학습 때도 만난 상대입니다. 직전 버전과의 대결은 72.1% [70.7, 73.6], 3,000판([실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51676730257))입니다."
     }
   ]
 }

@@ -12,13 +12,13 @@
 [할 수 있는 것](#할-수-있는-것) · [얼마나 강한가](#얼마나-강한가) · [수를 고르는 방법](#수를-고르는-방법) · [조작법](#조작법) · [직접 실행하기](#직접-실행하기)
 
 <!-- story:start -->
-![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 63턴에 41개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 65턴에 42개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
 
-아래쪽이 이 저장소의 기본 AI인 Value Net입니다. 낼 수 있는데도 28번 뽑았고, 63턴에 남은 41개를 한 번에 내려놓고 이겼습니다.
+아래쪽이 이 저장소의 기본 AI인 Value Net입니다. 낼 수 있는데도 29번 뽑았고, 65턴에 남은 42개를 한 번에 내려놓고 이겼습니다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
-  <img src="docs/readme/story-light.svg" width="600" alt="한 대국에서 두 AI의 손패 수. Value Net은 41개까지 모은 뒤 63턴에 0개가 된다.">
+  <img src="docs/readme/story-light.svg" width="600" alt="한 대국에서 두 AI의 손패 수. Value Net은 42개까지 모은 뒤 65턴에 0개가 된다.">
 </picture>
 <!-- story:end -->
 
@@ -40,7 +40,7 @@
 <!-- results:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. tactician 상대 100.0%, rummi-online 상대 99.8%, filiphalys02 상대 99.5%, hoarder99 상대 95.4%, tactician99 상대 93.8%, m5 상대 90.9%, Strategic+ 상대 100.0%, Exact Max 상대 99.7%, Hoarder 상대 94.7%, Patient 상대 94.2%">
+  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. tactician 상대 100.0%, rummi-online 상대 99.8%, filiphalys02 상대 99.5%, hoarder99 상대 95.4%, tactician99 상대 93.8%, m5 상대 90.9%, Strategic+ 상대 99.8%, Exact Max 상대 99.5%, Hoarder 상대 94.8%, Patient 상대 98.0%">
 </picture>
 
 <details>
@@ -57,25 +57,25 @@
 | tactician99 | 93.8% | 92.8–94.8% | 2,000판 | 21ms / 4ms |
 | m5 | 90.9% | 88.9–93.0% | 800판 | 50ms / 12ms |
 
-네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 87.2%, rummi-online 상대 99.8%였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
+직전 버전(r5half)의 결과입니다. 새 버전의 재대결을 진행하고 있습니다. 네이티브, 시드 74000000부터. tactician은 전승이라 구간은 Wilson 방식입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 87.2%, rummi-online 상대 99.8%였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
 
 **이 저장소의 AI**
 
 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
 | --- | ---: | ---: | ---: | ---: |
-| Strategic+ | 100.0% | 99.1–100.0% | 400판 | 34ms / 12ms |
-| Exact Max | 99.7% | 99.5–99.9% | 2,000판 | 13.7ms / 0.01ms |
-| Hoarder | 94.7% | 93.7–95.7% | 2,000판 | 12.9ms / 0.1ms |
-| Patient | 94.2% | 93.2–95.2% | 2,000판 | 11.2ms / 0.3ms |
+| Strategic+ | 99.8% | 98.6–100.0% | 400판 | 23ms / 11ms |
+| Exact Max | 99.5% | 99.1–99.8% | 2,000판 | 20.4ms / 0.01ms |
+| Hoarder | 94.8% | 93.8–95.8% | 2,000판 | 38ms / 0.1ms |
+| Patient | 98.0% | 97.4–98.6% | 2,000판 | 29ms / 0.2ms |
 
-Strategic+는 웹 엔진, 시드 66000000·66000100·66000200·66000300부터 각 100판이고, 전승이라 구간은 Wilson 방식입니다. 나머지는 네이티브(ARM), 시드 55100000·55200000·55300000부터, [실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51653807180)입니다. Hoarder는 학습 때도 만난 상대입니다.
+Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 각 100판(399승 1패)이고 구간은 Wilson 방식입니다. 나머지는 네이티브, 시드 56800000·56900000·57000000부터입니다. 네 상대 중 Strategic+를 뺀 셋은 학습 때도 만난 상대입니다. 직전 버전과의 대결은 72.1% [70.7, 73.6], 3,000판([실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51676730257))입니다.
 
 기록 갱신일: 2026-12-25
 
 </details>
 <!-- results:end -->
 
-- **다른 사람이 만든 AI 6종을 모두 이겼습니다.** 가장 어려운 상대는 신경망 AI인 m5였습니다. 한 수를 우리보다 4배 오래 생각하게 해도 800판에서 87.2%를 이겼습니다.
+- **직전 버전이 다른 사람이 만든 AI 6종을 모두 이겼습니다.** 새 버전은 그 직전 버전을 72.1%로 이겼고, 6종과는 다시 대결하는 중입니다. 가장 어려운 상대는 신경망 AI인 m5였습니다. 한 수를 우리보다 4배 오래 생각하게 해도 800판에서 87.2%를 이겼습니다.
 - **가장 강한 AI라고 말할 근거는 아직 없습니다.** 공개된 모든 AI와 붙어 본 것이 아니고, 사람을 상대로 한 실력도 재지 않았습니다.
 
 Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 50승이 나옵니다.
