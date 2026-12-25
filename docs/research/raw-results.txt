@@ -208,3 +208,15 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin:64:8:8 vs rummi-online: games 400 score 99.50% 95% CI [98.81,100.19] (pairs) ms/move 23.9 / 21.5 max 1025 / 629 ends out 400 count 0 cap 0
   safe:weights/value.bin:64:8:8 vs tactician: games 600 score 99.50% 95% CI [98.94,100.06] (pairs) ms/move 21.7 / 0.5 max 1749 / 43 ends out 600 count 0 cap 0
   safe:weights/value.bin:64:8:8 vs tactician99: games 2000 score 96.45% 95% CI [95.65,97.25] (pairs) ms/move 34.0 / 2.5 max 4775 / 231 ends out 1991 count 9 cap 0
+
+## 외부 AI 5차 (시드 76000000~). -quick은 우리가 더 짧게 생각한 대결. adaptive-hoarder의 시간은 이어서 둔 마지막 판들만의 값이고, monash의 시간도 이어서 둔 71판의 값
+  safe:weights/value.bin:64:8:2 vs adaptive-hoarder-quick: games 400 score 66.50% 95% CI [61.73,71.27] (pairs) ms/move 50.8 / 53.0 max 2721 / 5478 ends out 396 count 4 cap 0
+  safe:weights/value.bin:64:8:8 vs adaptive-hoarder: games 2000 score 81.00% 95% CI [79.34,82.66] (pairs) ms/move 105.2 / 157.8 max 631 / 15205 ends out 1968 count 32 cap 0
+  safe:weights/value.bin:64:8:8 vs kenequirosm: games 400 score 99.00% 95% CI [98.03,99.97] (pairs) ms/move 22.9 / 4.9 max 1004 / 146 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs lab-hoarder: games 400 score 98.25% 95% CI [96.97,99.53] (pairs) ms/move 23.9 / 0.5 max 3169 / 309 ends out 24 count 376 cap 0
+  safe:weights/value.bin:64:8:8 vs lab-hybrid: games 400 score 99.25% 95% CI [98.41,100.09] (pairs) ms/move 15.8 / 0.7 max 880 / 311 ends out 398 count 2 cap 0
+  safe:weights/value.bin:64:8:8 vs luvagu: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 23.8 / 27.0 max 2638 / 908 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs marcos-net: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 22.9 / 2.1 max 1953 / 175 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs marcos-pimc: games 200 score 99.50% 95% CI [98.52,100.48] (pairs) ms/move 29.4 / 561.2 max 829 / 6886 ends out 200 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs marcos-saver: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 17.6 / 5.2 max 772 / 283 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs monash: games 200 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 22.1 / 267.9 max 544 / 2822 ends out 200 count 0 cap 0

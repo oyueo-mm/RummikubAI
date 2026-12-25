@@ -17,6 +17,42 @@
 
 준비: 위 저장소를 커밋 그대로 받고, `rummikub-master/rust`를 `maturin build --release`로 설치하고(numpy 필요), esbuild를 받고(5차 상대는 python의 pydantic, torch, ortools도 필요) `core`에서 `cargo build --release --bin versus`. 실행은 `bench/external/run.sh hoarder99 m5 ...`.
 
+## 5차 결과 · 2026-12-25, 새로 찾은 상대 9종
+
+4차와 같은 기본 AI다(`safe:weights/value.bin:64:8:8`). 공개 저장소 1,785개와 논문, 앱을 한국어, 영어, 중국어, 일본어, 튀르키예어, 히브리어 등으로 다시 찾아 붙일 수 있는 상대를 더했다. 시드는 76000000부터이며 실행 전에 커밋했다.
+
+| 상대 | 판 | 우리 점수율 [95% 신뢰구간] | 수당 평균 시간 (우리 / 상대) |
+| --- | ---: | ---: | ---: |
+| adaptive-hoarder | 2,000 | **81.0%** [79.3, 82.7] | 110ms / 71ms (따로 24판을 잰 값) |
+| lab-hoarder | 400 | 98.3% [97.0, 99.5] | 24ms / 0.5ms |
+| kenequirosm `hard` | 400 | 99.0% [98.0, 100] | 23ms / 5ms |
+| lab-hybrid | 400 | 99.3% [98.4, 100] | 16ms / 0.7ms |
+| marcos-pimc | 200 | 99.5% [98.5, 100] | 29ms / 561ms |
+| marcos-saver | 400 | 100% [99.0, 100] (Wilson) | 18ms / 5ms |
+| marcos-net | 400 | 100% [99.0, 100] (Wilson) | 23ms / 2ms |
+| luvagu 5단계 | 400 | 100% [99.0, 100] (Wilson) | 24ms / 27ms |
+| monash | 200 | 100% [98.1, 100] (Wilson) | 22ms / 268ms |
+
+**생각하는 시간을 비슷하게 맞춘 대결** (시드 76900000~, 400판): 우리 쪽을 줄여 더미가 빈 뒤 8수 대신 2수만 내다보게 하면(`64:8:2`) 한 수 51ms, adaptive-hoarder는 53ms이고 점수율은 **66.5%** [61.7, 71.3]이다. 시간이 같아도 이기지만, 81%와의 차이는 더 생각해서 얻은 것이다. 이 봇은 정확히 푸는 규칙 봇이라 시간을 더 줘도 5초 제한에 걸린 드문 수 말고는 수가 바뀌지 않는다. marcos-pimc와 monash는 이미 우리보다 10배 넘게, luvagu는 비슷하게 생각한다.
+
+- **adaptive-hoarder가 지금까지 가장 강한 외부 AI다.** 진 380판은 모두 이 봇이 먼저 다 낸 판이다. 가장 적은 장수로 첫 등록을 하고, 한 번에 다 낼 수 있을 때까지 뽑는다. 더미가 비면 자기 합이 평균보다 높을 때만 가장 적은 장수를 손패의 조커 없이 낸다. 참기만 하는 lab-hoarder와의 차이는 이 마지막 규칙이고, 그 차이로 우리 점수가 98.3%에서 81.0%로 내려간다.
+- 이 봇의 탐색에는 시간제한이 없어 드물게 끝나지 않는다. 한 탐색이 5초를 넘으면 그때까지 찾은 가장 좋은 수를 둔다. 2,000판 중 마지막 세 판은 다른 단계에서 멈춰 심판 연결을 고친 뒤(15초를 넘으면 뽑기) 이어서 뒀다. 세 판을 모두 진 것으로 쳐도 80.9%다.
+- monash는 129판에서 멈췄다. 겹치는 조합까지 전부 세는 부분이 조커 두 장이면 끝나지 않아, 겹치지 않는 것만 세게 바꿨다. 손패 258개에서 나오는 수와 순서가 원래와 같은지 확인하고 이어서 뒀다. 원본 평가에 있는 5%의 무작위 수는 뺐다.
+- 연결이 상대를 약하게 만들지 않았는지 보려고 한 턴 최대 배치 봇(`greedy`)과 100판씩 붙였다(시드 70058000~). greedy의 점수는 marcos-saver 상대 70%, marcos-net 82%, kenequirosm 73%, lab-hybrid 37%다. 모두 제대로 두고 있으며, 앞의 셋은 재배열을 일부만 찾아 최대 배치보다 약하다.
+
+**찾았지만 붙이지 못한 AI**
+
+| 저장소 | 이유 |
+| --- | --- |
+| [jak0bee/RummikubProject](https://github.com/jak0bee/RummikubProject), [kaloyanknkostov/rummicubei](https://github.com/kaloyanknkostov/rummicubei) | 몬테카를로 탐색. 같은 타일이 한 장씩인 53장 게임용이라 106장 게임을 표현하지 못함 |
+| [eitancoronel/AI-Rummikub](https://github.com/eitancoronel/AI-Rummikub) | 몬테카를로 탐색. 시뮬레이션이 상대의 실제 손패를 봄 |
+| [acacapcs-star/rummikub-ai-agent](https://github.com/acacapcs-star/rummikub-ai-agent) | 빌드에 필요한 수업용 파일이 공개되지 않음 |
+| [JagodaWiecek/Rummikub-with-ai](https://github.com/JagodaWiecek/Rummikub-with-ai) | 강화학습. 저자가 상대 없는 단순화된 과제용이고 완전한 대국용이 아니라고 밝힘 |
+| [w3rr0/Rummikub-AI](https://github.com/w3rr0/Rummikub-AI), [raisinbranfan1/rummikub-rl](https://github.com/raisinbranfan1/rummikub-rl) | 학습된 모델 파일이 없음 |
+| [mjpieters/rummikub-solver](https://github.com/mjpieters/rummikub-solver), [saaraachka/rummikub](https://github.com/saaraachka/rummikub), [fxy2026/atelier-rummikub](https://github.com/fxy2026/atelier-rummikub) 등 한 턴 배치 봇 | 같은 방식인 luvagu, kenequirosm과 우리 Exact Max로 대신함 |
+
+**확인할 수 없는 것:** 공개하지 않은 AI, 공식 앱과 상용 앱의 AI, 사람. 논문에서는 이보다 강하다고 보고된 2인전 대국 AI를 찾지 못했다. 찾지 못했다는 것이 없다는 뜻은 아니다.
+
 ## 4차 결과 · 2026-12-25, 새 기본 AI `r6pool`과 더미가 빈 뒤 내다보기
 
 `safe:weights/value.bin:64:8:8`(커밋 e8d25e7의 가중치). 마지막 8은 더미가 빈 뒤 8수까지 상대의 응수를 내다본다는 뜻이다. 시드는 75000000부터이며 실행 전에 커밋했다.
@@ -122,4 +158,4 @@ hoarder99와 tactician99는 구간이 50%를 포함하므로 이겼다고 말하
 
 - 시드는 `run.sh`의 1차(`ROUND=1`). 구간은 좌석을 바꾼 두 판을 한 묶음으로 계산했다. 1000수 상한에 걸린 판은 없었다. 시간은 두 대결을 함께 돌린 때도 있어 대략의 값이다.
 - filiphalys02의 첫 확정 실행은 버렸다. 상대의 HiGHS가 고장 난 뒤 뽑기만 해서 우리 점수가 91.8%로 부풀었다. 판마다 새 솔버를 쓰게 고치고 같은 시드로 다시 돌렸다. 고친 뒤 솔버 오류가 남은 수는 1개, 가진 적 없는 타일을 내려 해 원본처럼 뽑기로 바꾼 수는 1개다.
-- 살펴보고 붙이지 않은 곳: `mjpieters/rummikub-solver`(한 턴 최대 배치 계산기라 우리 exact-max와 같은 역할), `w3rr0/Rummikub-AI`(학습된 모델 파일 없음), `acacapcs-star/rummikub-ai-agent`(빌드에 필요한 수업용 파일이 공개되지 않음), `MonashDeepNeuron/Rummikub-Simulation-with-RL`(학습된 모델이 있으나 아직 연결하지 않음). 상용 앱의 봇은 재지 않았다.
+- 살펴보고 붙이지 않은 곳: `mjpieters/rummikub-solver`(한 턴 최대 배치 계산기라 우리 exact-max와 같은 역할), `w3rr0/Rummikub-AI`(학습된 모델 파일 없음), `acacapcs-star/rummikub-ai-agent`(빌드에 필요한 수업용 파일이 공개되지 않음). 상용 앱의 봇은 재지 않았다.

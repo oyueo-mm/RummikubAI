@@ -25,6 +25,8 @@
 - [x] 더미가 빈 뒤 타일 합으로 질 것이 확실한 마지막 패스를 두지 않기(`policy.rs`). 근거는 [bench/external](../bench/external/README.md) 3차.
 - [x] 상대가 우리보다 오래 생각하게 한 대결. m5 87.2%(4배), rummi-online 99.8%(3배).
 - [x] 새 기본 AI `r6pool`로 4차 재대결. 최저 hoarder99 96.0%, 시간을 더 준 m5 96.4%.
+- [x] 공개 AI를 다시 찾아 9종과 5차 대결. 모두 이김, 최저 Adaptive Hoarder 81.0%.
+- [ ] Adaptive Hoarder 상대 점수를 올리기. 같은 시간(약 50ms)에서도 확실히 앞서기.
 
 ## 2026-11-24 연구 완료(부분 기능에 한정)
 
