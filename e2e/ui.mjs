@@ -384,11 +384,13 @@ const checks={
 const wanted=Object.entries(checks).filter(([name])=>name.includes(process.argv[2]||''));let failed=0;
 /** WebKit reports a request as an error when the page is left or reloaded before it ends. The first visitor's check proves that the file loads. */
 const cutOff=/results\.json due to access control checks/;
+/** WebKit also reports requests of a worker in the page. The check without a server refuses them itself, with these two answers. */
+const refused=/responded with a status of (500|429) /;
 /** What a failed check leaves on screen, and the last presses the page received. */
 const trace=()=>{window.presses=[];for(const type of ['pointerdown','pointerup','click'])window.addEventListener(type,e=>{const el=e.target.closest?.('[data-action],[data-k]')||e.target;window.presses.push(Math.round(e.timeStamp)+' '+type+' '+(el.dataset?.action||el.dataset?.k||el.nodeName));window.presses.splice(0,window.presses.length-12);},true);};
 const scene=page=>page.evaluate(()=>[location.hash,[...document.querySelectorAll('main,[aria-modal],.toast,.my-turn')].map(e=>e.className).join(' | '),window.presses?.join(', ')].join('\n    ')).catch(e=>e.message);
 const one=async(browser,[name,check])=>{
-  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);const note=text=>{if(!cutOff.test(text))errors.push(text);};c.on('weberror',e=>note(e.error().message));c.on('console',m=>{if(m.type()==='error')note(m.text());});return c;}};
+  const contexts=[],errors=[],watch={newContext:async options=>{const c=await browser.newContext(options);contexts.push(c);await c.addInitScript(trace);c.setDefaultTimeout(15000);const note=text=>{if(!cutOff.test(text)&&!(name.startsWith('without the AI server')&&refused.test(text)))errors.push(text);};c.on('weberror',e=>note(e.error().message));c.on('console',m=>{if(m.type()==='error')note(m.text());});return c;}};
   const began=Date.now();
   try{await check(watch);assert.deepEqual(errors,[]);console.log('ok   '+name+' ('+(Date.now()-began)+'ms)');}
   catch(error){failed++;console.log('FAIL '+name+'\n'+String(error.stack).split('\n').slice(0,9).join('\n'));for(const page of contexts.flatMap(c=>c.pages()))console.log('  page '+await scene(page));if(errors.length)console.log('  errors '+errors.join(' | '));}
