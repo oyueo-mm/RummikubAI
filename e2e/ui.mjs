@@ -269,6 +269,9 @@ const checks={
     const context=await browser.newContext(DESKTOP),page=await context.newPage();
     await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text;}}});});
     await page.goto(url);await page.waitForSelector('.strength');assert.equal(await page.locator('.strength li').count(),JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname,'../docs/readme/results.json'),'utf8')).groups[0].rows.length);
+    // the hardest opponent is in view; the others unfold and stay open while the page redraws itself
+    const hardest=JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname,'../docs/readme/results.json'),'utf8')).groups[0].rows.sort((a,b)=>a.score-b.score)[0].name;assert.equal(await page.locator('.strength li b').first().textContent(),hardest);
+    if(await page.locator('.strength details').count()){const last=page.locator('.strength li').last();assert.equal(await last.isVisible(),false);await page.click('.strength summary');assert.equal(await last.isVisible(),true);await page.click('.levels button >> nth=0');assert.equal(await last.isVisible(),true);}
     await page.click('.home-links [data-action="help"]');assert.equal(await page.locator('.rules li').count(),5);
     assert.ok(await page.$$eval('.rule-tiles',els=>els.every(e=>e.scrollWidth<=e.clientWidth)));await page.click('.dialog footer [data-action="close"]');
     await page.click('[data-action="share"]');assert.equal(await page.locator('[data-action="send-link"]').count(),0);await page.click('[data-action="copy-link"]');await page.waitForFunction(()=>/복사했/.test(document.querySelector('[data-action="copy-link"]').textContent));assert.equal(await page.evaluate(()=>window.copied),url);
