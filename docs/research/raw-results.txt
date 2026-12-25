@@ -231,3 +231,13 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
 # 12차 최종 모델, run 51752449168
   safe:value.bin:64:8:8 vs hoarder: games 1500 score 94.60% 95% CI [93.41,95.79] (pairs) ms/move 9.593 / 0.151 turns 83.5 A-holds/game 34.52
   safe:value.bin:64:8:8 vs patient: games 1500 score 94.60% 95% CI [93.41,95.79] (pairs) ms/move 16.016 / 0.152 turns 83.8 A-holds/game 35.39
+# 12차 최종 모델, run 51752449168 (계속)
+  safe:value.bin:64:8:8 vs miser: games 1500 score 73.10% 95% CI [71.01,75.19] (pairs) ms/move 80.660 / 24.195 turns 128.4 A-holds/game 44.20
+  safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 51.47% 95% CI [49.12,53.81] (pairs) ms/move 42.035 / 39.604 turns 126.4 A-holds/game 38.09
+# 신경망 평균, run 51792326545
+  safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 59.55% 95% CI [56.80,62.30] (pairs) ms/move 50.278 / 43.643 turns 127.6 A-holds/game 38.63
+  safe:weights/value.bin+trained/value-r12fleet/value.bin:64:8:8 vs miser: games 1000 score 79.85% 95% CI [77.64,82.06] (pairs) ms/move 60.755 / 11.566 turns 127.6 A-holds/game 43.74
+  safe:weights/value.bin+trained/value-r12fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 56.05% 95% CI [53.24,58.86] (pairs) ms/move 44.844 / 43.378 turns 127.7 A-holds/game 38.54
+  safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8 vs miser: games 1000 score 75.40% 95% CI [72.86,77.94] (pairs) ms/move 59.130 / 16.347 turns 129.1 A-holds/game 44.69
+  safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin:64:8:8 vs miser: games 1000 score 78.70% 95% CI [76.31,81.09] (pairs) ms/move 66.942 / 14.821 turns 128.5 A-holds/game 44.01
+  safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r12fleet/value.bin+trained/value-r8l60/value.bin+trained/value-r9fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 57.80% 95% CI [54.98,60.62] (pairs) ms/move 57.166 / 44.749 turns 127.6 A-holds/game 39.42
