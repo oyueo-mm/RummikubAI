@@ -14,6 +14,8 @@ import {showcase} from './ui/showcase.js';
 import {createThinker} from './ui/think.js';
 import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from './ui/record.js';
 import {decodeGame,encodeGame} from './ui/share.js';
+import {betterFrame,momentsOf,nextMoment} from './ui/review.js';
+import {createAnalyst} from './ui/analyst.js';
 import {CHALLENGE_QUERY,NAME} from './ui/brand.js';
 import {createCollector} from './ui/collect.js';
 import {challengeView,compareView,gamesView,handoffView,helpView,homeView,newGameView,opponentName,playView,recordNames,rematchView,resultView,sharedView,shareView,shellView,spectateView,toastView} from './ui/views.js';
@@ -45,6 +47,9 @@ const thinker=createThinker();let hurry=false,asked=0;
 let passed=[];
 /* The running game's record, the reel under review, and when the current turn began. */
 let tape=null,review=null,lastRecord=null,turnBegan=performance.now(),hinted=false;
+/* The AI's opinion of the game under review; `better` shows its move in place of the one that was played. */
+let study=null,better=false;
+const analyst=createAnalyst({onProgress(found){if(tab==='review'&&found===study)renderSoon();}});
 /* The link being sent, the game opened from a link, the record whose deal is played again, and how that one ended. */
 let sending=null,shared=null,again=null,rival=null;
 /* True while a visitor who followed the challenge link (?hard) has not started yet. */
@@ -67,7 +72,7 @@ const openingPoints=()=>{const old=new Set(lockedIds());return draftBoard().filt
 /* ---------- rendering ---------- */
 function mainView(){
   if(tab==='play')return playView({game,draft,history,selection,suggested,recent,said,mode,laid,coming,long:!!act&&coming.length>4,reviewable:!!lastRecord,interactive:canPlay(),opened:game.opened[playerIndex()],locked:new Set(lockedIds()),local:gameMode==='local',other:gameMode==='local'?1-game.active:1,thinking:busy,handoff,changed:!busy&&hasChanges(),points:openingPoints(),check:verifyHumanMove(game,draftBoard(),draft.rack,playerIndex())});
-  if(tab==='spectate'||tab==='review'){const shown=stage||reel();return spectateView({watch:shown,fresh:stage?.fresh,coming:stage?.coming,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&reelEnded(shown)});}
+  if(tab==='spectate'||tab==='review'){const suggested=better&&tab==='review'?{...review,...betterFrame(review,study.entries,review.cursor-1,stableBoard)}:null,shown=stage||suggested||reel();return spectateView({watch:shown,study,better,summary:tab==='review'&&(!review.cursor||reelEnded(review)&&!watchRunning&&!stage),fresh:stage?.fresh,coming:stage?.coming,running:watchRunning,speed:watchSpeed,reveal:watchReveal,finished:!stage&&shown.game.finished,ended:!stage&&!suggested&&reelEnded(shown)});}
   if(tab==='compare')return compareView({models:compareModels,count:compareCount,seed:compareSeed,experiment,busy:experimentBusy,interval:experimentInterval()});
   return homeView({mode:prefs.choice,canResume:inProgress(),resumeLabel:(gameMode==='local'?'사람과 플레이':opponentName(mode))+' · '+game.turn+'턴',demo,results,tally:tallyText(prefs.choice),games:pastGames().length,collects:collector.available,share:prefs.share});
 }
@@ -98,6 +103,9 @@ function render(motion=null){
   else if(!overlay&&hadOverlay&&returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
   return motion?replay(root,before,{...motion,origin:motion.from?anchor(root,motion.from):motion.origin||null}):0;
 }
+let soon=0;
+/** Answers of the reviewer arrive many times a second; they never cut a motion short. */
+function renderSoon(){if(!soon)soon=setTimeout(()=>{soon=0;if(tab!=='review')return;if(act||root.querySelector('.motion-layer')?.childElementCount)return renderSoon();render({});},120);}
 const fitted={};
 /** Tiles are sized from the free space so that neither the rack nor the table needs scrolling. */
 function layout(){
@@ -112,9 +120,9 @@ function layout(){
     rackCols=fit.cols;set('--rack-w',fit.w+'px');set('--rack-cols',fit.cols);set('--rack-rows',fit.rows);
     board('#boardViewport',[...draft.board.map(g=>g.tiles.length),...coming,2],Math.max(fit.w,Math.min(60,max+2)),'--board-w',zoom);
   }else if(tab==='spectate'||tab==='review'){
-    const shown=(stage||reel()).game;
-    const seat=root.querySelector('.seat-tiles');if(!seat)return;
-    const max=Math.max(20,Math.min(46,Math.floor(tall*.056))),fit=fitRack(Math.max(...shown.racks.map(r=>r.length)),inner(seat).width,{max,min:Math.min(tall<700?22:26,max),rows:1,maxRows:3,gap:3,bucket:4,floor:16});
+    const shown=(stage||(better&&tab==='review'?betterFrame(review,study.entries,review.cursor-1,stableBoard):reel())).game;
+    const seat=root.querySelector('.seat-tiles');if(!seat?.clientWidth)return;
+    const max=tab==='review'&&wide<=760?Math.min(26,Math.floor((wide-13)/14)-3):Math.max(20,Math.min(46,Math.floor(tall*.056))),fit=fitRack(Math.max(...shown.racks.map(r=>r.length)),inner(seat).width,{max,min:Math.min(tall<700?22:26,max),rows:1,maxRows:3,gap:3,bucket:4,floor:16});
     set('--seat-w',fit.w+'px');set('--seat-rows',fit.rows);
     board('#watchBoard',[...shown.board.map(m=>m.length),...(stage?.coming||[])],Math.min(56,Math.floor(tall*.07)));
     const list=root.querySelector('.records ol'),current=list?.querySelector('[aria-current]');
@@ -132,11 +140,12 @@ function goTab(next,push=true){
   if(tab!==next){
     clearHoldTimer();destroyDrag();selection=[];clearNotice();modal=null;
     if(tab==='play')act?.finish();
-    if(tab==='review')stopReel();
+    if(tab==='review'){stopReel();analyst.stop();}
     if(tab==='spectate'&&next!=='spectate')stopReel();
     if(tab==='compare'&&next!=='compare')stopBenchmark();
     if(tab==='home'&&next!=='home')stopDemo();
     tab=next;
+    if(next==='review')study=analyst.study(review);
     if(next==='home')startDemo();
     if(push&&location.hash!==hashFor(next))window.history.pushState(null,'',location.pathname+location.search+hashFor(next));
   }
@@ -221,12 +230,13 @@ function rematch(){
   again=modal==='shared'?shared.record:review.record;
   if(inProgress()&&game.turn>2){modal='rematch';render();}else freshGame(again);
 }
+/** A game of one's own opens on the summary; one that a friend sent starts playing. */
 function openReview(record,link=null){
   let next;try{next=replayRecord(record);}catch(e){return inform(e.message,true);}
   if(tab==='review')stopReel();
   review=next;review.link=link;modal=null;resultOpen=false;
-  if(tab==='review'){setHash(hashFor('review'));render();}else goTab('review');
-  toggleWatch();
+  if(tab==='review'){setHash(hashFor('review'));study=analyst.study(review);render();}else goTab('review');
+  if(link)toggleWatch();
 }
 async function openRecordFile(file){
   if(!file)return;
@@ -252,7 +262,7 @@ function perform(steps,{delay=0,speed=1,show,finish}){
   };
   if(delay)mine.timer=setTimeout(next,delay);else next();
 }
-function dropAct(){asked++;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;coming=[];}
+function dropAct(){asked++;better=false;if(act)clearTimeout(act.timer);act=null;laid=0;stage=null;coming=[];}
 
 function clearHint(){suggested=new Set();hintPlan=null;}
 function resetDraft(){clearHoldTimer();destroyDrag();gesture=null;draft=startDraft(game,playerIndex());history=makeHistory(draft);selection=[];clearHint();recent=new Set();}
@@ -496,6 +506,8 @@ const ACTIONS={
   skip:()=>act?.finish(),
   accept:()=>{prefs.choice='value-net';savePrefs();modal=null;requestGame('ai');},
   'send-link':sendLink,
+  'review-next':()=>{const turn=nextMoment(momentsOf(review,study.entries),review.cursor);if(turn)watchSeek(turn);},
+  'review-better':()=>{if(!better&&!study.entries[review.cursor-1])return;pauseWatch();if(act)dropAct();const before=capture(root);better=!better;render({before});},
   'watch-shared':()=>openReview(shared.record,shared.link),
   rematch,
   'rematch-start':()=>freshGame(again),
@@ -526,6 +538,7 @@ root.addEventListener('click',event=>{
     onAction(act.dataset.action);return;
   }
   const past=event.target.closest('[data-game]');if(past){openReview(pastGames()[Number(past.dataset.game)]);return;}
+  const chances=event.target.closest('[data-chances]');if(chances){const box=chances.getBoundingClientRect();watchSeek(Math.max(0,Math.min(review.records.length,Math.round((event.clientX-box.left)/box.width*review.records.length))));return;}
   const seek=event.target.closest('[data-watch-seek]');if(seek){watchSeek(Number(seek.dataset.watchSeek));return;}
   const tabButton=event.target.closest('[data-tab]');if(tabButton){goTab(tabButton.dataset.tab);return;}
   const ai=event.target.closest('[data-mode]');if(ai){prefs.choice=ai.dataset.mode;savePrefs();render({});return;}

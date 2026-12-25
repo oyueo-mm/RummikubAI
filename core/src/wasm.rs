@@ -5,14 +5,14 @@ use crate::{game::*, net::*, policy::Agent, rng::Rng, search::*, solver::*};
 
 static mut IO: [u8; 4096] = [0; 4096];
 static mut RAW: [i16; NP] = [0; NP];
-struct State { net: Net, ag: Agent, value: f32 }
+struct State { net: Net, ag: Agent, value: f32, judged: [f32; 6] }
 static mut ST: Option<State> = None;
 
 #[allow(static_mut_refs)]
 fn io() -> &'static mut [u8; 4096] { unsafe { &mut IO } }
 #[allow(static_mut_refs)]
 fn st() -> &'static mut State {
-    unsafe { ST.get_or_insert_with(|| State { net: Net { w: vec![0.0; NP] }, ag: Agent::new(), value: 0.0 }) }
+    unsafe { ST.get_or_insert_with(|| State { net: Net { w: vec![0.0; NP] }, ag: Agent::new(), value: 0.0, judged: [0.0; 6] }) }
 }
 
 #[no_mangle] pub extern "C" fn io_ptr() -> *mut u8 { io().as_mut_ptr() }
@@ -27,14 +27,19 @@ pub extern "C" fn load_weights(scale: f32) {
 
 fn counts(b: &[u8]) -> Counts { b[..NT].try_into().unwrap() }
 
+fn seen(b: &[u8]) -> Obs {
+    let m = &b[2 * NT..];
+    Obs { hand: counts(b), table: counts(&b[NT..]), opp_n: m[0], bag_n: m[1], opened: m[2] == 1,
+        opp_opened: m[3] == 1, passes: m[4], streak: m[5], opp_streak: m[6] }
+}
+
 /// worlds = 0: network only. horizon = 0: network, weighed by the opponent's chance to go out next. worlds < 0: exact "most tiles" policy.
 /// Returns 1 and writes the placed counts to IO, or 0 to draw.
 #[no_mangle]
 pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, margin: f32, seed: u32) -> i32 {
     let b = io();
     let m = &b[2 * NT..];
-    let o = Obs { hand: counts(b), table: counts(&b[NT..]), opp_n: m[0], bag_n: m[1], opened: m[2] == 1,
-        opp_opened: m[3] == 1, passes: m[4], streak: m[5], opp_streak: m[6] };
+    let o = seen(b);
     let ev: Vec<Draw> = (0..m[7] as usize).map(|i| {
         let e = &m[8 + i * (2 * NT + 2)..];
         Draw { table: counts(e), opened: e[NT] == 1, since_draws: e[NT + 1], since_placed: counts(&e[NT + 2..]) }
@@ -61,6 +66,21 @@ pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, margi
     match mv { Some(p) => { b[..NT].copy_from_slice(&p); 1 } None => 0 }
 }
 #[no_mangle] pub extern "C" fn last_value() -> f32 { st().value }
+
+/// Judge a turn that was played: the input of `decide` without events, then 1 and the placed counts, or 0 for a draw.
+/// Returns like `decide` the move that would have been best; `judged` holds the numbers.
+#[no_mangle]
+pub extern "C" fn judge(worlds: u32, keep: u32, seed: u32) -> i32 {
+    let b = io();
+    let o = seen(b);
+    let m = &b[2 * NT + 8..];
+    let mine = if m[0] == 1 { Some(counts(&m[1..])) } else { None };
+    let s = st();
+    let j = crate::review::judge(&mut s.ag, &s.net, &o, mine, worlds as usize, keep as usize, &mut Rng::new(seed as u64));
+    s.judged = [j.value, j.mine, j.second, j.risk, j.mine_risk, j.options as f32];
+    match j.best { Some(p) => { b[..NT].copy_from_slice(&p); 1 } None => 0 }
+}
+#[no_mangle] pub extern "C" fn judged(i: usize) -> f32 { st().judged[i] }
 
 /// Split IO[0..53] (every tile mandatory) into melds. Writes [n, len, tiles.., len, tiles..].
 /// Returns 0 if impossible. With `opening`, scores must reach 30.

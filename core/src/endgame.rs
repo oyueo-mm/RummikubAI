@@ -7,7 +7,7 @@ use crate::rng::Rng;
 use crate::solver::{Counts, NT};
 
 /// What the opponent sees after our move led to `a` (our afterstate).
-fn turned(a: &Obs, hand: Counts) -> Obs {
+pub(crate) fn turned(a: &Obs, hand: Counts) -> Obs {
     Obs { hand, table: a.table, opp_n: total(&a.hand) as u8, bag_n: a.bag_n, opened: a.opp_opened, opp_opened: a.opened,
         passes: a.passes, streak: a.opp_streak, opp_streak: a.streak }
 }
