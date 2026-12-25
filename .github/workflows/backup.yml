@@ -1,5 +1,5 @@
 name: Encrypted weights backup
-# Prints weights of a finished run so that only the holder of the private key can read them.
+# Prints weights of finished runs so that only the holder of the private key can read them.
 # Runs only when core/experiments/backup.json is edited.
 on:
   push:
@@ -9,18 +9,31 @@ permissions:
   contents: read
   actions: read
 jobs:
-  backup:
+  plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      runs: ${{ steps.read.outputs.runs }}
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "run=$(jq -r .weights_run core/experiments/backup.json)" >> "$GITHUB_OUTPUT"
+        run: echo "runs=$(jq -c .weights_runs core/experiments/backup.json)" >> "$GITHUB_OUTPUT"
+  backup:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 3 # leave runner slots for CI and Pages
+      matrix:
+        run: ${{ fromJSON(needs.plan.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: value-*
           path: weights
-          run-id: ${{ steps.read.outputs.run }}
+          run-id: ${{ matrix.run }}
           github-token: ${{ github.token }}
       - run: |
           (cd weights && sha256sum */value.bin > SHA256SUMS && tar czf ../weights.tgz .)
