@@ -1,8 +1,8 @@
 {
-  "note": "Screening of round 8 (Modal, 32 cores, 200 minutes, from r5half) against the shipped AI, both with the look-ahead. Screening seeds.",
-  "weights_run": "51660217309",
+  "note": "Fetch r9fleet and see how it does against hoarder with the look-ahead (87.2% without). Screening seeds. The comparison with r6pool runs locally, seeds 33800000.",
+  "weights_run": "51660703875",
+  "export": "value-r9fleet",
   "matches": [
-    {"a": "safe:trained/value-r8l60/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 33700000},
-    {"a": "safe:trained/value-r8l85/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 33700000}
+    {"a": "safe:trained/value-r9fleet/value.bin:64:8:8", "b": "hoarder", "pairs": 500, "seed": 33900000}
   ]
 }

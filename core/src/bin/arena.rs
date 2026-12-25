@@ -42,7 +42,8 @@ fn main() {
                         let who = g.active ^ seat;
                         let o = g.obs();
                         let t0 = Instant::now();
-                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, e).0,
+                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, if e.len() == 4 { &e[..1] } else { e }).0,
+                            P::Safe(n, _, _, e) if e.len() == 4 && o.bag_n > 0 && o.bag_n as usize <= e[1] => rummi::endgame::sampled(&mut ag, n, &o, e[2], e[3], &mut r).0,
                             P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0 };
                         t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;

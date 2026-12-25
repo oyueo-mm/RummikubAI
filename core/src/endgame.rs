@@ -3,11 +3,12 @@
 use crate::game::*;
 use crate::net::Net;
 use crate::policy::{after_play, argmax, ends_by_passing, Agent};
-use crate::solver::Counts;
+use crate::rng::Rng;
+use crate::solver::{Counts, NT};
 
 /// What the opponent sees after our move led to `a` (our afterstate).
 fn turned(a: &Obs, hand: Counts) -> Obs {
-    Obs { hand, table: a.table, opp_n: total(&a.hand) as u8, bag_n: 0, opened: a.opp_opened, opp_opened: a.opened,
+    Obs { hand, table: a.table, opp_n: total(&a.hand) as u8, bag_n: a.bag_n, opened: a.opp_opened, opp_opened: a.opened,
         passes: a.passes, streak: a.opp_streak, opp_streak: a.streak }
 }
 
@@ -38,4 +39,34 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
     }
     let b = argmax(&v);
     (cands.get(b).copied(), v[b])
+}
+
+/// Like `look_ahead` while the bag still holds tiles: each of the `keep` best moves is followed by
+/// the opponent's best reply in `worlds` random deals of the hidden tiles. The same deals for all moves.
+pub fn sampled(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, worlds: usize, r: &mut Rng) -> (Option<Counts>, f32) {
+    let v = ag.evaluate(net, o);
+    let cands = ag.cands.clone();
+    if v[0] >= 2.0 || v.len() == 1 { return (cands.first().copied(), v[0].min(1.0)); }
+    let mut order: Vec<usize> = (0..v.len()).collect();
+    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    order.truncate(keep);
+    let u = o.unseen();
+    let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();
+    let n = o.opp_n as usize;
+    let mut sum = vec![0.0; order.len()];
+    for _ in 0..worlds {
+        // The first n tiles are the opponent's hand, the next one is what a draw would bring.
+        for i in 0..=n { let k = i + r.below(tiles.len() - i); tiles.swap(i, k); }
+        let mut hand = [0; NT];
+        for &t in &tiles[..n] { hand[t] += 1; }
+        for (s, &i) in sum.iter_mut().zip(&order) {
+            let a = match cands.get(i) {
+                Some(m) => after_play(o, m),
+                None => { let mut a = o.clone(); a.hand[tiles[n]] += 1; a.bag_n -= 1; a.passes = 0; a.streak = a.streak.saturating_add(1); a }
+            };
+            *s += 1.0 - look_ahead(ag, net, &turned(&a, hand), &[]).1;
+        }
+    }
+    let b = argmax(&sum);
+    (cands.get(order[b]).copied(), sum[b] / worlds as f32)
 }

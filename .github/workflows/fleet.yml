@@ -29,7 +29,7 @@ jobs:
           echo "config=$(jq -c . core/experiments/fleet.json)" >> "$GITHUB_OUTPUT"
           echo "ids=$(jq -c '[range(.workers)]' core/experiments/fleet.json)" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "Training weights ($TAG)" --notes "Weights in progress, written by fleet.yml."
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target main --title "Training weights ($TAG)" --notes "Weights in progress, written by fleet.yml."
   worker:
     needs: plan
     runs-on: ubuntu-24.04-arm
