@@ -58,7 +58,7 @@ jobs:
           if [ "$(jq -r '.encrypted // false' core/experiments/fleet.json)" = true ] && [ -z "$WEIGHTS_KEY" ]; then echo "encrypted: WEIGHTS_KEY is missing"; exit 1; fi
           sh scripts/harness/seal.sh open core/trained/*/value.bin
           get() { jq -r ".$1 // \"$2\"" core/experiments/fleet.json; }
-          export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) \
+          export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) GUIDES=$(get guides -) \
             MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
           ./core/target/release/train value.bin "$(get minutes)" "$(get games 500)" "$(get init -)" $(( $(get seed) + WORKER * 100000000 ))
           sh scripts/harness/fleet-sync.sh

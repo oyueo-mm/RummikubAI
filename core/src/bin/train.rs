@@ -6,6 +6,8 @@
 //! SAFE hands sampled for the check of whether the opponent can go out next (as in the shipped AI) when a network moves.
 //! LOOK moves that are followed by the opponent's reply once the bag is empty (as in the shipped AI); their value also
 //! teaches the network, because it sees one turn further. Random moves (EPS) are cut out of the returns.
+//! GUIDES weight files joined by `+`: their estimates are averaged with the learner's when it chooses moves and when
+//! a later position stands in for the result, so that it learns from stronger play than its own. Only the learner changes.
 //! REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
@@ -76,7 +78,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
     for p in 0..2 {
         let mut t = g.score(p);
         for s in std::mem::take(&mut chain[p]).into_iter().rev() {
-            let own = net.map(|n| n.forward(&s.f).y);
+            let own = net.map(|n| n.value(&s.f));
             // What follows a random reply says little about this position: no sample, start again from the estimate.
             if let (true, Some(v)) = (s.foe_random, own) { t = v; } else { out.push((s.f, t)); }
             if let Some(v) = s.looked.or(own) { t = lambda * t + (1.0 - lambda) * v; }
@@ -95,6 +97,7 @@ fn main() {
     let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
     let foes: Vec<Foe> = std::env::var("OPP").unwrap_or_default().split(',').filter(|p| !p.is_empty() && *p != "-")
         .map(|p| match p { "greedy" => Foe::Greedy, "hoarder" => Foe::Hoarder, "patient" => Foe::Patient, "miser" => Foe::Miser, _ => Foe::Net(Net::load(p)) }).collect();
+    let guides: Vec<Net> = std::env::var("GUIDES").unwrap_or_default().split('+').filter(|p| !p.is_empty() && *p != "-").map(Net::load).collect();
     let (mix, teach) = (env("MIX", 0.0), env("TEACH", 0.0));
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
     let mut adam = Adam::new();
@@ -107,7 +110,8 @@ fn main() {
         let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
         if frac >= 1.0 { break; }
         let end = counter.load(Relaxed) + games;
-        let cur = if have { Some(&net) } else { None };
+        let actor = Net { w: net.w.clone(), more: guides.clone() };
+        let cur = if have { Some(&actor) } else { None };
         let parts: Vec<(Vec<Sample>, u64)> = std::thread::scope(|s| {
             let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
                 let (mut ag, mut v, mut turns) = (Agent::new(), vec![], 0u64);
