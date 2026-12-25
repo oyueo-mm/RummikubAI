@@ -1,7 +1,7 @@
 /** Asks the AI server about positions. Only what the player to move can see is sent. */
 import {CORE_MODELS,encodeQuestion,readAnswer} from './rummi-core.js';
 /** Public address of the server (server/handler.js); the weights stay there. Moving the server changes only this line. */
-export const SERVER='';
+export const SERVER='https://tile-ai-server.vercel.app/api/move';
 /** Questions in one request: the server allows about two seconds of computing, and a hard one takes 0.2. */
 export const MAX_ASKS=4;
 

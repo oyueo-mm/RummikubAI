@@ -26,7 +26,6 @@ jobs:
       - run: '[ -n "$VERCEL_TOKEN" ] || { echo "VERCEL_TOKEN is missing"; exit 1; }'
       - run: node scripts/build-server.mjs .vercel/output
       - run: npx --yes vercel@latest deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
-      - run: |
-          node -e "
-            fetch('https://api.vercel.com/v9/projects/'+process.env.VERCEL_PROJECT_ID+'/domains',{headers:{authorization:'Bearer '+process.env.VERCEL_TOKEN}}).then(r=>r.json()).then(x=>console.log('server=https://'+x.domains[0].name+'/api/move'));" | tee -a "$GITHUB_ENV"
+      # The address the site uses.
+      - run: node --input-type=module -e "import{SERVER}from'./research/remote.js';console.log('server='+SERVER)" >> "$GITHUB_ENV"
       - run: node server/check.mjs "$server"

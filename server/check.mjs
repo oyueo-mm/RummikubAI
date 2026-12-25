@@ -19,6 +19,9 @@ for(const seed of [81,82,83]){
 }
 const heavy=await Promise.all(Array.from({length:24},(_,i)=>{const g=createGame(900+i);while(g.turn<60&&!g.finished)takeAiTurn(g,g.active,'value-net');return g.finished?null:remote.plan(playerObservation(g),'value-net');}));
 const stranger=(await fetch(server,{method:'POST',body:'{}',headers:{origin:'https://example.com'}})).status;
+// Nothing but the answers may be reachable: not the packed server files, which hold the weights.
+const files={};for(const name of ['/','/server/weights-data.js','/api/move.func/server/weights-data.js','/api/move/server/weights-data.js','/api/server/weights-data.js','/_src'])files[name]=(await fetch(new URL(name,server),{redirect:'manual'})).status;
+const region=(await fetch(server)).headers.get('x-vercel-id');
 times.sort((a,b)=>a-b);const at=q=>Math.round(times[Math.min(times.length-1,Math.floor(q*times.length))]);
-console.log(JSON.stringify({turns,wrong,heavy:heavy.filter(Boolean).length,stranger,ms:{median:at(.5),p90:at(.9),worst:at(1)}}));
-if(wrong||stranger!==403)process.exit(1);
+console.log(JSON.stringify({turns,wrong,heavy:heavy.filter(Boolean).length,stranger,files,region,ms:{median:at(.5),p90:at(.9),worst:at(1)}}));
+if(wrong||stranger!==403||Object.values(files).includes(200))process.exit(1);
