@@ -71,6 +71,18 @@ Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 �
 - **생각하는 시간을 비슷하게 맞추면:** adaptive-hoarder 상대 점수율은 66.5%(400판)로 줄지만 여전히 앞섭니다. 81.0%는 우리가 한 수를 더 오래 생각한 결과입니다(평균 110ms 대 71ms).
 - **아직 재지 않은 것:** 공개되지 않은 AI, 상용 앱의 AI, 사람을 상대로 한 실력입니다. 찾았지만 붙이지 못한 공개 AI와 그 이유는 [외부 AI와 대결](bench/external/README.md)에 있습니다.
 
+### 학습하며 강해진 과정
+
+<!-- elo:start -->
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/elo-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/elo-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/elo-dark.svg"><img src="docs/readme/art/elo-light.svg" width="100%" alt="학습 차수별 Elo. 1차 1,455, 2차 1,643, 5차 1,924, 6차 1,979, 8차 1,952, 9차 1,938, 10차 1,964, 11차 1,963. 한 턴 최대 AI는 1,000, 가장 강한 외부 AI는 1,728이다."></picture>
+<!-- elo:end -->
+
+학습 차수마다 남긴 AI를 같은 탐색 조건에서 서로, 그리고 규칙 봇과 붙여 Elo를 매겼습니다. 100점 차이면 약 64%를 이긴다는 뜻입니다. 지금 웹에 있는 6차 AI가 1,979점으로 가장 높습니다. 그 뒤의 학습은 6차를 넘지 못했고, 10차와 11차는 차이가 오차 안이라 어느 쪽이 강한지 말할 수 없습니다. 3, 4, 7차는 중간에 멈춰 점수가 없습니다.
+
+점수는 상대 구성에 따라 달라지고, 체스 Elo나 사람의 실력과는 비교할 수 없습니다. 계산 방법과 한계는 [학습 차수별 Elo](docs/research/ELO.md)에 있습니다.
+
+### 직접 확인하기
+
 Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 수 있습니다. 2분쯤 걸리고, 50승이 나옵니다.
 
 ```bash
@@ -215,8 +227,9 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 <summary>README의 차트와 이미지 갱신하기</summary>
 
 - 성능 차트와 표: [`docs/readme/results.json`](docs/readme/results.json)을 고친 뒤 `node scripts/readme/results.mjs`
+- 학습 차수별 Elo: [`docs/research/ELO.md`](docs/research/ELO.md)의 표를 고친 뒤 `node scripts/readme/elo.mjs`
 - 기본 AI가 바뀌면: `hero.mjs`(첫 그림), `story.mjs`(손패 그래프와 설명), `think.mjs`(수를 고르는 과정, Rust 필요), `cards.mjs`(기능 카드와 규칙)
-- 색, 글자, 타일 모양: [`scripts/readme/art.mjs`](scripts/readme/art.mjs)에서 고친 뒤 위의 다섯 개를 모두 실행
+- 색, 글자, 타일 모양: [`scripts/readme/art.mjs`](scripts/readme/art.mjs)에서 고친 뒤 위의 스크립트를 모두 실행
 - 화면이 바뀌면: `node scripts/readme/capture.mjs` (Playwright와 ffmpeg 필요)
 
 </details>
