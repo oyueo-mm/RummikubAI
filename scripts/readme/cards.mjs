@@ -14,7 +14,7 @@ const cards=[
     const v=game.values,x=t=>24+(W-48)*t/game.turn,y=p=>192-190*(p-.5),last=v.at(-1);
     return{body:line(24,y(.5),W-24,y(.5),c.muted,1,' stroke-dasharray="4 4"')+text(24,y(.5)+20,'50%',{fill:c.sub,size:13})+`<path class="l" pathLength="1" d="${v.map(([t,p],i)=>(i?'L':'M')+x(t).toFixed(1)+' '+y(p).toFixed(1)).join('')}" fill="none" stroke="${c.mark}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`+dot(x(last[0]),y(last[1]),6,c.mark,` stroke="${c.card}" stroke-width="2"`)+text(W-24,y(1)+36,'승리',{fill:c.ink,size:14,weight:700,anchor:'end'}),
       css:'.l{stroke-dasharray:1;animation:l 6s -3.7s linear infinite}@keyframes l{0%{stroke-dashoffset:1}60%,100%{stroke-dashoffset:0}}'};}],
-  ['review','지난 대국 다시 보기','끝난 판을 한 턴씩 되짚어 봅니다',c=>{
+  ['review','지난 대국 다시 보기','한 턴씩 되짚고 AI의 리뷰를 봅니다',c=>{
     const meld=[['red',6],['red',7],['red',8],['red',9]],w=38;
     return{body:rect(24,88,W-48,82,12,TABLE.felt)+meld.map(([color,value],i)=>`<g class="r${i}">${tile(W/2-2*(w+3)+1.5+i*(w+3),104,w,color,value)}</g>`).join('')
       +rect(24,192,W-48,8,4,c.soft)+`<g class="q">${dot(W-32,196,9,c.mark,` stroke="${c.card}" stroke-width="3"`)}</g>`,

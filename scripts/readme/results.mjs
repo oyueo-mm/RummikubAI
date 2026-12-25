@@ -5,7 +5,7 @@ const open=r=>r.low<=50&&r.high>=50; // 구간이 50%를 포함하면 우열을 
 const rows=groups.flatMap(g=>g.rows),from=rows.some(r=>r.low<50)?0:50;
 
 const picture=save('results','Value Net의 점수율. '+rows.map(r=>`${r.name} 상대 ${pct(r.score)}`).join(', '),({c,mobile:m,width})=>{
-  const pad=m?18:28,left=m?pad:300,right=width-pad-(m?0:150),step=m?74:52,x=v=>left+(right-left)*(v-from)/(100-from);let y=m?36:44,body='',i=0;
+  const pad=m?18:28,left=m?pad:300,right=width-pad-(m?0:150),step=m?68:46,x=v=>left+(right-left)*(v-from)/(100-from);let y=m?36:44,body='',i=0;
   body+=text(pad,y,'Value Net의 점수율',{fill:c.ink,size:m?17:19,weight:700});y+=m?14:10;
   for(const group of groups){
     y+=m?24:26;body+=text(pad,y,group.title,{fill:c.sub,size:14,weight:600});y+=m?10:12;
