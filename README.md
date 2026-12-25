@@ -1,47 +1,54 @@
-# RummikubAI
+<!-- hero:start -->
+<h1 align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 참았다가, 한 번에 끝내는 루미큐브 AI. 실제 대국에서 손패를 42개까지 모은 뒤 65턴에 모두 내려놓고 이긴다."></picture></a></h1>
+<!-- hero:end -->
+
+<!-- buttons:start -->
+<p align="center">
+<a href="https://oyueo-mm.github.io/RummikubAI/"><img src="docs/readme/art/btn-play.svg" width="232" alt="지금 플레이하기"></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/?hard"><img src="docs/readme/art/btn-hard.svg" width="232" alt="매우 어려움 도전"></a>
+</p>
+<!-- buttons:end -->
 
 [![CI](https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/oyueo-mm/RummikubAI/actions/workflows/ci.yml)
 [![Pages](https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml/badge.svg?branch=main)](https://oyueo-mm.github.io/RummikubAI/)
 
-**참았다가 한 번에 끝낼 줄 아는 루미큐브 AI**와 브라우저에서 바로 둘 수 있습니다. 설치와 가입이 필요 없습니다.
+브라우저에서 바로 둘 수 있습니다. 설치와 가입이 필요 없습니다.
 
-### [▶ 지금 플레이하기](https://oyueo-mm.github.io/RummikubAI/)
-
-자신 있다면 [매우 어려움에 바로 도전](https://oyueo-mm.github.io/RummikubAI/?hard)해 보세요.
-
-[할 수 있는 것](#할-수-있는-것) · [얼마나 강한가](#얼마나-강한가) · [수를 고르는 방법](#수를-고르는-방법) · [조작법](#조작법) · [직접 실행하기](#직접-실행하기)
+[할 수 있는 것](#-할-수-있는-것) · [얼마나 강한가](#-얼마나-강한가) · [수를 고르는 방법](#-수를-고르는-방법) · [조작법](#-조작법) · [직접 실행하기](#-직접-실행하기)
 
 <!-- story:start -->
-![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 65턴에 42개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/story-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/story-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/story-dark.svg"><img src="docs/readme/art/story-light.svg" width="100%" alt="한 대국에서 두 AI의 손패 수. Value Net은 63턴에 41개 중 38개를 낼 수 있었지만 뽑았고, 65턴에 42개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다."></picture>
 
-아래쪽이 이 저장소의 기본 AI인 Value Net입니다. 낼 수 있는데도 29번 뽑았고, 65턴에 남은 42개를 한 번에 내려놓고 이겼습니다.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.svg">
-  <img src="docs/readme/story-light.svg" width="600" alt="한 대국에서 두 AI의 손패 수. Value Net은 42개까지 모은 뒤 65턴에 0개가 된다.">
-</picture>
+위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 29번 뽑았습니다. 63턴에는 손패 41개 가운데 38개를 낼 수 있었는데도 뽑았고, 65턴에 남은 42개를 한 번에 내려놓고 이겼습니다.
 <!-- story:end -->
 
 루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신, 그리고 끝까지 참는 규칙 봇과 약 31만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
 
-## 할 수 있는 것
+## <img src="docs/readme/art/h1.svg" height="30" align="top" alt=""> 할 수 있는 것
 
-- **AI와 플레이:** 쉬움, 보통, 어려움, 매우 어려움 중에서 고릅니다. AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있습니다. 처음이라면 홈의 **규칙 보기**에서 타일 그림으로 규칙을 익힐 수 있습니다.
-- **사람과 플레이:** 한 기기에서 두 사람이 번갈아 둡니다. 차례가 바뀔 때 손패를 가립니다.
-- **지난 대국 다시 보기:** 끝난 판을 한 턴씩 되짚어 봅니다. 최근 30판이 기기에 남습니다.
-- **판 보내기:** 끝난 판을 링크로 보내면 받은 사람이 다시 보거나 같은 패로 둘 수 있습니다. 기보 파일로도 저장할 수 있습니다.
-- **AI 대국 관전:** 두 AI의 손패를 모두 보면서 대국을 지켜봅니다. 신경망 AI라면 스스로 예측한 승률도 나옵니다.
-- **AI 비교:** 모델 13종 가운데 둘을 골라 20·40·100판을 붙여 봅니다.
+<!-- cards:start -->
+<div align="center">
 
-## 얼마나 강한가
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-ai-dark.svg"><img src="docs/readme/art/card-ai-light.svg" width="412" alt="AI와 플레이: 네 가지 난이도에서 고릅니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-watch-dark.svg"><img src="docs/readme/art/card-watch-light.svg" width="412" alt="AI 대국 관전: 두 AI의 손패와 예측 승률을 함께 봅니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-review-dark.svg"><img src="docs/readme/art/card-review-light.svg" width="412" alt="지난 대국 다시 보기: 끝난 판을 한 턴씩 되짚어 봅니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-share-dark.svg"><img src="docs/readme/art/card-share-light.svg" width="412" alt="판 보내기: 링크를 받은 사람이 같은 패로 둡니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-two-dark.svg"><img src="docs/readme/art/card-two-light.svg" width="412" alt="사람과 플레이: 한 기기에서 손패를 가리며 번갈아 둡니다"></picture></a>
+<a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/card-compare-dark.svg"><img src="docs/readme/art/card-compare-light.svg" width="412" alt="AI 비교: AI 13종 중 둘을 골라 최대 100판을 붙입니다"></picture></a>
 
-기본 AI인 Value Net이 각 상대와 둔 결과입니다. 같은 패로 자리를 바꿔 두 판씩 뒀습니다. 점수율은 승리를 1점, 무승부를 0.5점으로 계산하고, 가로 막대는 95% 신뢰구간입니다.
+</div>
+<!-- cards:end -->
+
+AI는 사람처럼 잠깐 생각하고 조합을 하나씩 놓습니다. 하던 대국은 나중에 이어서 할 수 있고, 최근 30판은 기기에 남아 다시 볼 수 있습니다. 기보는 파일로도 저장합니다. 루미큐브가 처음이라면 홈의 **규칙 보기**에서 타일 그림으로 규칙을 익힐 수 있습니다.
+
+<sub>카드 속 승률 곡선은 맨 위 대국에서 AI가 예측한 값이고, AI 비교 결과는 시드 9000에서 실제로 둔 100판입니다.</sub>
+
+## <img src="docs/readme/art/h2.svg" height="30" align="top" alt=""> 얼마나 강한가
+
+기본 AI인 Value Net이 각 상대와 둔 결과입니다. 같은 패로 자리를 바꿔 두 판씩 뒀습니다. 점수율은 승리를 1점, 무승부를 0.5점으로 계산하고, 막대 끝의 검은 선은 95% 신뢰구간입니다.
 
 <!-- results:start -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/results-dark.svg">
-  <img src="docs/readme/results-light.svg" width="600" alt="Value Net의 점수율. tactician 상대 99.5%, rummi-online 상대 99.5%, filiphalys02 상대 99.5%, m5 상대 97.9%, tactician99 상대 96.5%, hoarder99 상대 96.0%, Strategic+ 상대 99.8%, Exact Max 상대 99.5%, Hoarder 상대 94.8%, Patient 상대 98.0%">
-</picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/results-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/results-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/results-dark.svg"><img src="docs/readme/art/results-light.svg" width="100%" alt="Value Net의 점수율. tactician 상대 99.5%, rummi-online 상대 99.5%, filiphalys02 상대 99.5%, m5 상대 97.9%, tactician99 상대 96.5%, hoarder99 상대 96.0%, Strategic+ 상대 99.8%, Exact Max 상대 99.5%, Hoarder 상대 94.8%, Patient 상대 98.0%"></picture>
 
 <details>
 <summary>대국 수, 계산 시간, 시드 보기</summary>
@@ -84,19 +91,13 @@ Node.js 20 이상이 있으면 Strategic+와의 첫 50판을 직접 재현할 �
 node bench/matchup.mjs 50 67000000 value-net strategic-plus
 ```
 
-## 수를 고르는 방법
+## <img src="docs/readme/art/h3.svg" height="30" align="top" alt=""> 수를 고르는 방법
 
-AI가 보는 것은 자기 손패, 테이블, 상대의 타일 수처럼 사람도 볼 수 있는 정보뿐입니다.
+<!-- think:start -->
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/think-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/think-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/think-dark.svg"><img src="docs/readme/art/think-light.svg" width="100%" alt="63턴의 실제 국면. 손패 41개로 할 수 있는 수 61가지를 견준다. 뽑기는 이길 확률 97.0%, 1개 내기는 이길 확률 96.8%, 1개 내기는 이길 확률 96.7%, 38개 내기는 이길 확률 0.05%. AI는 뽑기를 고른다."></picture>
+<!-- think:end -->
 
-```mermaid
-flowchart TD
-    A["내 손패와 테이블"] --> B["정확 솔버<br/>낼 수 있는 후보"]
-    A --> D["뽑기<br/>나올 타일마다 평균"]
-    B --> C["가치망<br/>이길 확률 예측"]
-    D --> C
-    C --> F["끝내기 검사<br/>상대가 다음 차례에 끝낼 확률"]
-    F --> E["가장 유리한 수"]
-```
+맨 위 대국의 63턴에 AI가 견준 수 가운데 네 가지입니다. 38개를 내면 이길 확률이 0.05%로 떨어진다고 보고, 한 장을 더 뽑는 쪽을 골랐습니다. AI가 보는 것은 자기 손패, 테이블, 상대의 타일 수처럼 사람도 볼 수 있는 정보뿐입니다.
 
 1. **낼 수 있는 수를 찾습니다.** 정확 솔버가 테이블 전체를 다시 짜는 경우까지 따져, 가장 많이 내는 수와 특정 타일을 아끼는 수 등을 후보로 만듭니다.
 2. **이길 확률을 예측합니다.** 작은 신경망(가중치 약 10만 개)이 각 수를 둔 뒤의 승률을 냅니다. 뽑기도 하나의 수로 보고, 나올 수 있는 타일마다 승률을 구해 평균 냅니다.
@@ -126,7 +127,7 @@ flowchart TD
 
 </details>
 
-## 조작법
+## <img src="docs/readme/art/h4.svg" height="30" align="top" alt=""> 조작법
 
 ![AI와 플레이하는 화면. 위쪽에 테이블, 아래쪽에 내 손패가 있다.](docs/readme/play.png)
 
@@ -145,6 +146,10 @@ flowchart TD
 <details>
 <summary>적용한 규칙</summary>
 
+<!-- rules:start -->
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/rules-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/rules-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/rules-dark.svg"><img src="docs/readme/art/rules-light.svg" width="100%" alt="묶음: 같은 숫자, 다른 색 3~4개. 연속: 같은 색, 이어진 숫자 3개 이상. 첫 등록: 손패만으로 합이 30 이상"></picture>
+<!-- rules:end -->
+
 - 1~13 숫자 타일 네 가지 색이 두 벌씩, 조커 2개로 모두 106개입니다. 14개씩 받고 시작합니다.
 - 같은 숫자의 서로 다른 색 3~4개, 또는 같은 색의 연속된 숫자 3개 이상이 조합입니다.
 - 첫 등록은 손패만으로 30점 이상이어야 하고, 그 전에는 테이블의 타일을 움직일 수 없습니다.
@@ -152,7 +157,7 @@ flowchart TD
 
 </details>
 
-## 둔 판의 기록
+## <img src="docs/readme/art/h5.svg" height="30" align="top" alt=""> 둔 판의 기록
 
 웹에서 끝낸 판은 AI 학습에 쓰기 위해 이 프로젝트의 데이터베이스로 보냅니다. 6턴 이상 두고 그만둔 판도 포함됩니다.
 
@@ -162,7 +167,7 @@ flowchart TD
 
 지금 배포된 AI는 이 기록으로 학습하지 않았습니다.
 
-## 직접 실행하기
+## <img src="docs/readme/art/h6.svg" height="30" align="top" alt=""> 직접 실행하기
 
 빌드나 패키지 설치가 필요 없습니다. 웹 서버만 띄우면 됩니다.
 
@@ -195,7 +200,8 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 <summary>README의 차트와 이미지 갱신하기</summary>
 
 - 성능 차트와 표: [`docs/readme/results.json`](docs/readme/results.json)을 고친 뒤 `node scripts/readme/results.mjs`
-- 첫 대국의 설명과 손패 그래프: 기본 AI가 바뀌면 `node scripts/readme/story.mjs`
+- 기본 AI가 바뀌면: `hero.mjs`(첫 그림), `story.mjs`(손패 그래프와 설명), `think.mjs`(수를 고르는 과정, Rust 필요), `cards.mjs`(기능 카드와 규칙)
+- 색, 글자, 타일 모양: [`scripts/readme/art.mjs`](scripts/readme/art.mjs)에서 고친 뒤 위의 다섯 개를 모두 실행
 - 화면 영상과 이미지: `node scripts/readme/capture.mjs` (Playwright와 ffmpeg 필요)
 
 </details>
@@ -213,7 +219,7 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 | [`docs/research/`](docs/research/README.md) | 시도한 기법과 실험 결과, 실패한 것 포함 |
 | [`.context/`](.context) | 연구 노트와 개발 인수인계 |
 
-## 한계
+## <img src="docs/readme/art/h7.svg" height="30" align="top" alt=""> 한계
 
 - 2인 대국만 지원합니다. 온라인 대전과 3~4인 대국은 없습니다.
 - 조커 회수처럼 판본마다 다른 규칙은 구현하지 않았습니다.
@@ -221,11 +227,11 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 
 무엇을 시도했고 무엇이 실패했는지는 [연구 기록](docs/research/README.md), 앞으로의 연구 계획은 [2인전 로드맵](.context/ROADMAP_2P_SOTA.md), 지금까지의 변경은 [버전 기록](CHANGELOG.md)에 있습니다.
 
-## 참고한 것
+## <img src="docs/readme/art/h8.svg" height="30" align="top" alt=""> 참고한 것
 
 - 솔버는 [van Rijn 외, The Complexity of Rummikub Problems](https://arxiv.org/abs/1604.07553)의 동적 계획법에 조커와 30점 첫 등록을 더한 것입니다.
 - 상대가 끝낼 위험을 계산하는 방법은 [ngh3651/rummikub-master](https://github.com/ngh3651/rummikub-master)의 `m5`를 참고했습니다.
 
-## 라이선스
+## <img src="docs/readme/art/h9.svg" height="30" align="top" alt=""> 라이선스
 
 아직 라이선스를 정하지 않았으며 모든 권리는 작성자에게 있습니다. 공식 Rummikub 제품과 무관한 독립 연구 프로젝트입니다.

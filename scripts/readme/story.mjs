@@ -1,40 +1,27 @@
-// 관전 화면의 기본 대국을 다시 두어 README 첫 부분의 설명과 손패 그래프를 만든다.
-import {createSpectator,spectatorFinished,stepSpectator} from '../../spectator.js';
-import {playerObservation} from '../../engine.js';
-import {CORE_MODELS,corePlan} from '../../research/rummi-core.js';
-import {fill,line,save,text} from './svg.mjs';
-const state=createSpectator(20261123,['value-net','strategic-plus']),hands=[[[0,14]],[[0,14]]],held=[];let last=0;
-while(!spectatorFinished(state)){
-  const {active:p,turn}=state.game,before=state.game.racks[p].length;
-  const could=p===0?corePlan(playerObservation(state.game,0),CORE_MODELS['exact-max']).plan?.used||0:0;
-  stepSpectator(state);
-  const after=state.game.racks[p].length;hands[p].push([turn,after]);
-  if(could&&after>before)held.push([turn,after]);
-  last=before-after;
-}
-const {turn,winner,racks}=state.game;
-if(winner!==0||racks[0].length)throw Error('기본 대국의 결과가 달라졌습니다. README 첫 부분의 설명을 직접 고치세요.');
-hands[1].push([turn,racks[1].length]);
-
-const story=`낼 수 있는데도 ${held.length}번 뽑았고, ${turn}턴에 남은 ${last}개를 한 번에 내려놓고 이겼습니다.`;
-const chart=save('story',`한 대국에서 두 AI의 손패 수. Value Net은 ${Math.max(...hands[0].map(h=>h[1]))}개까지 모은 뒤 ${turn}턴에 0개가 된다.`,c=>{
-  const left=28,right=590,top=58,bottom=250,max=Math.ceil(Math.max(...hands.flat().map(h=>h[1]))/10)*10,x=t=>left+(right-left)*t/turn,y=n=>bottom-(bottom-top)*n/max;
-  const path=points=>points.map(([t,n],i)=>(i?'L':'M')+x(t).toFixed(1)+' '+y(n).toFixed(1)).join(' ');
-  let body=text(0,16,'손패 수',{fill:c.ink,size:15,weight:600});
-  body+=`<circle cx="6" cy="34" r="4" fill="${c.mark}"/>`+text(18,39,'낼 수 있는데 뽑은 차례',{fill:c.sub,size:13});
-  for(let n=0;n<=max;n+=10)body+=line(left,y(n),right,y(n),c.grid)+text(left-8,y(n)+4,n,{fill:c.sub,size:13,anchor:'end'});
-  for(let t=10;t<turn-3;t+=10)body+=text(x(t),bottom+20,t,{fill:c.sub,size:13,anchor:'middle'});
-  body+=text(right,bottom+20,turn+'턴',{fill:c.sub,size:13,anchor:'end'});
-  body+=`<path d="${path(hands[1])}" fill="none" stroke="${c.muted}" stroke-width="2" stroke-linejoin="round"/><path d="${path(hands[0])}" fill="none" stroke="${c.mark}" stroke-width="2.5" stroke-linejoin="round"/>`;
-  body+=held.map(([t,n])=>`<circle cx="${x(t).toFixed(1)}" cy="${y(n).toFixed(1)}" r="4" fill="${c.mark}" stroke="${c.surface}" stroke-width="1.5"/>`).join('');
-  const label=hands[0].find(([t])=>t>=turn*.35),other=hands[1].find(([t])=>t>=turn*.35);
-  body+=text(x(label[0])-6,y(label[1])-14,'Value Net',{fill:c.ink,size:15,weight:600,anchor:'end'})+text(x(other[0]),y(other[1])+36,'Strategic+',{fill:c.sub,size:15});
-  body+=text(right,top-18,`${last}개를 한 번에`,{fill:c.ink,size:15,weight:600,anchor:'end'});
-  return{height:bottom+30,body};
+// 첫 그림과 같은 대국의 손패 수 그래프와 설명을 만든다.
+import {dot,fill,line,rect,save,text} from './art.mjs';
+import {replay} from './game.mjs';
+const {turn,laid,hands,held}=replay(),peak=Math.max(...hands[0].map(h=>h[1])),best=held.reduce((a,b)=>b.most>=a.most?b:a);
+const chart=save('story',`한 대국에서 두 AI의 손패 수. Value Net은 ${best.turn}턴에 ${best.count}개 중 ${best.most}개를 낼 수 있었지만 뽑았고, ${turn}턴에 ${laid}개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다.`,({c,mobile,width})=>{
+  const m=mobile,left=m?40:58,right=width-(m?20:32),top=m?104:96,bottom=m?320:330,max=Math.ceil(peak/10)*10,x=t=>left+(right-left)*t/turn,y=v=>bottom-(bottom-top)*v/max,small=m?13:14;
+  const path=points=>points.map(([t,v],i)=>(i?'L':'M')+x(t).toFixed(1)+' '+y(v).toFixed(1)).join('');
+  let body=rect(.5,.5,width-1,bottom+(m?43:47),16,c.card,` stroke="${c.edge}"`)+text(m?18:28,m?34:42,'손패 수',{fill:c.ink,size:m?17:19,weight:700});
+  body+=dot(m?24:34,m?55:66,5,c.mark)+text(m?36:47,m?60:71,'낼 수 있었지만 뽑은 차례',{fill:c.sub,size:small});
+  for(let v=0;v<=max;v+=10)body+=line(left,y(v),right,y(v),c.grid)+text(left-10,y(v)+5,v,{fill:c.sub,size:small,anchor:'end'});
+  for(let t=10;t<turn-(m?8:3);t+=10)body+=text(x(t),bottom+24,t,{fill:c.sub,size:small,anchor:'middle'});
+  body+=text(right,bottom+24,turn+'턴',{fill:c.sub,size:small,anchor:'end'});
+  const mine=hands[0].slice(0,-1),fall=hands[0].slice(-2);
+  body+=`<path class="l" pathLength="1" d="${path(hands[1])}" fill="none" stroke="${c.muted}" stroke-width="2" stroke-linejoin="round"/>`;
+  body+=`<path class="l" pathLength="1" d="${path(mine)}" fill="none" stroke="${c.mark}" stroke-width="3" stroke-linejoin="round"/><path class="f" pathLength="1" d="${path(fall)}" fill="none" stroke="${c.mark}" stroke-width="3"/>`;
+  body+='<g>'+held.map(h=>dot(x(h.turn),y(h.after),m?3.6:4.5,c.mark,` stroke="${c.card}" stroke-width="1.5" class="p" style="animation-delay:${(3*h.turn/turn).toFixed(2)}s"`)).join('')+'</g>';
+  const at=(h,share)=>h.find(([t])=>t>=turn*share),a=at(hands[0],.36),b=at(hands[1],.36);
+  body+=text(x(a[0])-10,y(a[1])-16,'Value Net',{fill:c.ink,size:m?15:17,weight:700,anchor:'end'})+text(x(b[0]),y(b[1])+(m?36:40),'Strategic+',{fill:c.sub,size:m?14:16,weight:600});
+  const lx=x(turn)-(m?0:0);
+  body+=`<g class="e">${text(lx,top-(m?14:32),`${laid}개를 한 번에`,{fill:c.ink,size:m?15:17,weight:700,anchor:'end'})}</g>`;
+  const css='.l{stroke-dasharray:1;animation:l 3s linear both}@keyframes l{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.f{stroke-dasharray:1;animation:l .5s 3.2s ease-in both}.p{animation:p .3s both}@keyframes p{from{opacity:0}to{opacity:1}}.e{animation:p .4s 3.7s both}';
+  return{height:bottom+(m?44:48),body,css};
 });
-fill('story',`![Value Net과 Strategic+의 대국. Value Net이 손패를 모으다가 ${turn}턴에 ${last}개를 한 번에 내려놓고 이긴다.](docs/readme/spectate.gif)
+fill('story',`${chart}
 
-아래쪽이 이 저장소의 기본 AI인 Value Net입니다. ${story}
-
-${chart}`);
-console.log(story);
+위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 ${held.length}번 뽑았습니다. ${best.turn}턴에는 손패 ${best.count}개 가운데 ${best.most}개를 낼 수 있었는데도 뽑았고, ${turn}턴에 남은 ${laid}개를 한 번에 내려놓고 이겼습니다.`);
+console.log({turn,laid,held:held.length,best});
