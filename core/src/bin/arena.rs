@@ -4,7 +4,7 @@ use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-enum P { Greedy, Hoarder, Patient, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg) }
+enum P { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg) }
 fn parse(s: &str) -> P {
     let x: Vec<&str> = s.split(':').collect();
     match x[0] {
@@ -16,6 +16,7 @@ fn parse(s: &str) -> P {
         "greedy" => P::Greedy,
         "hoarder" => P::Hoarder,
         "patient" => P::Patient,
+        "miser" => P::Miser,
         _ => panic!("unknown agent {s}"),
     }
 }
@@ -42,12 +43,12 @@ fn main() {
                         let who = g.active ^ seat;
                         let o = g.obs();
                         let t0 = Instant::now();
-                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, if e.len() == 4 { &e[..1] } else { e }).0,
+                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Miser => miser(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, if e.len() == 4 { &e[..1] } else { e }).0,
                             P::Safe(n, _, _, e) if e.len() == 4 && o.bag_n > 0 && o.bag_n as usize <= e[1] => rummi::endgame::sampled(&mut ag, n, &o, e[2], e[3], &mut r).0,
                             P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0 };
                         t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;
-                        if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy | P::Hoarder | P::Patient) && !ag.cands.is_empty() { hold += 1; }
+                        if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy | P::Hoarder | P::Patient | P::Miser) && !ag.cands.is_empty() { hold += 1; }
                         record(&mut ev[g.active], &g, mv.as_ref());
                         g.play(mv.as_ref());
                     }

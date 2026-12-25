@@ -146,7 +146,8 @@ const checks={
     await page.click('.dialog [data-mode="strategic-plus"]');assert.equal(await page.locator('.dialog [data-mode="strategic-plus"]').getAttribute('aria-pressed'),'true');
     await page.click('.dialog [data-action="review"]');await page.waitForSelector('.seat-name');
     assert.equal(await page.locator('.seat-0 .seat-name').innerText(),'나');assert.equal(await page.locator('.records li').count(),record.turns.length);
-    await page.waitForFunction(()=>!document.querySelector('.scrub output').textContent.startsWith('0 '));
+    await page.waitForFunction(()=>document.querySelector('.coach')&&!document.querySelector('.coach progress'),null,{timeout:20000});await turnShown(page,0);assert.equal(await page.locator('.scores tbody tr').count(),2);
+    await page.click('.play-toggle');await page.waitForFunction(()=>!document.querySelector('.scrub output').textContent.startsWith('0 '));
     if(await page.locator('.play-toggle[aria-label="일시정지"]').count())await page.click('.play-toggle');
     await page.click('[data-watch-seek="'+record.turns.length+'"]');await page.waitForFunction(()=>document.querySelector('[data-action="watch-step"]').disabled&&document.querySelector('.is-winner,.is-draw'));
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-action="share-game"]').then(()=>page.click('[data-action="record-save"]'))]);assert.deepEqual(JSON.parse(fs.readFileSync(await file.path(),'utf8')),record);await page.keyboard.press('Escape');
@@ -155,6 +156,28 @@ const checks={
     await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from('{"v":1}')});assert.match(await page.locator('.toast').innerText(),/기보/);
     await page.setInputFiles('[data-record-file]',{name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(record))});await page.waitForSelector('.seat-name');
     await page.click('[data-tab="play"]');await page.click('[data-k="again"]');await myTurn(page);assert.match(await page.locator('.opponent b').innerText(),/보통/,'the opponent picked in the result plays next');assert.equal((await ids(page,'.rack')).length,14);
+  },
+  async 'the review grades every turn, shows the better move and returns to the real one'(browser){
+    const game=createGame(7),record=startRecord(game,{mode:'ai',ai:'value-net',id:'graded'});
+    while(!game.finished){const p=game.active,{action}=takeAiTurn(game,p,p?'value-net':'strategic-plus');recordTurn(record,p,action,game,{});}
+    closeRecord(record,game);const reel=replayRecord(record);
+    for(const device of [DESKTOP,PHONE,{viewport:{width:360,height:640}},{viewport:{width:844,height:390}}]){
+      const context=await browser.newContext({...device,reducedMotion:'reduce'});await context.addInitScript(r=>{if(location.protocol==='http:')localStorage.setItem('rummikubai-games',JSON.stringify([r]));},record);
+      const page=await start(context);await page.click('[data-action="games"]');await page.click('[data-game="0"]');
+      await page.waitForFunction(()=>document.querySelector('.coach')&&!document.querySelector('.coach progress'),null,{timeout:20000});
+      const scores=await page.$$eval('.scores td b',els=>els.map(e=>Number(e.textContent)));assert.ok(scores[0]>0&&scores[0]<100);assert.equal(scores[1],100,'the strongest level agrees with itself');
+      await page.click('[data-action="review-next"]');await page.waitForSelector('[data-action="review-better"]');
+      const turn=await page.evaluate(()=>parseInt(document.querySelector('.coach-say b').textContent.replace(/^\D+/,'')));
+      assert.equal(reel.records[turn-1].player,0);
+      const shown=()=>page.evaluate(()=>[...document.querySelectorAll('#watchBoard [data-tile]')].map(e=>e.dataset.tile).sort()),all=()=>page.$$eval('.arena-table [data-tile]',els=>new Set(els.map(e=>e.dataset.tile)).size);
+      const real=await shown();assert.deepEqual(real,reel.frames[turn].board.flat().map(t=>t.id).sort());
+      await page.click('[data-action="review-better"]');await page.waitForSelector('[data-action="review-better"][aria-pressed="true"]');
+      assert.notDeepEqual(await shown(),real);assert.equal(await all(),106-reel.frames[turn-1].bag.length,'no tile is lost or doubled');
+      assert.ok(await page.$$eval('.watch-board .meld:not(.is-room)',els=>els.every(e=>e.children.length>=3)));
+      await page.click('[data-action="review-better"]');await page.waitForSelector('[data-action="review-better"][aria-pressed="false"]');assert.deepEqual(await shown(),real);
+      const box=await page.locator('.chances').boundingBox();await page.mouse.click(box.x+box.width-1,box.y+box.height/2);await page.waitForSelector('.coach.is-summary');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.coach .button,.transport button')].filter(b=>b.offsetParent).every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;})),'controls stay on the screen');
+    }
   },
   async 'only the published site sends finished games, once, and only while the player agrees'(browser){
     const live='https://oyueo-mm.github.io/RummikubAI/',sent=[],cors={'access-control-allow-origin':'*','access-control-allow-methods':'PUT'};

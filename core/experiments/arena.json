@@ -1,8 +1,8 @@
 {
-  "note": "Fetch r9fleet and see how it does against hoarder with the look-ahead (87.2% without). Screening seeds. The comparison with r6pool runs locally, seeds 33800000.",
-  "weights_run": "51660703875",
-  "export": "value-r9fleet",
+  "note": "Round 11, finished, against the shipped AI (screening). Half way it won 54.5% against the shipped AI but only 64.5% [61.7, 67.3] against miser, where the shipped AI scores 81.9% [79.9, 83.9]: not a release candidate.",
+  "weights_run": "51723389204",
   "matches": [
-    {"a": "safe:trained/value-r9fleet/value.bin:64:8:8", "b": "hoarder", "pairs": 500, "seed": 33900000}
+    {"a": "safe:trained/value-r11fleet/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 750, "seed": 34700000},
+    {"a": "safe:trained/value-r11fleet/value.bin:64:8:8", "b": "miser", "pairs": 500, "seed": 34600000}
   ]
 }

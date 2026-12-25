@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write # weights travel as assets of a prerelease
   actions: read
-concurrency: fleet
+concurrency: ${{ contains(github.event.head_commit.message, '[fleet-test]') && 'fleet-test' || 'fleet' }} # a short check may run beside a long training
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -42,6 +42,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.plan.outputs.tag }}
       WORKER: ${{ matrix.i }}
+      WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
@@ -54,9 +55,11 @@ jobs:
           github-token: ${{ github.token }}
       - name: Self-play training
         run: |
+          if [ "$(jq -r '.encrypted // false' core/experiments/fleet.json)" = true ] && [ -z "$WEIGHTS_KEY" ]; then echo "encrypted: WEIGHTS_KEY is missing"; exit 1; fi
+          sh scripts/harness/seal.sh open core/trained/*/value.bin
           get() { jq -r ".$1 // \"$2\"" core/experiments/fleet.json; }
           export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) \
-            MIX=$(get mix 0) SAFE=$(get safe 0) REPLAY=$(get replay 6) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
+            MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
           ./core/target/release/train value.bin "$(get minutes)" "$(get games 500)" "$(get init -)" $(( $(get seed) + WORKER * 100000000 ))
           sh scripts/harness/fleet-sync.sh
   mean:
@@ -69,10 +72,13 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: |
           cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin average && cd ..
           gh release download "$TAG" --dir last
+          sh scripts/harness/seal.sh open last/*.bin
           ./core/target/release/average value.bin last/*.bin
+          sh scripts/harness/seal.sh close value.bin
       - uses: actions/upload-artifact@v4
         with:
           name: value-${{ fromJSON(needs.plan.outputs.config).name }}
@@ -80,13 +86,13 @@ jobs:
           retention-days: 30
   screen:
     needs: [plan, mean]
-    if: always() && needs.mean.result == 'success'
+    if: ${{ !cancelled() && needs.mean.result == 'success' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        against: ['safe:core/weights/value.bin:64:8', patient, hoarder]
+        against: ['safe:core/weights/value.bin:64:8:8', patient, hoarder, miser]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -95,4 +101,6 @@ jobs:
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - env:
           B: ${{ matrix.against }}
-        run: ./core/target/release/arena safe:value.bin:64:8 "$B" 1500 33000000
+          PAIRS: ${{ fromJSON(needs.plan.outputs.config).screen_pairs || 750 }}
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/seal.sh open value.bin && ./core/target/release/arena safe:value.bin:64:8:8 "$B" "$PAIRS" 33000000

@@ -7,7 +7,7 @@ use crate::rng::Rng;
 use crate::solver::{Counts, NT};
 
 /// What the opponent sees after our move led to `a` (our afterstate).
-fn turned(a: &Obs, hand: Counts) -> Obs {
+pub(crate) fn turned(a: &Obs, hand: Counts) -> Obs {
     Obs { hand, table: a.table, opp_n: total(&a.hand) as u8, bag_n: a.bag_n, opened: a.opp_opened, opp_opened: a.opened,
         passes: a.passes, streak: a.opp_streak, opp_streak: a.streak }
 }
@@ -64,7 +64,24 @@ pub fn sampled(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, worlds: usize, r
                 Some(m) => after_play(o, m),
                 None => { let mut a = o.clone(); a.hand[tiles[n]] += 1; a.bag_n -= 1; a.passes = 0; a.streak = a.streak.saturating_add(1); a }
             };
-            *s += 1.0 - look_ahead(ag, net, &turned(&a, hand), &[]).1;
+            // The opponent replies by what it can see. The result is judged by our own best next move:
+            // the opponent's estimate would not know our hand.
+            let q = turned(&a, hand);
+            let (reply, v) = look_ahead(ag, net, &q, &[]);
+            if reply.map_or(false, |m| total(&m) == n) { continue; }
+            let mut next = a.clone();
+            match reply {
+                Some(m) => {
+                    for t in 0..NT { next.table[t] += m[t]; }
+                    next.opp_n -= total(&m) as u8;
+                    (next.opp_opened, next.opp_streak, next.passes) = (true, 0, 0);
+                }
+                None => {
+                    if a.bag_n > 0 { next.opp_n += 1; next.bag_n -= 1; next.passes = 0; } else if a.passes > 0 { *s += 1.0 - v; continue; } else { next.passes = 1; }
+                    next.opp_streak = next.opp_streak.saturating_add(1);
+                }
+            }
+            *s += look_ahead(ag, net, &next, &[]).1;
         }
     }
     let b = argmax(&sum);

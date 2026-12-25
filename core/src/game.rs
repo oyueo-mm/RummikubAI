@@ -137,6 +137,18 @@ pub fn patient(s: &mut Solver, o: &Obs) -> Option<Counts> {
         || o.bag_n == 0 && o.passes > 0 && penalty(&o.hand) >= penalty(&o.unseen()))
 }
 
+/// `hoarder` that gives away as little as it can: it opens with the fewest tiles, and with an empty
+/// bag it plays the fewest tiles (then the highest), no joker, and only while it would lose the count.
+pub fn miser(s: &mut Solver, o: &Obs) -> Option<Counts> {
+    let all = greedy(s, o)?;
+    if total(&all) == total(&o.hand) { return Some(all); }
+    if o.opened && (o.bag_n > 0 || penalty(&o.hand) <= penalty(&o.unseen())) { return None; }
+    let mut c = vec![];
+    candidates(s, o, &mut c);
+    let least = |c: &[Counts], joker: bool| c.iter().filter(|m| joker || m[JOKER] == 0).min_by_key(|m| (total(m), std::cmp::Reverse(penalty(m)))).copied();
+    least(&c, false).or(if o.opened { None } else { least(&c, true) })
+}
+
 /// Whether tile `t` could possibly be placed if it were in hand (the opening uses hand tiles only).
 pub fn joins_meld(o: &Obs, t: usize) -> bool {
     let near = |k: usize| o.hand[k] + if o.opened { o.table[k] } else { 0 };

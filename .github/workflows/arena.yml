@@ -37,6 +37,8 @@ jobs:
           name: ${{ needs.plan.outputs.export }}
           run-id: ${{ needs.plan.outputs.run }}
           github-token: ${{ github.token }}
+      # Job logs are public: never print weights that are kept encrypted.
+      - run: '[ "$(head -c 8 value.bin | tr -d "\0")" != Salted__ ]'
       - run: sha256sum value.bin && echo BEGIN-WEIGHTS && base64 -w 4000 value.bin && echo END-WEIGHTS
   arena:
     needs: plan
@@ -63,6 +65,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
         run: gh release download "$TAG" --dir last
+      - env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/seal.sh open core/trained/*/value.bin last/*.bin
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - if: needs.plan.outputs.tag != ''
         run: mkdir -p core/trained && ./core/target/release/average core/trained/fleet.bin last/*.bin

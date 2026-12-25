@@ -1,16 +1,18 @@
 {
-  "note": "Round 10: 8 free runners from r6pool, the shipped network, with the inputs for the difference in points. r9fleet beat the previous default by more (68.8% to 58.1%) but scored 45.9% [41.4, 50.3] against r6pool itself and 87.0% against hoarder, so it is an opponent here, not the start. Seeds 60e9 were used for 15 minutes by the cancelled start from r9.",
-  "name": "r10fleet",
-  "workers": 8,
-  "weights_run": 51660703875,
-  "init": "core/weights/value.bin",
-  "minutes": 240,
-  "sync_minutes": 6,
-  "games": 300,
+  "note": "Check of the encryption with a public network: 2 runners, 4 minutes. Not a training round.",
+  "name": "sealtest",
+  "workers": 2,
+  "encrypted": true,
+  "init": "core/weights/r5half.bin",
+  "minutes": 4,
+  "sync_minutes": 1,
+  "games": 40,
   "lambda": 0.75,
   "lr": 0.001,
   "mix": 0.5,
   "safe": 32,
-  "opp": "core/weights/value.bin,core/trained/value-r9fleet/value.bin,core/weights/r5half.bin,greedy,hoarder,patient",
-  "seed": 61000000000
+  "look": 4,
+  "screen_pairs": 5,
+  "opp": "greedy,miser",
+  "seed": 48000000
 }

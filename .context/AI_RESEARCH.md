@@ -188,3 +188,9 @@
 - 상대 전략·시드와 연산 비용을 구분해야 한다. 특히 root UCT/PUCT는 턴당 약 30ms로 Strategic+ 약 11ms보다 크다. **동일 시간 예산을 강제하지 않은 연구 결과**. 현재 기본 AI는 Strategic+ 유지.
 - 완전 SOTA/다층 ISMCTS/반복 ExIt/Deep CFR/ReBeL/MuZero는 아직 연구 목표. Global Cover도 노드/보드 크기 상한 때문에 완전 최적 솔버가 아님.
 
+
+### 가중치를 암호화해 주고받기 (준비만 됨, 2026-12-25)
+
+- 공개 저장소에서는 프리릴리스, 실행 결과물, 로그를 누구나 볼 수 있다. 저장소 비밀값 `WEIGHTS_KEY`를 등록하면 `fleet.yml`과 `arena.yml`이 가중치를 `scripts/harness/seal.sh`(AES-256)로 암호화해 주고받는다. 비밀값이 없으면 지금처럼 공개된다.
+- `fleet.json`에 `"encrypted": true`를 적으면 비밀값이 없을 때 공개로 돌지 않고 실패한다. `train.yml`과 `modal.yml`은 아직 암호화하지 않으므로 비공개 모델에는 쓰지 않는다.
+- 이미 공개된 파일(11차까지, 진행 중인 12차)은 막지 못한다. 삭제는 호호의 승인이 있을 때만 한다.
