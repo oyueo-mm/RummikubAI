@@ -4,7 +4,7 @@ const keyOf=node=>node.nodeType===1?node.getAttribute('data-k'):null;
 const compatible=(a,b)=>a.nodeType===b.nodeType&&a.nodeName===b.nodeName&&keyOf(a)===keyOf(b);
 
 function patchAttributes(from,to){
-  for(const {name} of [...from.attributes])if(!to.hasAttribute(name))from.removeAttribute(name);
+  for(const {name} of [...from.attributes])if(!to.hasAttribute(name)&&!(name==='open'&&from.localName==='details'))from.removeAttribute(name);// a list that the person opened stays open
   for(const {name,value} of [...to.attributes])if(from.getAttribute(name)!==value)from.setAttribute(name,value);
 }
 function patchControl(from,to){

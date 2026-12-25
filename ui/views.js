@@ -87,10 +87,13 @@ export function strengthOf(results){
   const group=results?.groups?.[0],rows=group?.rows||[],previous=/직전 버전/.test(group?.source||'');
   return{rows,previous,proven:rows.length>0&&!previous&&rows.every(row=>row.low>50)};
 }
+/** The hardest opponents are always in view; the rest unfold. */
+const FOES=5;
+const foe=row=>'<li><span><b>'+escapeHTML(row.name)+'</b><small>'+escapeHTML(row.about)+'</small></span><i class="score-bar" aria-hidden="true"><i style="width:'+row.score+'%"></i></i><strong>'+row.score.toFixed(1)+'%</strong><small>'+row.games.toLocaleString('ko-KR')+'판</small></li>';
 export function homeView(s){
   const choice=(action,art,title,meta)=>'<button type="button" class="home-choice" data-action="'+action+'"><i class="choice-art" aria-hidden="true">'+art+'</i><span><b>'+title+'</b><small>'+meta+'</small></span></button>';
   const number=(color,value)=>'<span class="tile '+color+'">'+face({color,value})+'</span>';
-  const {rows,previous,proven}=strengthOf(s.results),held=s.demo.rack.length;
+  const {rows,previous,proven}=strengthOf(s.results),held=s.demo.rack.length,hardest=[...rows].sort((a,b)=>a.score-b.score);
   return '<div class="home"><section class="hero"><div class="hero-in"><div class="hero-text"><h1>최고 성능'+(proven?'':'에 도전하는')+'<br>'+NAME+' 인공지능</h1>'+
     '<p class="hero-lead">'+(proven?'직접 붙여 본 공개 AI '+rows.length+'종을 모두 이겼어요.':'31만 판을 두며 배웠어요.')+'</p>'+
     (s.canResume?'<button type="button" class="home-resume" data-k="resume" data-action="resume"><span>이어하기</span><small>'+s.resumeLabel+'</small></button>':'')+
@@ -105,9 +108,9 @@ export function homeView(s){
     choice('start-watch',star('value-net')+star('exact-max'),'AI 대국 관전','두 AI의 패를 모두 보며')+
     choice('start-local',number('red',1)+number('blue',2),'사람과 플레이','같은 기기 · 2인')+
     (s.games?choice('games',number('black',7)+number('yellow',8)+number('red',9),'지난 대국','AI의 리뷰 · 링크로 보내기'):'')+'</section>'+
-    (rows.length?'<section class="strength" data-k="strength"><header><h2>얼마나 강한가요?</h2><p>다른 사람들이 만들어 공개한 루미큐브 AI '+rows.length+'종과 직접 붙여 봤어요.'+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+
-      rows.map(row=>'<li><span><b>'+escapeHTML(row.name)+'</b><small>'+escapeHTML(row.about)+'</small></span><i class="score-bar" aria-hidden="true"><i style="width:'+row.score+'%"></i></i><strong>'+row.score.toFixed(1)+'%</strong><small>'+row.games.toLocaleString('ko-KR')+'판</small></li>').join('')+
-      '</ul><p class="strength-note">같은 패로 자리를 바꿔 두 번씩 둔 점수율이에요. 가운데 선이 50%예요. <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md" target="_blank" rel="noopener noreferrer">자세히 보기</a></p></section>':'')+
+    (rows.length?'<section class="strength" data-k="strength"><header><h2>얼마나 강한가요?</h2><p>다른 사람들이 만들어 공개한 루미큐브 AI '+rows.length+'종과 직접 붙여 봤어요.'+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+hardest.slice(0,FOES).map(foe).join('')+'</ul>'+
+      (rows.length>FOES?'<details data-k="more-foes"><summary><span>나머지 '+(rows.length-FOES)+'종도 보기</span><span>접기</span></summary><ul>'+hardest.slice(FOES).map(foe).join('')+'</ul></details>':'')+
+      '<p class="strength-note">같은 패로 자리를 바꿔 두 번씩 둔 점수율이에요. 가운데 선이 50%예요. <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md" target="_blank" rel="noopener noreferrer">자세히 보기</a></p></section>':'')+
     '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button></div></div></div></div>';
 }
 const showTile=t=>'<span class="tile '+t.color+'" data-k="'+t.id+'" data-tile="'+t.id+'">'+face(t)+'</span>';

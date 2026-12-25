@@ -6,13 +6,76 @@
       "title": "다른 사람이 만든 AI",
       "rows": [
         {
-          "name": "tactician",
-          "about": "3장 이상일 때만 냄",
-          "games": 600,
-          "score": 99.5,
-          "low": 98.9,
+          "name": "adaptive-hoarder",
+          "about": "참는 봇 + 더미가 빈 뒤 버티기",
+          "games": 2000,
+          "score": 81.0,
+          "low": 79.3,
+          "high": 82.7,
+          "time": "110ms / 71ms"
+        },
+        {
+          "name": "hoarder99",
+          "about": "다 낼 수 있을 때까지 참음",
+          "games": 2000,
+          "score": 96.0,
+          "low": 95.2,
+          "high": 96.8,
+          "time": "45ms / 1.4ms"
+        },
+        {
+          "name": "tactician99",
+          "about": "참는 봇 + 조커 아끼기",
+          "games": 2000,
+          "score": 96.5,
+          "low": 95.7,
+          "high": 97.3,
+          "time": "34ms / 3ms"
+        },
+        {
+          "name": "m5",
+          "about": "신경망 + 끝내기 계산",
+          "games": 800,
+          "score": 97.9,
+          "low": 96.9,
+          "high": 98.9,
+          "time": "47ms / 12ms"
+        },
+        {
+          "name": "lab-hoarder",
+          "about": "다 낼 수 있을 때까지 참음",
+          "games": 400,
+          "score": 98.3,
+          "low": 97.0,
+          "high": 99.5,
+          "time": "24ms / 0.5ms"
+        },
+        {
+          "name": "kenequirosm",
+          "about": "최대 배치 + 조커 아끼기",
+          "games": 400,
+          "score": 99.0,
+          "low": 98.0,
           "high": 100.0,
-          "time": "22ms / 0.5ms"
+          "time": "23ms / 5ms"
+        },
+        {
+          "name": "lab-hybrid",
+          "about": "규칙 봇 + 정확 솔버",
+          "games": 400,
+          "score": 99.3,
+          "low": 98.4,
+          "high": 100.0,
+          "time": "16ms / 0.7ms"
+        },
+        {
+          "name": "marcos-pimc",
+          "about": "논문의 몬테카를로 탐색",
+          "games": 200,
+          "score": 99.5,
+          "low": 98.5,
+          "high": 100.0,
+          "time": "29ms / 561ms"
         },
         {
           "name": "rummi-online",
@@ -33,34 +96,52 @@
           "time": "22ms / 43ms"
         },
         {
-          "name": "m5",
-          "about": "신경망 + 끝내기 계산",
-          "games": 800,
-          "score": 97.9,
-          "low": 96.9,
-          "high": 98.9,
-          "time": "47ms / 12ms"
+          "name": "tactician",
+          "about": "3장 이상일 때만 냄",
+          "games": 600,
+          "score": 99.5,
+          "low": 98.9,
+          "high": 100.0,
+          "time": "22ms / 0.5ms"
         },
         {
-          "name": "tactician99",
-          "about": "참는 봇 + 조커 아끼기",
-          "games": 2000,
-          "score": 96.5,
-          "low": 95.7,
-          "high": 97.3,
-          "time": "34ms / 3ms"
+          "name": "monash",
+          "about": "강화학습 신경망",
+          "games": 200,
+          "score": 100.0,
+          "low": 98.1,
+          "high": 100.0,
+          "time": "22ms / 268ms"
         },
         {
-          "name": "hoarder99",
-          "about": "다 낼 수 있을 때까지 참음",
-          "games": 2000,
-          "score": 96.0,
-          "low": 95.2,
-          "high": 96.8,
-          "time": "45ms / 1.4ms"
+          "name": "marcos-saver",
+          "about": "논문의 최고 규칙 봇",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100.0,
+          "time": "18ms / 5ms"
+        },
+        {
+          "name": "marcos-net",
+          "about": "논문의 최고 신경망",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100.0,
+          "time": "23ms / 2ms"
+        },
+        {
+          "name": "luvagu",
+          "about": "한 턴 최대 배치 탐색",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100.0,
+          "time": "24ms / 27ms"
         }
       ],
-      "source": "네이티브, 시드 75000000부터. 상대가 3~4배 오래 생각하게 해도 m5 상대 96.4%(800판), rummi-online 상대 100%(400판)였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
+      "source": "네이티브, 시드 75000000부터(4차, 6종)와 76000000부터(5차, 9종). 100%인 상대의 구간은 Wilson 방식입니다. adaptive-hoarder와 수당 평균 시간을 비슷하게(51ms 대 53ms) 맞추면 66.5% [61.7, 71.3], 400판입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 96.4%(800판), rummi-online 상대 100%(400판)였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
       "title": "이 저장소의 AI",

@@ -1,7 +1,7 @@
 """Runs the network of github.com/MonashDeepNeuron/Rummikub-Simulation-with-RL for `core/src/bin/versus.rs`.
 
 Usage: python monash.py REPO    (needs torch and ortools). Its move generator, network and weights
-(checkpoint_36.pth) are used unchanged, with the settings of its own evaluation in main.py,
+(checkpoint_36.pth) are used unchanged but for `combinations` below, with the settings of its own evaluation in main.py,
 except that it never plays a random move on purpose (there: 5%).
 """
 import contextlib
@@ -17,8 +17,28 @@ with contextlib.redirect_stdout(sys.stderr):
     import torch
     from agent import ACAgent
     from Rummikub_env import Color, RummikubAction, Tile, TileSet, TileType
+    import Rummikub_ILP_Action_Generator as generator
     from Rummikub_ILP_Action_Generator import ActionGenerator, SolverMode
 torch.set_num_threads(1)
+
+
+def disjoint(items, size, start=0, used=frozenset()):
+    """itertools.combinations, but without the choices of sets that share a tile.
+
+    Its generator goes through every choice and skips those, which with two jokers takes hours.
+    The moves it finds, and their order, stay the same.
+    """
+    if not size:
+        yield ()
+        return
+    for i in range(start, len(items)):
+        ids = frozenset(t.tile_id for t in items[i].tiles) if isinstance(items[i], TileSet) else frozenset()
+        if not ids & used:
+            for rest in disjoint(items, size - 1, i + 1, used | ids):
+                yield (items[i], *rest)
+
+
+generator.combinations = disjoint
 agent = ACAgent(use_gpu=False, exploration_prob=0.0)
 agent.load(os.path.join(repo, "checkpoint_36.pth"))
 moves = ActionGenerator(mode=SolverMode.HYBRID, max_ilp_calls=20, max_window_size=2, timeout_seconds=10.0)

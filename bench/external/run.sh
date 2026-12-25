@@ -25,6 +25,7 @@ marcos="ext:$PY -I ../bench/external/marcospt.py $EXT/MarcosPTProenca_rummikub"
 bots="ext:node ../bench/external/table_bots.mjs"
 failed=
 for name; do
+  quick=
   case $name in  # pairs of round 1, pairs of later rounds, seed offset
     hoarder99)   b="$master hoarder99";                          n="1500 1000 0" ;;
     tactician99) b="$master tactician99";                        n="1500 1000 100000" ;;
@@ -38,6 +39,8 @@ for name; do
     rummi-online-time) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD 192"; n="200 200 910000" ;;
     # Found for round 5.
     adaptive-hoarder) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab AH"; n="1000 1000 0" ;;
+    # Ours looks at 2 moves instead of 8 once the bag is empty, so that it thinks less than this bot.
+    adaptive-hoarder-quick) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab AH"; n="200 200 900000"; quick=${agent%:*}:2 ;;
     lab-hoarder) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab H"; n="200 200 100000" ;;
     lab-hybrid)  b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab B"; n="200 200 200000" ;;
     marcos-saver) b="$marcos poupar_descarta";  n="200 200 300000" ;;
@@ -55,7 +58,7 @@ for name; do
   [ "${ROUND:-5}" = 1 ] && pairs=$1 || pairs=$2
   # A run that was cut off goes on after the games in its log. Two more tries, then the next name.
   try=1
-  until target/release/versus "$agent" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" > "$OUT/$name.part"; do
+  until target/release/versus "${quick:-$agent}" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" > "$OUT/$name.part"; do
     echo "$name stopped, try $try" >&2
     [ $try -lt 3 ] || { failed="$failed $name"; continue 2; }
     try=$((try + 1))

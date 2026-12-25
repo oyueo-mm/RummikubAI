@@ -3,7 +3,8 @@
 //        node table_bots.mjs luvagu REPO LEVEL [MS]     github.com/luvagu/rummikub-online (5 is its strongest, 900 ms at most)
 //        node table_bots.mjs kenequirosm REPO LEVEL ESBUILD_MODULE     github.com/KeneQuirosM/Rummikub ("hard" is its strongest)
 // Their code is used unchanged but for one line: mwell45r's search has no time limit and now and then
-// needs many minutes, so after SEARCH_MS it plays the best move it has found so far.
+// needs many minutes, so after SEARCH_MS it plays the best move it has found so far. When another part
+// of its search is what takes long, it draws after GIVE_UP_MS.
 import path from 'node:path';
 import readline from 'node:readline';
 import vm from 'node:vm';
@@ -11,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const [bot, repo, level, extra] = process.argv.slice(2);
-const SEARCH_MS = 5000;
+const SEARCH_MS = 5000, GIVE_UP_MS = 15000;
 const load = f => import(pathToFileURL(path.resolve(f)).href);
 /** Tile numbers of all three: 0-103 as copy * 52 + type, then the two jokers. */
 const id = (t, copy) => (t === 52 ? 104 + copy : copy * 52 + t);
@@ -26,7 +27,9 @@ const bots = {
     const source = parts.join(`${line}\nif ((visited & 2047) === 0 && performance.now() - start > ${SEARCH_MS}) { foundAbsolute = true; return; }`);
     const context = { performance, console };
     vm.runInNewContext(`${source}\nthis.create = createRummikubEngine;`, context);
-    const engine = context.create();
+    let started;
+    const newEngine = () => context.create(() => { if (performance.now() - started > GIVE_UP_MS) throw new Error('search gave up'); });
+    let engine = newEngine();
     const tile = i => (i >= 104 ? { id: i, n: 0, c: -1, j: true } : { id: i, n: type(i) % 13 + 1, c: Math.floor(type(i) / 13), j: false });
     /** Its jokers carry the face they stand for. */
     const set = ids => {
@@ -45,7 +48,15 @@ const bots = {
       const theirs = { kind: level, rack: hidden(q.opp_n), opened: q.opp_opened, passed: q.passes > 0 };
       const game = { deckPoints: 788, pool: hidden(q.bag_n), table: table.map(set), players: q.seat ? [theirs, mine] : [mine, theirs], turn: q.seat };
       if (!game.table.every(engine.validSet)) throw new Error('table not understood');
-      const { move } = engine.chooseMove(game, q.seat);
+      started = performance.now();
+      let move;
+      try {
+        ({ move } = engine.chooseMove(game, q.seat));
+      } catch (e) {
+        if (e.message !== 'search gave up') throw e;
+        process.stderr.write(`search gave up, seed ${q.seed} turn ${q.turn}\n`);
+        engine = newEngine();
+      }
       return move && engine.validMove(game, q.seat, move) ? move.table.map(s => s.tiles.map(t => t.id)) : null;
     };
   },
