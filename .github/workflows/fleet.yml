@@ -42,6 +42,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.plan.outputs.tag }}
       WORKER: ${{ matrix.i }}
+      WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
@@ -54,6 +55,8 @@ jobs:
           github-token: ${{ github.token }}
       - name: Self-play training
         run: |
+          if [ "$(jq -r '.encrypted // false' core/experiments/fleet.json)" = true ] && [ -z "$WEIGHTS_KEY" ]; then echo "encrypted: WEIGHTS_KEY is missing"; exit 1; fi
+          sh scripts/harness/seal.sh open core/trained/*/value.bin
           get() { jq -r ".$1 // \"$2\"" core/experiments/fleet.json; }
           export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) \
             MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
@@ -69,10 +72,13 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: |
           cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin average && cd ..
           gh release download "$TAG" --dir last
+          sh scripts/harness/seal.sh open last/*.bin
           ./core/target/release/average value.bin last/*.bin
+          sh scripts/harness/seal.sh close value.bin
       - uses: actions/upload-artifact@v4
         with:
           name: value-${{ fromJSON(needs.plan.outputs.config).name }}
@@ -95,4 +101,5 @@ jobs:
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - env:
           B: ${{ matrix.against }}
-        run: ./core/target/release/arena safe:value.bin:64:8:8 "$B" 750 33000000
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/seal.sh open value.bin && ./core/target/release/arena safe:value.bin:64:8:8 "$B" 750 33000000
