@@ -150,8 +150,9 @@ const checks={
   async 'a turn of many melds stays readable: what lies on the table does not move, and it can be skipped'(browser){
     const other=[...run('red',1,3),...run('blue',1,3),...run('yellow',1,3),...run('black',1,3),...run('red',5,7),...run('blue',5,7),...run('yellow',5,7),...run('black',5,7)],state=saved({hand:run('red',9,12),other,board:[run('black',9,12)],mode:'exact-max'});state.game.active=1;
     const page=await start(await browser.newContext(DESKTOP),state),mark=tile(pickTile('black',9)),count=()=>page.locator('#boardViewport [data-tile]').count();
-    await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);await page.waitForTimeout(900);
-    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width].map(Math.round).join();}),first=await place(),from=await count(),began=Date.now();
+    await page.waitForFunction(()=>document.querySelectorAll('#boardViewport [data-tile]').length>4);
+    // Layout places, which a running slide does not change. The skip button is there while more than four melds are to come, so no time is spent waiting here.
+    const place=()=>page.locator('#boardViewport '+mark).evaluate(e=>{const m=e.closest('.meld');return [m.offsetLeft+e.offsetLeft,m.offsetTop,e.offsetWidth].join();}),first=await place(),from=await count(),began=Date.now();
     await page.waitForFunction(n=>document.querySelectorAll('#boardViewport [data-tile]').length>=n+6,from);assert.ok(Date.now()-began>900,'two more melds take a second or longer');assert.equal(await place(),first);
     await page.click('[data-action="skip"]');await page.waitForSelector('.is-over,.my-turn',{timeout:1000});assert.equal(await count(),28);
   },
