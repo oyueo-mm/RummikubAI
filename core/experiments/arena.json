@@ -1,8 +1,8 @@
 {
-  "note": "Screening against the shipped AI: the fleet of round 10 in the middle of its training, and more samples and moves in the go-out check (256 deals, 12 moves). Screening seeds.",
-  "weights_tag": "fleet-51693391991",
+  "note": "Screening of round 10, finished, against the shipped AI, both with the look-ahead. Its screen job was stopped because it lacked the look-ahead and held up round 11.",
+  "weights_run": "51693391991",
+  "export": "value-r10fleet",
   "matches": [
-    {"a": "safe:trained/fleet.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 34200000},
-    {"a": "safe:weights/value.bin:256:12:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 500, "seed": 34300000}
+    {"a": "safe:trained/value-r10fleet/value.bin:64:8:8", "b": "safe:weights/value.bin:64:8:8", "pairs": 1000, "seed": 34400000}
   ]
 }
