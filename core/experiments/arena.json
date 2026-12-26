@@ -1,36 +1,60 @@
 {
-  "note": "With an empty bag: search all moves for a defence when the 8 followed ones all let the opponent go out (safe) against without (old). Screening.",
-  "parallel": 3,
+  "note": "Confirmation of the empty-bag defence search (safe) against the shipped AI (old), same weights. Rule set before the run: ship if it beats the shipped AI over these 3,000 games (95% CI above 50%) and scores at least as well as it against miser on the same 3,000 seeds, less 1 point.",
+  "parallel": 9,
   "matches": [
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "old:weights/value.bin",
       "pairs": 500,
-      "seed": 35500000
+      "seed": 58000000
     },
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "old:weights/value.bin",
       "pairs": 500,
-      "seed": 35501000
+      "seed": 58001000
     },
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "old:weights/value.bin",
       "pairs": 500,
-      "seed": 35502000
+      "seed": 58002000
     },
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "miser",
-      "pairs": 750,
-      "seed": 35600000
+      "pairs": 500,
+      "seed": 58100000
+    },
+    {
+      "a": "safe:weights/value.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 58101000
+    },
+    {
+      "a": "safe:weights/value.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 58102000
     },
     {
       "a": "old:weights/value.bin",
       "b": "miser",
-      "pairs": 750,
-      "seed": 35600000
+      "pairs": 500,
+      "seed": 58100000
+    },
+    {
+      "a": "old:weights/value.bin",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 58101000
+    },
+    {
+      "a": "old:weights/value.bin",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 58102000
     }
   ]
 }
