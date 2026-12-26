@@ -342,3 +342,8 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r16fleet.bin:64:8:8 vs miser: games 1000 score 82.55% 95% CI [80.42,84.68] (pairs) ms/move 72.820 / 15.826 turns 128.8 A-holds/game 44.63
   safe:pool/r14fleet.bin+pool/r15fleet.bin+pool/r16fleet.bin:64:8:8 vs miser: games 1000 score 82.40% 95% CI [80.30,84.50] (pairs) ms/move 66.431 / 17.302 turns 129.0 A-holds/game 44.95
   safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r16fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 49.25% 95% CI [46.72,51.78] (pairs) ms/move 61.954 / 60.370 turns 129.8 A-holds/game 39.05
+  safe:weights/value.bin:64:8:8 vs held-big: games 2000 score 99.75% 95% CI [99.53,99.97] (pairs) ms/move 23.2 / 0.0 max 1245 / 1 ends out 2000 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs held-late: games 2000 score 99.20% 95% CI [98.81,99.59] (pairs) ms/move 18.0 / 0.1 max 1535 / 5 ends out 2000 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs held-mixed: games 2000 score 99.75% 95% CI [99.53,99.97] (pairs) ms/move 25.3 / 0.0 max 2722 / 4 ends out 2000 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs m5-time: games 800 score 98.12% 95% CI [97.19,99.06] (pairs) ms/move 51.5 / 169.1 max 2555 / 12907 ends out 517 count 283 cap 0
+  safe:weights/value.bin:64:8:8 vs rummi-online-time: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 26.7 / 66.6 max 1247 / 976 ends out 400 count 0 cap 0
