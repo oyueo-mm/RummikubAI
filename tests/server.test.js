@@ -45,17 +45,18 @@ test('bad, foreign and too many questions are refused',async()=>{
   assert.equal((await handler(new Request('https://ai.test/',{method:'DELETE'}))).status,405);
   const text=JSON.stringify(await(await post(handler,{v:1,asks:[good]})).json())+JSON.stringify(await(await handler(new Request('https://ai.test/'))).json());assert.ok(text.length<600,'answers are small');
 });
-test('the allowances of a visitor, a day and a month end the answers',async()=>{
+test('the allowances of a visitor, a day and 30 days end the answers',async()=>{
   const obs=positions(3,['greedy','greedy'])[1];let used=0;
   const {remote}=connect({daily:3,whoIs:async()=>'a',spend:async(who,n)=>used+=n});
   await remote.plan(obs,'value-net');await assert.rejects(Promise.all([1,2,3].map(()=>remote.plan(obs,'value-net'))),e=>e instanceof ServerError&&e.code==='too-many');
-  const counts={},budget=(more={})=>createBudget({database:'db',id:'x',cpu:()=>clock,day:1000,month:1500,now:()=>new Date(date),send:async(url,o)=>{const key=url.slice(7);return Response.json(counts[key]=(counts[key]||0)+JSON.parse(o.body)['.sv'].increment);},...more});
+  let reads=0;const counts={},budget=(more={})=>createBudget({database:'db',id:'x',cpu:()=>clock,day:1000,month:1500,now:()=>new Date(date),send:async(url,o)=>{if(!o.method){reads++;return Response.json(Object.fromEntries(Object.entries(counts).map(([k,v])=>[k.slice(2,-5),v])));}const key=url.slice(7);return Response.json(counts[key]=(counts[key]||0)+JSON.parse(o.body)['.sv'].increment);},...more});
   let clock=400,date='2027-01-30T01:00:00Z';const one=budget(),server=connect({budget:one});
-  await server.remote.plan(obs,'value-net');clock=900;await server.remote.plan(obs,'value-net');assert.deepEqual(counts,{'x/d-2027-01-30.json':900,'x/m-2027-01.json':900});
+  await server.remote.plan(obs,'value-net');clock=900;await server.remote.plan(obs,'value-net');assert.deepEqual(counts,{'x/d-2027-01-30.json':900});assert.equal(reads,1,'the days before are read once');
   clock=1200;await assert.rejects(server.remote.plan(obs,'value-net'),e=>e.code==='resting');assert.equal(one.open(),false);assert.equal(server.sizes.length,3,'a resting server is not asked again');
-  date='2027-01-31T01:00:00Z';clock=1300;assert.ok(await server.remote.plan(obs,'value-net'));clock=1600;await assert.rejects(server.remote.plan(obs,'value-net'),e=>e.code==='resting','the month counts too');
-  date='2027-02-01T01:00:00Z';assert.ok(await server.remote.plan(obs,'value-net'));
-  const long=[];clock=130500;await budget({day:1e9,month:1e9,send:async(url,o)=>{long.push(JSON.parse(o.body)['.sv'].increment);return Response.json(1);}}).settle();assert.deepEqual(long,[60000,60000,60000,60000,10500,10500]);
+  date='2027-01-31T01:00:00Z';clock=1300;assert.ok(await server.remote.plan(obs,'value-net'));clock=1600;await assert.rejects(server.remote.plan(obs,'value-net'),e=>e.code==='resting','the last 30 days count too');
+  date='2027-02-01T01:00:00Z';clock=1700;await assert.rejects(server.remote.plan(obs,'value-net'),e=>e.code==='resting','a new month does not start again');
+  date='2027-03-01T01:00:00Z';assert.ok(await server.remote.plan(obs,'value-net'));
+  const long=[];clock=130500;await budget({day:1e9,month:1e9,send:async(url,o)=>{if(!o.method)return Response.json(null);long.push(JSON.parse(o.body)['.sv'].increment);return Response.json(1);}}).settle();assert.deepEqual(long,[60000,60000,10500]);
   await assert.rejects(connect({budget:budget({send:async()=>{throw Error('down');}})}).remote.plan(obs,'value-net'),e=>e.code==='resting','without a counter it rests');
 });
 test('a lost answer is asked again, a heavy request in halves, and a dead server is reported',async()=>{
