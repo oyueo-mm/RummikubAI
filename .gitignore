@@ -5,4 +5,6 @@ coverage/
 core/target/
 core/weights/*.bin
 core/weights/*.part
+core/pool/*.bin
+core/pool/*.part
 .vercel/
