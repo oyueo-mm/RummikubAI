@@ -54,6 +54,8 @@ jobs:
           path: core/trained
           run-id: ${{ fromJSON(needs.plan.outputs.config).weights_run }}
           github-token: ${{ github.token }}
+      # Further runs in `more_runs`, to the same place.
+      - run: for r in $(jq -r '.more_runs // [] | .[]' core/experiments/fleet.json); do gh run download "$r" --pattern 'value-*' --dir core/trained; done
       - name: Self-play training
         run: |
           if [ "$(jq -r '.encrypted // false' core/experiments/fleet.json)" = true ] && [ -z "$WEIGHTS_KEY" ]; then echo "encrypted: WEIGHTS_KEY is missing"; exit 1; fi
