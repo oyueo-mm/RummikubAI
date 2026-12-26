@@ -36,7 +36,7 @@
 - 문서·코드는 필요한 구간만 읽는다. `research/rummi-data.js`(생성 파일)와 다른 세션의 대화 기록은 통째로 출력하지 않는다.
 - 무거운 학습과 대국은 무료 공개 러너에서 병렬로 돌리고(`core/experiments/*.json`), 로컬은 짧은 확인에만 쓴다. 동시에 도는 작업은 실제로 13개쯤에서 막히므로(2026-12-25 관찰: 학습 12개가 돌 때 CI와 배포가 15분 넘게 대기) 학습·대국은 모두 합쳐 9개를 넘기지 않아 CI와 Pages 배포 자리를 남긴다. 급한 학습은 `fleet.json`(무료 서버 여러 대가 신경망 하나를 나눠 학습)과 `modal.json`(월 무료 금액 안에서만, 한도는 올리지 않는다)을 쓴다.
 
-**가중치:** 공개하지 않는다. `WEIGHTS_KEY`를 환경에 두고 `sh scripts/harness/weights.sh`를 먼저 실행해야 시험과 대국이 돈다(값은 프로젝트 파일 `private-weights/weights-key.txt`, 화면이나 로그에 출력하지 않는다).
+**가중치:** 공개하지 않는다. `WEIGHTS_KEY`를 환경에 두고 `sh scripts/harness/weights.sh`를 먼저 실행해야 시험과 대국이 돈다(값은 프로젝트 파일 `private-weights/weights-key.txt`, 화면이나 로그에 출력하지 않는다). 배포한 가중치는 `core/weights`, 8차 뒤의 모든 학습 결과는 `core/pool`에 암호화해 둔다. 새 결과도 `weights.sh close`로 거기에 넣는다.
 
 **실행과 검증**
 
