@@ -93,11 +93,12 @@ fn main() {
     let (out, minutes, games) = (&a[1], a[2].parse::<f32>().unwrap(), a[3].parse::<u64>().unwrap());
     let init = a.get(4).filter(|s| *s != "-");
     let mut net = init.map_or_else(|| Net::random(1), |p| Net::load(p));
+    assert!(net.more.is_empty(), "INIT must be one network");
     let mut have = init.is_some();
     let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
     let foes: Vec<Foe> = std::env::var("OPP").unwrap_or_default().split(',').filter(|p| !p.is_empty() && *p != "-")
         .map(|p| match p { "greedy" => Foe::Greedy, "hoarder" => Foe::Hoarder, "patient" => Foe::Patient, "miser" => Foe::Miser, _ => Foe::Net(Net::load(p)) }).collect();
-    let guides: Vec<Net> = std::env::var("GUIDES").unwrap_or_default().split('+').filter(|p| !p.is_empty() && *p != "-").map(Net::load).collect();
+    let guides: Vec<Net> = std::env::var("GUIDES").unwrap_or_default().split('+').filter(|p| !p.is_empty() && *p != "-").flat_map(|p| { let n = Net::load(p); n.members().map(|m| Net { w: m.w.clone(), more: vec![] }).collect::<Vec<_>>() }).collect();
     let (mix, teach) = (env("MIX", 0.0), env("TEACH", 0.0));
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
     let mut adam = Adam::new();

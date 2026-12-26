@@ -157,9 +157,10 @@ impl Net {
     }
     /// `a.bin+b.bin` loads both and averages their estimates, and so does one file that holds several (bundle.rs).
     pub fn load(p: &str) -> Self {
-        if let Some((first, rest)) = p.split_once('+') {
-            let mut net = Net::load(first);
-            net.more = rest.split('+').map(Net::load).collect();
+        if p.contains('+') {
+            let mut all: Vec<Net> = p.split('+').map(Net::load).flat_map(|mut n| { let more = std::mem::take(&mut n.more); std::iter::once(n).chain(more) }).collect();
+            let mut net = all.remove(0);
+            net.more = all;
             return net;
         }
         let b = std::fs::read(p).unwrap();
