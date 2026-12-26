@@ -37,12 +37,16 @@
 | **safe(r6pool) + 내다보기** (배포판) vs 외부 AI 6종 | 75000000~ | 6200 | **hoarder99 96.0% / tactician99 96.5% / m5 97.9% / 나머지 99.5%** | 확정, [표](../bench/external/README.md) |
 | **safe(r6pool)** vs safe(r5half) | 56000000~ | 3000 | **58.1% [56.5, 59.7]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51669016720) |
 | 내다보기를 넣은 AI vs 같은 AI(r5half, 내다보기 없음) | 33600000~ | 1000 | **67.5% [65.1, 69.9]** | 선별. 한 수 더(8-3) 보면 69.0% [65.8, 72.2], 시간은 2.6배, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51672287706) |
-| **배포판: r6pool + 내다보기 + 패스 수정** vs 직전 배포판 safe(r5half) | 56700000~ | 3000 | **72.1% [70.7, 73.6]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51676730257) |
-| **배포판** vs strategic-plus (웹 엔진) | 67000000~, +100, +200, +300 | 400 | **99.8% [98.6, 100] (399승, Wilson)** | 확정, 수당 약 23ms vs 11ms |
-| **배포판** vs patient / hoarder / greedy | 56800000~ / 56900000~ / 57000000~ | 각 2000 | **98.0% [97.4, 98.6] / 94.8% [93.8, 95.8] / 99.5% [99.1, 99.8]** | 확정, 로컬 |
+| **직전 배포판: r6pool + 내다보기 + 패스 수정** vs 직전 배포판 safe(r5half) | 56700000~ | 3000 | **72.1% [70.7, 73.6]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51676730257) |
+| **직전 배포판** vs strategic-plus (웹 엔진) | 67000000~, +100, +200, +300 | 400 | **99.8% [98.6, 100] (399승, Wilson)** | 확정, 수당 약 23ms vs 11ms |
+| **직전 배포판** vs patient / hoarder / greedy | 56800000~ / 56900000~ / 57000000~ | 각 2000 | **98.0% [97.4, 98.6] / 94.8% [93.8, 95.8] / 99.5% [99.1, 99.8]** | 확정, 로컬 |
+| **배포판: r6pool+r10+r14 평균** vs 직전 배포판 | 57100000~ | 3000 | **57.6% [56.1, 59.2]** | 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/51870249123) |
+| **배포판** vs miser (직전 배포판은 같은 시드에서 81.4%) | 57200000~ | 3000 | **81.3% [80.0, 82.6]** | 확정, 같은 실행. 기준에 0.1%p 모자랐고 호호의 결정으로 배포 |
+| **배포판** vs patient / hoarder / greedy | 57400000~ / 57300000~ / 57500000~ | 각 2000 | **97.5% / 98.0% / 99.6%** | 확정, 같은 실행 |
+| **배포판** vs strategic-plus (웹 엔진) | 68000000~, +100, +200, +300 | 400 | **99.5% (398승, Wilson [98.2, 99.9])** | 확정 |
 
 - 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)이고, 더미가 비면 `endgame::look_ahead`(상위 8수에 대한 상대의 응수까지, 계산량 상한 있음)다.
-- `core/weights/value.bin`은 6차 학습의 `r6pool`이다(r2l60에서 시작해 절반은 자기 자신, 절반은 greedy·hoarder·patient와 약 8만 판). 직전 배포판 `r5half`는 `core/weights/r5half.bin`에 비교용으로 둔다. 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 c09a50d에 있다.
+- `core/weights/value.bin`은 신경망 3개(r6pool, r10fleet, r14fleet)를 한 파일에 담은 것이고(`core/src/bin/bundle.rs`), 엔진이 채점을 평균 낸다. 직전 배포판 `r6pool`은 `core/weights/r6pool.bin`이다(r2l60에서 시작해 절반은 자기 자신, 절반은 greedy·hoarder·patient와 약 8만 판). 그 앞의 `r5half`는 `core/weights/r5half.bin`에 비교용으로 둔다. 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 c09a50d에 있다.
 
 ### 진행 중·다음 단계
 

@@ -1,5 +1,5 @@
 <!-- hero:start -->
-<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 루미큐브 SOTA 인공지능. 공개 AI 15종 상대 점수율 81.0~100.0%. 2인 대국, 같은 패로 자리를 바꿔 둔 11,000판. 그림은 실제 대국에서 손패를 42개까지 모은 뒤 65턴에 모두 내려놓고 이기는 장면이다."></picture></a></p>
+<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 루미큐브 SOTA 인공지능. 공개 AI 15종 상대 점수율 81.0~100.0%. 2인 대국, 같은 패로 자리를 바꿔 둔 11,000판. 그림은 실제 대국에서 손패를 41개까지 모은 뒤 67턴에 모두 내려놓고 이기는 장면이다."></picture></a></p>
 <!-- hero:end -->
 
 <!-- buttons:start -->
@@ -24,7 +24,7 @@
 기본 AI인 Value Net이 각 상대와 둔 결과입니다. 같은 패로 자리를 바꿔 두 판씩 뒀습니다. 점수율은 승리를 1점, 무승부를 0.5점으로 계산하고, 막대 끝의 검은 선은 95% 신뢰구간입니다.
 
 <!-- results:start -->
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/results-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/results-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/results-dark.svg"><img src="docs/readme/art/results-light.svg" width="100%" alt="Value Net의 점수율. adaptive-hoarder 상대 81.0%, hoarder99 상대 96.0%, tactician99 상대 96.5%, m5 상대 97.9%, lab-hoarder 상대 98.3%, kenequirosm 상대 99.0%, lab-hybrid 상대 99.3%, marcos-pimc 상대 99.5%, rummi-online 상대 99.5%, filiphalys02 상대 99.5%, tactician 상대 99.5%, monash 상대 100.0%, marcos-saver 상대 100.0%, marcos-net 상대 100.0%, luvagu 상대 100.0%, Strategic+ 상대 99.8%, Exact Max 상대 99.5%, Hoarder 상대 94.8%, Patient 상대 98.0%"></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/results-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/results-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/results-dark.svg"><img src="docs/readme/art/results-light.svg" width="100%" alt="Value Net의 점수율. adaptive-hoarder 상대 81.0%, hoarder99 상대 96.0%, tactician99 상대 96.5%, m5 상대 97.9%, lab-hoarder 상대 98.3%, kenequirosm 상대 99.0%, lab-hybrid 상대 99.3%, marcos-pimc 상대 99.5%, rummi-online 상대 99.5%, filiphalys02 상대 99.5%, tactician 상대 99.5%, monash 상대 100.0%, marcos-saver 상대 100.0%, marcos-net 상대 100.0%, luvagu 상대 100.0%, Strategic+ 상대 99.5%, Exact Max 상대 99.6%, Hoarder 상대 98.0%, Patient 상대 97.5%"></picture>
 
 <details>
 <summary>대국 수, 계산 시간, 시드 보기</summary>
@@ -49,20 +49,20 @@
 | marcos-net | 100.0% | 99.0–100.0% | 400판 | 23ms / 2ms |
 | luvagu | 100.0% | 99.0–100.0% | 400판 | 24ms / 27ms |
 
-네이티브, 시드 75000000부터(4차, 6종)와 76000000부터(5차, 9종). 100%인 상대의 구간은 Wilson 방식입니다. adaptive-hoarder와 수당 평균 시간을 비슷하게(51ms 대 53ms) 맞추면 66.5% [61.7, 71.3], 400판입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 96.4%(800판), rummi-online 상대 100%(400판)였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
+이 표는 2026-12-25까지 웹에 있던 AI(6차)로 쟀습니다. 지금 웹의 AI는 그 AI를 57.6%로 이기지만 외부 AI와는 아직 붙지 않았습니다. 네이티브, 시드 75000000부터(4차, 6종)와 76000000부터(5차, 9종). 100%인 상대의 구간은 Wilson 방식입니다. adaptive-hoarder와 수당 평균 시간을 비슷하게(51ms 대 53ms) 맞추면 66.5% [61.7, 71.3], 400판입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 96.4%(800판), rummi-online 상대 100%(400판)였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다.
 
 **이 저장소의 AI**
 
 | 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |
 | --- | ---: | ---: | ---: | ---: |
-| Strategic+ | 99.8% | 98.6–100.0% | 400판 | 23ms / 11ms |
-| Exact Max | 99.5% | 99.1–99.8% | 2,000판 | 20.4ms / 0.01ms |
-| Hoarder | 94.8% | 93.8–95.8% | 2,000판 | 38ms / 0.1ms |
-| Patient | 98.0% | 97.4–98.6% | 2,000판 | 29ms / 0.2ms |
+| Strategic+ | 99.5% | 98.2–99.9% | 400판 | 24ms / 10ms |
+| Exact Max | 99.6% | 99.3–99.9% | 2,000판 | 14.8ms / 0.01ms |
+| Hoarder | 98.0% | 97.4–98.6% | 2,000판 | 19ms / 0.1ms |
+| Patient | 97.5% | 96.8–98.1% | 2,000판 | 16ms / 0.1ms |
 
-Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 각 100판(399승 1패)이고 구간은 Wilson 방식입니다. 나머지는 네이티브, 시드 56800000·56900000·57000000부터입니다. 네 상대 중 Strategic+를 뺀 셋은 학습 때도 만난 상대입니다. 직전 버전과의 대결은 72.1% [70.7, 73.6], 3,000판([실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51676730257))입니다.
+Strategic+는 웹 엔진, 시드 68000000·68000100·68000200·68000300부터 각 100판(398승 2패)이고 구간은 Wilson 방식입니다. 나머지는 네이티브, 시드 57500000·57300000·57400000부터입니다. 네 상대 중 Strategic+를 뺀 셋은 학습 때도 만난 상대입니다. 바로 앞에 웹에 있던 AI와의 대결은 57.6% [56.1, 59.2], 3,000판이고, 참는 봇 Miser에게는 81.3%로 앞의 AI(81.4%)와 같은 수준입니다([실행 기록](https://github.com/oyueo-mm/RummikubAI/actions/runs/51870249123)).
 
-기록 갱신일: 2026-12-25
+기록 갱신일: 2026-12-26
 
 </details>
 <!-- results:end -->
@@ -77,7 +77,7 @@ Strategic+는 웹 엔진, 시드 67000000·67000100·67000200·67000300부터 �
 <picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/elo-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/elo-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/elo-dark.svg"><img src="docs/readme/art/elo-light.svg" width="100%" alt="학습 차수별 Elo. 1차 1,455, 2차 1,643, 5차 1,924, 6차 1,979, 8차 1,952, 9차 1,938, 10차 1,964, 11차 1,963. 한 턴 최대 AI는 1,000, 가장 강한 외부 AI는 1,728이다."></picture>
 <!-- elo:end -->
 
-학습 차수마다 남긴 AI를 같은 탐색 조건에서 서로, 그리고 규칙 봇과 붙여 Elo를 매겼습니다. 100점 차이면 약 64%를 이긴다는 뜻입니다. 지금 웹에 있는 6차 AI가 1,979점으로 가장 높습니다. 그 뒤의 학습은 6차를 넘지 못했고, 10차와 11차는 차이가 오차 안이라 어느 쪽이 강한지 말할 수 없습니다. 3, 4, 7차는 중간에 멈춰 점수가 없습니다.
+학습 차수마다 남긴 AI를 같은 탐색 조건에서 서로, 그리고 규칙 봇과 붙여 Elo를 매겼습니다. 100점 차이면 약 64%를 이긴다는 뜻입니다. 이 그래프에서는 2026-12-25까지 웹에 있던 6차 AI가 1,979점으로 가장 높습니다. 지금 웹의 AI는 6차, 10차, 14차 신경망의 채점을 평균 낸 것으로 6차를 57.6%로 이기며, 그래프에는 아직 넣지 않았습니다. 7차부터 11차까지의 학습은 6차를 넘지 못했고, 10차와 11차는 차이가 오차 안이라 어느 쪽이 강한지 말할 수 없습니다. 3, 4, 7차는 중간에 멈춰 점수가 없습니다.
 
 점수는 상대 구성에 따라 달라지고, 체스 Elo나 사람의 실력과는 비교할 수 없습니다. 계산 방법과 한계는 [학습 차수별 Elo](docs/research/ELO.md)에 있습니다.
 

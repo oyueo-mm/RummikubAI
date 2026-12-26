@@ -306,3 +306,4 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 58.25% 95% CI [55.44,61.06] (pairs) ms/move 48.342 / 39.985 turns 129.4 A-holds/game 40.15
   safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 82.95% 95% CI [80.90,85.00] (pairs) ms/move 71.227 / 14.321 turns 127.9 A-holds/game 44.30
   safe:trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 80.80% 95% CI [78.55,83.05] (pairs) ms/move 96.313 / 26.264 turns 129.3 A-holds/game 45.40
+# 웹 엔진 value-net(r6pool+r10+r14) vs strategic-plus, bench/matchup.mjs, 시드 68000000 68000100 68000200 68000300, 각 100판: 99-1, 100-0, 99-1, 100-0
