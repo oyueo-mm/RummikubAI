@@ -8,6 +8,9 @@
 //! teaches the network, because it sees one turn further. Random moves (EPS) are cut out of the returns.
 //! GUIDES weight files joined by `+`: their estimates are averaged with the learner's when it chooses moves and when
 //! a later position stands in for the result, so that it learns from stronger play than its own. Only the learner changes.
+//! BRANCH share of own decisions (twice that with 15 tiles or fewer in the bag) after which another good move is also
+//! played out in the same deal, by the same players, for a random number of turns (half of the time one more of our own turns): its value teaches
+//! the network about a move that was not chosen.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
@@ -21,8 +24,63 @@ struct Step { f: Vec<u16>, looked: Option<f32>, wanted: Option<f32>, foe_random:
 enum Foe { Net(Net), Greedy, Hoarder, Patient, Miser }
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
+fn foe_move(f: &Foe, o: &Obs, ag: &mut Agent, safe: usize, look: usize, r: &mut Rng) -> Option<Counts> {
+    match f {
+        Foe::Net(n) => net_move(n, o, ag, safe, look, r).0,
+        Foe::Greedy => greedy(&mut ag.solver, o),
+        Foe::Hoarder => hoarder(&mut ag.solver, o),
+        Foe::Patient => patient(&mut ag.solver, o),
+        Foe::Miser => miser(&mut ag.solver, o),
+    }
+}
+/// The move of a network and its value.
+fn net_move(n: &Net, o: &Obs, ag: &mut Agent, safe: usize, look: usize, r: &mut Rng) -> (Option<Counts>, f32) {
+    if look > 0 && o.bag_n == 0 { return look_ahead(ag, n, o, &[look]); }
+    ag.choose_safe(n, o, safe.max(1), 8, r)
+}
+/// What player `p` sees right after its move.
+fn seen_after(g: &mut Game, p: usize) -> Obs {
+    let turn = std::mem::replace(&mut g.active, p);
+    let mut a = g.obs();
+    g.active = turn;
+    a.opened = g.opened[p];
+    a
+}
+fn feats(a: &Obs, ag: &mut Agent) -> Vec<u16> {
+    let (mut f, left) = (vec![], ag.left(a));
+    features(a, ag.solver.playable_singles(&a.table), left, &mut f);
+    f
+}
+/// Another good move than `mv` in the position of `g`, played on in the same deal: a sample of what it is worth.
+fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut Agent, safe: usize, look: usize, go_on: f32, r: &mut Rng) -> Option<Sample> {
+    let (o, p) = (g.obs(), g.active);
+    let v = ag.evaluate_best(net, &o, 8);
+    let mut order: Vec<usize> = (0..v.len()).filter(|&i| v[i] >= 0.0 && v[i] < 2.0 && ag.cands.get(i) != mv).collect();
+    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    order.truncate(6);
+    if order.is_empty() { return None; }
+    let other = ag.cands.get(order[r.below(order.len())]).copied();
+    let mut g = Game { table: g.table, hand: g.hand, n: g.n, opened: g.opened, bag: g.bag.clone(), active: p, passes: g.passes, streak: g.streak, turn: g.turn, finished: false, winner: None };
+    g.play(other.as_ref());
+    if g.finished { return None; } // known without learning
+    let a = seen_after(&mut g, p);
+    let f = feats(&a, ag);
+    while !g.finished && g.turn < 250 {
+        let o = g.obs();
+        if g.active != p {
+            let mv = match foe { Some(f) => foe_move(f, &o, ag, safe, look, r), None => net_move(net, &o, ag, safe, look, r).0 };
+            g.play(mv.as_ref());
+        } else {
+            let (mv, v) = net_move(net, &o, ag, safe, look, r);
+            if r.f32() >= go_on { return Some((f, v)); }
+            g.play(mv.as_ref());
+        }
+    }
+    g.finished.then(|| (f, g.score(p)))
+}
+
 /// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
-fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, look: usize, eps: f32, lambda: f32, out: &mut Vec<Sample>) -> u32 {
+fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, look: usize, eps: f32, lambda: f32, side: f32, out: &mut Vec<Sample>) -> u32 {
     let mut g = Game::new(seed);
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Step>; 2] = Default::default();
@@ -31,8 +89,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         let o = g.obs();
         let p = g.active;
         if let Some((n, _)) = frozen.filter(|x| x.1 == p) {
-            let mv = match n { Foe::Net(n) if look > 0 && o.bag_n == 0 => look_ahead(ag, n, &o, &[look]).0, Foe::Net(n) if safe > 0 => ag.choose_safe(n, &o, safe, 8, &mut r).0, Foe::Net(n) => ag.choose(n, &o), Foe::Greedy => greedy(&mut ag.solver, &o),
-                Foe::Hoarder => hoarder(&mut ag.solver, &o), Foe::Patient => patient(&mut ag.solver, &o), Foe::Miser => miser(&mut ag.solver, &o) };
+            let mv = foe_move(n, &o, ag, safe, look, &mut r);
             g.play(mv.as_ref());
             continue;
         }
@@ -46,9 +103,10 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
             }
             Some(n) => {
                 if r.f32() < eps {
-                    let v = ag.evaluate(n, &o);
+                    let v = net_move(n, &o, ag, safe, look, &mut r).1;
+                    candidates(&mut ag.solver, &o, &mut ag.cands);
                     let whole = ag.cands.first().map_or(false, |m| total(m) == total(&o.hand));
-                    if !whole { wanted = Some(v[argmax(&v)]); }
+                    if !whole { wanted = Some(v); }
                     ag.cands.get(if whole { 0 } else { r.below(ag.cands.len() + 1) }).copied()
                 } else if look > 0 && o.bag_n == 0 {
                     let (mv, v) = look_ahead(ag, n, &o, &[look]);
@@ -62,16 +120,17 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 if r.f32() < 0.15 { ag.cands.get(r.below(k + 1)).copied() } else { ag.cands.first().copied() }
             }
         };
+        if let Some(n) = net.filter(|_| !teach && r.f32() < if o.bag_n <= 15 { 2.0 * side } else { side }) {
+            // Its own random numbers, so that the game itself goes on as without it.
+            let mut r = Rng::new(seed ^ (g.turn as u64) << 40 ^ 0xB4A);
+            let sample = branch(n, frozen.map(|x| x.0), &g, mv.as_ref(), ag, safe.min(16), look.min(2), 0.5, &mut r);
+            out.extend(sample);
+        }
         if wanted.is_some() { if let Some(s) = chain[1 - p].last_mut() { s.foe_random = true; } }
         g.play(mv.as_ref());
         if g.finished && g.winner == Some(p) && g.n[p] == 0 { break; }
-        g.active = p;
-        let mut a = g.obs();
-        g.active = 1 - p;
-        a.opened = g.opened[p];
-        let mut f = vec![];
-        let left = ag.left(&a);
-        features(&a, ag.solver.playable_singles(&a.table), left, &mut f);
+        let a = seen_after(&mut g, p);
+        let f = feats(&a, ag);
         chain[p].push(Step { f, looked, wanted, foe_random: false });
     }
     if !g.finished { return g.turn; }
@@ -121,7 +180,7 @@ fn main() {
                     if k >= end { break; }
                     let mut r = Rng::new(k ^ 0x5EED);
                     let against = if have && !foes.is_empty() && r.f32() < mix { Some(&foes[r.below(foes.len())]) } else { None };
-                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), env("SAFE", 0.0) as usize, env("LOOK", 0.0) as usize, eps * (1.0 - frac), lambda, &mut v) as u64;
+                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), env("SAFE", 0.0) as usize, env("LOOK", 0.0) as usize, eps * (1.0 - frac), lambda, env("BRANCH", 0.0), &mut v) as u64;
                 }
                 (v, turns)
             })).collect();
