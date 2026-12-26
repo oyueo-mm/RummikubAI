@@ -8,6 +8,7 @@
 - 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
 - `belief-net`은 웹에서 뺐다(`PAGE_MODELS`). 한 수가 최대 24초라 무료 계산량을 너무 많이 쓴다. Node에서는 그대로 쓴다.
 - **계산량 상한:** Vercel 무료 한도(CPU 월 4시간)는 계정 전체가 함께 쓰고, 넘으면 호호의 다른 사이트까지 멈출 수 있다. `server/budget.js`가 실제 CPU 시간을 Firebase(`cpu/<비밀 이름>`)에 더해 하루 30분, 최근 30일 2시간이면 스스로 쉰다. 계수기가 고장 나도 쉰다. 배포판으로 116국면에 2.3초(이 컴퓨터). 규칙은 `database.rules.json`.
+- **저장소를 옮김(2026-12-26):** 옛 태그와 닫힌 PR에 남은 가중치를 숨기려고 이 저장소를 새로 만들었다. 옛 저장소는 `RummikubAI-old`(비공개)이고, 그 전의 실행 기록, PR, 릴리스 링크는 그쪽 것이라 밖에서는 열리지 않는다. 비밀값은 `WEIGHTS_KEY`와 `VERCEL_TOKEN`만 옮겼다(Modal을 다시 쓰려면 `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` 필요).
 - 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 - **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
 
