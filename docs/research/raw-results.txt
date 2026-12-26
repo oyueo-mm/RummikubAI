@@ -292,3 +292,17 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin:64:8:8 vs greedy: games 2000 score 99.60% 95% CI [99.32,99.88] (pairs) ms/move 14.762 / 0.007 turns 64.8 A-holds/game 25.75
   safe:weights/value.bin:64:8:8 vs miser: games 1000 score 80.15% 95% CI [78.07,82.23] (pairs) ms/move 53.822 / 6.729 turns 125.9 A-holds/game 43.69
   safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 59.55% 95% CI [56.85,62.25] (pairs) ms/move 54.810 / 46.851 turns 129.0 A-holds/game 39.62
+# 15차 최종 모델, run 51875389889
+  safe:value.bin:64:8:8 vs miser: games 1500 score 79.90% 95% CI [78.12,81.68] (pairs) ms/move 94.014 / 25.658 turns 129.0 A-holds/game 45.04
+  safe:value.bin:64:8:8 vs patient: games 1500 score 97.53% 95% CI [96.76,98.30] (pairs) ms/move 21.481 / 0.119 turns 83.9 A-holds/game 36.25
+  safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 55.70% 95% CI [53.42,57.98] (pairs) ms/move 57.117 / 44.515 turns 129.0 A-holds/game 40.21
+  safe:value.bin:64:8:8 vs hoarder: games 1500 score 97.60% 95% CI [96.83,98.37] (pairs) ms/move 17.186 / 0.114 turns 82.6 A-holds/game 35.37
+# 15차와 신경망 평균 다섯 번째, run 51903187779
+  safe:weights/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 82.75% 95% CI [80.75,84.75] (pairs) ms/move 67.280 / 11.786 turns 128.6 A-holds/game 44.36
+  safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 56.70% 95% CI [53.86,59.54] (pairs) ms/move 55.710 / 49.491 turns 129.5 A-holds/game 39.99
+  safe:trained/value-r15fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 55.00% 95% CI [52.16,57.84] (pairs) ms/move 57.771 / 45.082 turns 129.3 A-holds/game 40.47
+  safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 82.30% 95% CI [80.22,84.38] (pairs) ms/move 71.357 / 15.721 turns 128.0 A-holds/game 44.23
+  safe:weights/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 58.10% 95% CI [55.42,60.78] (pairs) ms/move 44.772 / 39.783 turns 128.6 A-holds/game 39.87
+  safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 58.25% 95% CI [55.44,61.06] (pairs) ms/move 48.342 / 39.985 turns 129.4 A-holds/game 40.15
+  safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 82.95% 95% CI [80.90,85.00] (pairs) ms/move 71.227 / 14.321 turns 127.9 A-holds/game 44.30
+  safe:trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 80.80% 95% CI [78.55,83.05] (pairs) ms/move 96.313 / 26.264 turns 129.3 A-holds/game 45.40
