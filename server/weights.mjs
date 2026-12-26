@@ -19,7 +19,8 @@ export async function packedWeights(){
   const raw=read();let w=new Float32Array(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
   // Weights from before an input was added get zero rows for it, as Net::load in core/src/net.rs does.
   const H1=192,H2=32,TAIL=H1+H1*H2+2*H2+1;
-  const size=(await WebAssembly.instantiate(Buffer.from(WASM_BASE64,'base64'),{})).instance.exports.weights_len(),missing=size-w.length;
+  // A file with several networks (core/src/bin/bundle.rs) already has the current shape.
+  const size=(await WebAssembly.instantiate(Buffer.from(WASM_BASE64,'base64'),{})).instance.exports.weights_len(),missing=w.length%size?size-w.length:0;
   if(missing<0||missing%H1)throw Error('weight shape mismatch');
   if(missing){const full=new Float32Array(size);full.set(w.subarray(0,w.length-TAIL));full.set(w.subarray(w.length-TAIL),size-TAIL);w=full;}
   let max=0;for(const x of w)max=Math.max(max,Math.abs(x));

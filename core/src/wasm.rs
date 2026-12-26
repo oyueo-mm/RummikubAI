@@ -18,11 +18,13 @@ fn st() -> &'static mut State {
 #[no_mangle] pub extern "C" fn io_ptr() -> *mut u8 { io().as_mut_ptr() }
 #[no_mangle] pub extern "C" fn weights_ptr() -> *mut i16 { &raw mut RAW as *mut i16 }
 #[no_mangle] pub extern "C" fn weights_len() -> usize { NP }
-/// Call after filling the weight buffer with fixed-point values of step `scale`.
+/// Call after filling the weight buffer with fixed-point values of step `scale`. Network 0 replaces what was loaded;
+/// the ones after it are averaged with it (`Net::more`).
 #[no_mangle] #[allow(static_mut_refs)]
-pub extern "C" fn load_weights(scale: f32) {
+pub extern "C" fn load_weights(scale: f32, index: usize) {
     let s = st();
-    for i in 0..NP { s.net.w[i] = unsafe { RAW[i] } as f32 * scale; }
+    let w = (0..NP).map(|i| unsafe { RAW[i] } as f32 * scale).collect();
+    if index == 0 { s.net = Net { w, more: vec![] }; } else { s.net.more.push(Net { w, more: vec![] }); }
 }
 
 fn counts(b: &[u8]) -> Counts { b[..NT].try_into().unwrap() }

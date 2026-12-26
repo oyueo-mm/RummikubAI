@@ -155,7 +155,7 @@ impl Net {
         for n in nets { for (a, b) in w.iter_mut().zip(&n.w) { *a += b / nets.len() as f32; } }
         Net { w, more: vec![] }
     }
-    /// `a.bin+b.bin` loads both and averages their estimates.
+    /// `a.bin+b.bin` loads both and averages their estimates, and so does one file that holds several (bundle.rs).
     pub fn load(p: &str) -> Self {
         if let Some((first, rest)) = p.split_once('+') {
             let mut net = Net::load(first);
@@ -164,6 +164,12 @@ impl Net {
         }
         let b = std::fs::read(p).unwrap();
         let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+        if w.len() > NP && w.len() % NP == 0 {
+            let mut nets = w.chunks(NP).map(|c| Net { w: c.to_vec(), more: vec![] });
+            let mut net = nets.next().unwrap();
+            net.more = nets.collect();
+            return net;
+        }
         // Files from before some inputs were added: those inputs start with no effect.
         for old in [NF_V1, NF_V2, NF_V3] {
             if w.len() == NP - (NF - old) * H1 { w.splice(old * H1..old * H1, vec![0.0; (NF - old) * H1]); }

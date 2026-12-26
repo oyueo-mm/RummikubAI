@@ -8,9 +8,10 @@ const typeOf=t=>t.color==='joker'?52:COLORS.indexOf(t.color)*13+t.value-1;
 const bytes=b64=>Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
 let core=null,weights=null;
 function fillWeights(){
-  if(weights.values.length!==core.weights_len())throw Error('weight shape mismatch');
-  new Int16Array(core.memory.buffer,core.weights_ptr(),weights.values.length).set(weights.values);
-  core.load_weights(weights.scale);
+  const size=core.weights_len(),{values,scale}=weights;
+  if(!values.length||values.length%size)throw Error('weight shape mismatch');
+  // Several networks one after the other: the core averages their estimates.
+  for(let i=0;i*size<values.length;i++){new Int16Array(core.memory.buffer,core.weights_ptr(),size).set(values.subarray(i*size,(i+1)*size));core.load_weights(scale,i);}
 }
 /** Also used to start over after the core trapped: its memory cannot be trusted then. */
 export async function startCore(){
