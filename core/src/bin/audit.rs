@@ -2,19 +2,12 @@
 //! usual limits. Usage: audit WEIGHTS GAMES SEED
 //! Bag not empty: only the 8 moves the network likes best are checked for the risk that the opponent goes out next.
 //! Bag empty: `look_ahead` follows 8 moves at most; here every generated move is checked for the opponent going out next.
-use rummi::{endgame::look_ahead, game::*, net::*, policy::*, rng::Rng, solver::*};
+use rummi::{endgame::{goes_out, look_ahead}, game::*, net::*, policy::*, rng::Rng, solver::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 const NAMES: [&str; 16] = ["decisions, bag not empty", "  other move without the limit of 8", "  its gain, total in % points", "  drawing not among the first 8", "  drawing was best but cut",
     "decisions, bag empty", "  the opponent could go out after the chosen move", "  ... although a generated move prevents it", "  ... and hand 6 or less",
     "games", "ended by going out", "ended by the count or a draw", "  lost: opponent went out with the bag empty", "  ... the loser had a preventing move in its last turn", "random deals of 6 missing tiles", "  that cannot be laid out completely"];
-
-fn goes_out(s: &mut Solver, a: &Obs, opp: &Counts) -> bool {
-    let mut all = *opp;
-    if a.opp_opened { for t in 0..NT { all[t] += a.table[t]; } }
-    if a.opp_opened { s.solve(&all, &[0; NT], &[1; NT], false).is_some() }
-    else { s.solve(&[0; NT], &all, &[1; NT], true).map_or(false, |x| x.value as usize == total(opp)) }
-}
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -27,7 +20,7 @@ fn main() {
             let mut ag = Agent::new();
             // Tiles that are missing from a full set, 6 at most: can the rest always be laid out?
             let mut r = Rng::new(seed + w);
-            for _ in 0..5000 {
+            for _ in 0..25 {
                 let mut all = [2u8; NT];
                 for _ in 0..6 { loop { let t = r.below(NT); if all[t] > 0 { all[t] -= 1; break; } } }
                 c[14] += 1.0;

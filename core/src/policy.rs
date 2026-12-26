@@ -5,7 +5,9 @@ use std::cmp::Ordering;
 use crate::rng::Rng;
 use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
 
-pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>> }
+pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>>,
+    /// Off only to measure what `look_ahead` gains by searching all moves for a defence.
+    pub rescue: bool }
 impl Default for Agent { fn default() -> Self { Self::new() } }
 
 pub fn after_play(o: &Obs, m: &Counts) -> Obs {
@@ -19,7 +21,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![] } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))

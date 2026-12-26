@@ -8,7 +8,7 @@
 //! teaches the network, because it sees one turn further. Random moves (EPS) are cut out of the returns.
 //! GUIDES weight files joined by `+`: their estimates are averaged with the learner's when it chooses moves and when
 //! a later position stands in for the result, so that it learns from stronger play than its own. Only the learner changes.
-//! REPLAY how many iterations of samples the replay buffer holds,
+//! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
 use rummi::{endgame::look_ahead, game::*, net::*, policy::*, rng::Rng, solver::Counts};
@@ -137,7 +137,7 @@ fn main() {
         // Each fresh sample is visited about four times in total.
         const BATCH: usize = 512;
         let steps = if have { fresh * 4 / BATCH } else { fresh * 6 / BATCH };
-        let lr0 = lr * (1.0 - 0.9 * frac);
+        let lr0 = lr * (1.0 - (1.0 - env("LR_END", 0.1)) * frac);
         let mut loss = 0.0f64;
         for _ in 0..steps {
             let picks: Vec<(usize, usize)> = (0..BATCH).map(|_| (rng.below(buffer.len()), rng.below(24))).collect();

@@ -4,7 +4,7 @@ use crate::game::*;
 use crate::net::Net;
 use crate::policy::{after_play, argmax, ends_by_passing, Agent};
 use crate::rng::Rng;
-use crate::solver::{Counts, NT};
+use crate::solver::{Counts, Solver, JOKER, NT};
 
 /// What the opponent sees after our move led to `a` (our afterstate).
 pub(crate) fn turned(a: &Obs, hand: Counts) -> Obs {
@@ -37,8 +37,38 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
         };
         v[i] = 1.0 - look_ahead(ag, net, &turned(&a, o.unseen()), &keep[1..]).1;
     }
+    // Every move followed so far lets the opponent go out at once: look through the others for one that does not.
+    if ag.rescue && v[argmax(&v)] <= 0.0 {
+        let hand = o.unseen();
+        let mut saved = 0;
+        for i in 0..v.len() {
+            if v[i] >= 0.0 { continue; }
+            if saved == keep[0] { break; }
+            let a = match cands.get(i) { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
+            if goes_out(&mut ag.solver, &a, &hand) { continue; }
+            saved += 1;
+            v[i] = 1.0 - look_ahead(ag, net, &turned(&a, hand), &keep[1..]).1;
+        }
+    }
     let b = argmax(&v);
     (cands.get(b).copied(), v[b])
+}
+
+/// Whether the opponent, holding `hand`, can place all of it on the table of our afterstate `a`.
+pub fn goes_out(s: &mut Solver, a: &Obs, hand: &Counts) -> bool {
+    if !a.opp_opened { return s.solve(&[0; NT], hand, &[1; NT], true).map_or(false, |x| x.value as usize == total(hand)); }
+    if surely_goes_out(&a.hand, a.bag_n as usize) { return true; }
+    let all: Counts = std::array::from_fn(|t| hand[t] + a.table[t]);
+    s.solve(&all, &[0; NT], &[1; NT], false).is_some()
+}
+
+/// Tiles missing from the full set (our hand and the bag) after which an opponent who has opened can always place
+/// everything: the rest of every number splits into two groups. `missing` counts our hand, `bag` the tiles in the bag.
+/// Up to 6 missing tiles always leave enough. Only a sufficient condition; checked against the solver below.
+pub fn surely_goes_out(missing: &Counts, bag: usize) -> bool {
+    if total(missing) + bag <= 6 { return true; }
+    let over: usize = (0..13).map(|v| (0..4).map(|c| missing[c * 13 + v] as usize).sum::<usize>().saturating_sub(2)).sum();
+    missing[JOKER] as usize + bag + over <= 2
 }
 
 /// Like `look_ahead` while the bag still holds tiles: each of the `keep` best moves is followed by
@@ -86,4 +116,26 @@ pub fn sampled(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, worlds: usize, r
     }
     let b = argmax(&sum);
     (cands.get(order[b]).copied(), sum[b] / worlds as f32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn sure_exits_agree_with_the_solver() {
+        let (mut r, mut s, mut sure, mut open) = (Rng::new(5), Solver::new(), 0, 0);
+        for k in 0..1500 {
+            let (mut missing, mut hand) = ([0u8; NT], [0u8; NT]);
+            let (n, bag) = (3 + k % 22, k / 22 % 4);
+            // Few numbers make crowded ones likely.
+            for i in 0..n + bag { loop {
+                let t = if r.below(5) == 0 { JOKER } else { r.below(4) * 13 + r.below(3 + k % 11) };
+                if missing[t] < 2 { missing[t] += 1; if i < n { hand[t] += 1; } break; }
+            } }
+            let left: Counts = std::array::from_fn(|t| 2 - missing[t]);
+            let can = s.solve(&left, &[0; NT], &[1; NT], false).is_some();
+            if surely_goes_out(&hand, bag) { sure += 1; assert!(can, "{missing:?}"); } else if !can { open += 1; }
+        }
+        assert!(sure > 100 && open > 100, "{sure} {open}");
+    }
 }
