@@ -1,11 +1,14 @@
 {
-  "note": "Round 14: the learner plays and bootstraps together with r6pool (counted twice), r10 and r12, whose averaged estimates beat the shipped AI 57.5% and miser 80.0% in screening, so that one network learns from stronger play than its own. That average is also an opponent.",
-  "name": "r14fleet",
+  "note": "Round 15: as round 14, but the learner starts from r14 and plays together with r6pool, r10 and r14, the average that beat the shipped AI 57.6% in the confirmation.",
+  "name": "r15fleet",
   "workers": 8,
   "encrypted": true,
   "weights_run": 51810225663,
-  "init": "core/trained/value-r12fleet/value.bin",
-  "guides": "core/weights/value.bin+core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r12fleet/value.bin",
+  "more_runs": [
+    51831939201
+  ],
+  "init": "core/trained/value-r14fleet/value.bin",
+  "guides": "core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r14fleet/value.bin",
   "minutes": 240,
   "sync_minutes": 6,
   "games": 300,
@@ -14,6 +17,6 @@
   "mix": 0.6,
   "safe": 32,
   "look": 4,
-  "opp": "core/weights/value.bin,core/weights/value.bin+core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r12fleet/value.bin,miser,miser,hoarder",
-  "seed": 65000000000
+  "opp": "core/weights/value.bin,core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r14fleet/value.bin,miser,miser,hoarder",
+  "seed": 66000000000
 }
