@@ -4,7 +4,7 @@ const Q=Math.LN10/400;
 export const START=800;
 const FIRST_DOUBT=250,LEAST_DOUBT=60,SETTLED=120,MAX_LOG=200;
 /** Strength of the four levels, from games between them: see docs/research/PLAYER_RATING.md. */
-export const LEVEL_RATINGS={greedy:70,'strategic-plus':730,'exact-max':1000,'value-net':1979};
+export const LEVEL_RATINGS={greedy:70,'strategic-plus':730,'exact-max':1000,'value-net':2019};
 
 export const newRating=()=>({v:1,r:START,d:FIRST_DOUBT,n:0,log:[]});
 /** Why a finished game leaves the rating alone, or null when it counts. */
