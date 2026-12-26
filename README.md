@@ -74,10 +74,10 @@ Strategic+는 웹 엔진, 시드 68000000·68000100·68000200·68000300부터 �
 ### 학습하며 강해진 과정
 
 <!-- elo:start -->
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/elo-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/elo-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/elo-dark.svg"><img src="docs/readme/art/elo-light.svg" width="100%" alt="학습 차수별 Elo. 1차 1,455, 2차 1,643, 5차 1,924, 6차 1,979, 8차 1,952, 9차 1,938, 10차 1,964, 11차 1,963. 한 턴 최대 AI는 1,000, 가장 강한 외부 AI는 1,728이다."></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/elo-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/elo-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/elo-dark.svg"><img src="docs/readme/art/elo-light.svg" width="100%" alt="학습 차수별 Elo. 1차 1,455, 2차 1,643, 5차 1,924, 6차 1,979, 8차 1,952, 9차 1,938, 10차 1,964, 11차 1,963, 12차 2,000, 13차 1,969, 14차 2,034, 15차 2,033. 지금 웹 2,019. 한 턴 최대 AI는 1,000, 가장 강한 외부 AI는 1,728이다."></picture>
 <!-- elo:end -->
 
-학습 차수마다 남긴 AI를 같은 탐색 조건에서 서로, 그리고 규칙 봇과 붙여 Elo를 매겼습니다. 100점 차이면 약 64%를 이긴다는 뜻입니다. 이 그래프에서는 2026-12-25까지 웹에 있던 6차 AI가 1,979점으로 가장 높습니다. 지금 웹의 AI는 6차, 10차, 14차 신경망의 채점을 평균 낸 것으로 6차를 57.6%로 이기며, 그래프에는 아직 넣지 않았습니다. 7차부터 11차까지의 학습은 6차를 넘지 못했고, 10차와 11차는 차이가 오차 안이라 어느 쪽이 강한지 말할 수 없습니다. 3, 4, 7차는 중간에 멈춰 점수가 없습니다.
+학습 차수마다 남긴 AI를 같은 탐색 조건에서 서로, 그리고 규칙 봇과 붙여 Elo를 매겼습니다. 100점 차이면 약 64%를 이긴다는 뜻입니다. 1차 1,455점에서 14차 2,034점까지 올랐습니다. 8차부터 11차까지는 6차를 넘지 못했고, 배우는 방법을 바꾼 14차가 6차를 처음 넘었습니다. 지금 웹의 AI는 6차, 10차, 14차 신경망의 채점을 평균 낸 것으로 2,019점입니다. 6차와 직접 붙으면 57.6%로 이기고, 14차나 15차와의 차이는 오차 안입니다. 3, 4, 7차는 중간에 멈춰 점수가 없습니다.
 
 점수는 상대 구성에 따라 달라지고, 체스 Elo나 사람의 실력과는 비교할 수 없습니다. 계산 방법과 한계는 [학습 차수별 Elo](docs/research/ELO.md)에 있습니다.
 
