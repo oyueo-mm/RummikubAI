@@ -1,59 +1,22 @@
 {
-  "note": "Round 15 (learned together with r6pool+r10+r14) alone and in averages. Same screening seeds as before: r6pool+r10+r14 scored 58.9% vs shipped and 82.7% vs miser here; shipped 81.9% vs miser.",
-  "weights_run": "51810225663",
+  "note": "Does looking one move further once the bag is empty help the averaged networks? The best 3 replies are followed once more (8-3). Against the same average without it, and against miser (82.95% without it on these seeds).",
+  "weights_run": "51831939201",
   "more_runs": [
-    "51831939201",
     "51875389889"
   ],
-  "parallel": 6,
+  "parallel": 1,
   "matches": [
     {
-      "a": "safe:trained/value-r15fleet/value.bin:64:8:8",
+      "a": "safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8-3",
+      "b": "safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8",
+      "pairs": 400,
+      "seed": 35100000
+    },
+    {
+      "a": "safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8-3",
       "b": "miser",
       "pairs": 500,
       "seed": 34600000
-    },
-    {
-      "a": "safe:trained/value-r15fleet/value.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35000000
-    },
-    {
-      "a": "safe:weights/value.bin+trained/value-r15fleet/value.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
-    },
-    {
-      "a": "safe:weights/value.bin+trained/value-r15fleet/value.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35000000
-    },
-    {
-      "a": "safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
-    },
-    {
-      "a": "safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35000000
-    },
-    {
-      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
-    },
-    {
-      "a": "safe:weights/value.bin+trained/value-r10fleet/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35000000
     }
   ]
 }

@@ -1,15 +1,16 @@
 {
-  "note": "Round 15: as round 14, but the learner starts from r14 and plays together with r6pool, r10 and r14, the average that beat the shipped AI 57.6% in the confirmation.",
-  "name": "r15fleet",
+  "note": "Round 16: the learner starts from r9, which descends from r5half and not from r6pool like rounds 10 to 15, so that it errs differently and adds more to an average. It plays together with r6pool, r14 and r15.",
+  "name": "r16fleet",
   "workers": 8,
   "encrypted": true,
   "weights_run": 51810225663,
   "more_runs": [
-    51831939201
+    51831939201,
+    51875389889
   ],
-  "init": "core/trained/value-r14fleet/value.bin",
-  "guides": "core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r14fleet/value.bin",
-  "minutes": 240,
+  "init": "core/trained/value-r9fleet/value.bin",
+  "guides": "core/weights/value.bin+core/trained/value-r14fleet/value.bin+core/trained/value-r15fleet/value.bin",
+  "minutes": 270,
   "sync_minutes": 6,
   "games": 300,
   "lambda": 0.75,
@@ -17,6 +18,6 @@
   "mix": 0.6,
   "safe": 32,
   "look": 4,
-  "opp": "core/weights/value.bin,core/weights/value.bin+core/trained/value-r10fleet/value.bin+core/trained/value-r14fleet/value.bin,miser,miser,hoarder",
-  "seed": 66000000000
+  "opp": "core/weights/value.bin,core/weights/value.bin+core/trained/value-r14fleet/value.bin+core/trained/value-r15fleet/value.bin,miser,miser,hoarder",
+  "seed": 67000000000
 }
