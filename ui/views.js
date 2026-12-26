@@ -19,7 +19,7 @@ export const LEVELS=[
   {id:'greedy',label:'쉬움',about:'몸풀기 상대예요. 처음이라면 여기부터'},
   {id:'strategic-plus',label:'보통',about:'만만하게 보면 져요. 슬슬 진심이에요'},
   {id:'exact-max',label:'어려움',about:'테이블을 통째로 갈아엎고 탈탈 털어 내요'},
-  {id:'value-net',label:'매우 어려움',about:'31만 판을 두며 자란 괴물이에요. 이겨 보세요'}
+  {id:'value-net',label:'매우 어려움',about:'160만 판 넘게 둔 괴물이에요. 이겨 보세요'}
 ];
 export const modelInfo=id=>AI_MODELS.find(m=>m.id===id)||AI_MODELS[0];
 export const levelOf=id=>LEVELS.find(level=>level.id===id)?.label||null;
@@ -102,7 +102,7 @@ export function homeView(s){
   const number=(color,value)=>'<span class="tile '+color+'">'+face({color,value})+'</span>';
   const {rows,previous,proven}=strengthOf(s.results),held=s.demo.rack.length,hardest=[...rows].sort((a,b)=>a.score-b.score);
   return '<div class="home"><section class="hero"><div class="hero-in"><div class="hero-text"><h1>최고 성능'+(proven?'':'에 도전하는')+'<br>'+NAME+' 인공지능</h1>'+
-    '<p class="hero-lead">'+(proven?'AI '+rows.length+'종이 덤볐다가 전부 졌어요.<br>다음 도전자는 누구죠?':'31만 판을 두고 왔어요. 덤벼 보세요.')+'</p>'+
+    '<p class="hero-lead">'+(proven?'AI '+rows.length+'종이 덤볐다가 전부 졌어요.<br>다음 도전자는 누구죠?':'160만 판 넘게 두고 왔어요. 덤벼 보세요.')+'</p>'+
     (s.canResume?'<button type="button" class="home-resume" data-k="resume" data-action="resume"><span>이어하기</span><small>'+s.resumeLabel+'</small></button>':'')+
     '<div class="home-ai" data-k="ai">'+levelPicker(s.mode)+'<p class="level-about">'+(LEVELS.find(level=>level.id===s.mode)?.about||modelInfo(s.mode).name+' · '+modelInfo(s.mode).description)+(s.tally?' <b>'+s.tally+'</b>':'')+'</p>'+
     '<button type="button" class="home-start" data-action="start-ai">AI에게 도전하기'+ICONS.arrow+'</button>'+
@@ -300,7 +300,7 @@ export function sharedView({record}){
 }
 export const rematchView=({title,daily})=>dialog(title,'<p>'+ending(daily)+'</p>','<button type="button" class="button" data-action="close">취소</button><button type="button" class="button is-main" data-action="rematch-start">시작</button>','rematch-dialog');
 /** Landing page of the challenge link: one press starts the strongest level. */
-export const challengeView=({tally,hand})=>'<div class="handoff challenge" data-k="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title"><div class="challenge-art" aria-hidden="true">'+star('value-net')+'<div class="challenge-tiles">'+hand.map(showTile).join('')+'</div></div><h2 id="challenge-title"><em>'+levelOf('value-net')+'</em> 깰 수 있어요?</h2><p>'+(tally||'31만 판을 두며 자란 '+NAME+' 괴물이에요')+'</p><button type="button" data-action="accept" class="button is-main">도전하기</button><div><button type="button" data-action="help" class="handoff-exit">규칙 보기</button><button type="button" data-action="close" class="handoff-exit">다른 난이도</button></div></div>';
+export const challengeView=({tally,hand})=>'<div class="handoff challenge" data-k="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title"><div class="challenge-art" aria-hidden="true">'+star('value-net')+'<div class="challenge-tiles">'+hand.map(showTile).join('')+'</div></div><h2 id="challenge-title"><em>'+levelOf('value-net')+'</em> 깰 수 있어요?</h2><p>'+(tally||'160만 판 넘게 두며 자란 '+NAME+' 괴물이에요')+'</p><button type="button" data-action="accept" class="button is-main">도전하기</button><div><button type="button" data-action="help" class="handoff-exit">규칙 보기</button><button type="button" data-action="close" class="handoff-exit">다른 난이도</button></div></div>';
 export const handoffView=({player:p,said})=>'<div class="handoff" data-k="handoff" role="dialog" aria-modal="true" aria-label="다음 플레이어 차례"><span class="avatar">'+(p+1)+'</span><h2>플레이어 '+(p+1)+' 차례</h2>'+(said?'<p>플레이어 '+(2-p)+' · '+escapeHTML(said)+'</p>':'')+'<button type="button" data-action="ready" class="button is-main">패 보기</button><button type="button" data-action="home" class="handoff-exit">홈으로</button></div>';
 export const toastView=s=>'<div class="toast'+(s.error?' is-error':'')+'" data-k="toast" role="status"><span>'+escapeHTML(s.text)+'</span>'+(s.action?'<button type="button" data-action="'+s.action.id+'">'+s.action.label+'</button>':'')+'</div>';
 
