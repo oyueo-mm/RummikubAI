@@ -128,7 +128,8 @@ impl Agent {
 
     /// Like `search`, but in the imagined games both sides play by the network `quick` instead of always placing the most,
     /// and the starting values are those of `choose_safe`. `horizon` must be even: the last imagined move is ours.
-    pub fn think(&mut self, net: &Net, quick: &Net, o: &Obs, cfg: &Cfg, r: &mut Rng) -> (Option<Counts>, f32) {
+    /// `peek`: the opponent's real tiles, only to measure what knowing them would be worth. Never in a real player.
+    pub fn think(&mut self, net: &Net, quick: &Net, o: &Obs, cfg: &Cfg, peek: Option<&Counts>, r: &mut Rng) -> (Option<Counts>, f32) {
         let mut v = self.weigh_safe(net, o, 64, 8, r);
         v.sort_by(|a, b| b.1.total_cmp(&a.1));
         v.truncate(cfg.keep);
@@ -143,7 +144,15 @@ impl Agent {
         for round in 0..rounds {
             let target = cfg.worlds * (round + 1) / rounds;
             for _ in done..target {
-                let (opp, bag) = self.sample_world(o, &[], r, false);
+                let (opp, bag) = match peek {
+                    None => self.sample_world(o, &[], r, false),
+                    Some(h) => {
+                        let u = o.unseen();
+                        let mut bag: Vec<u8> = (0..NT).flat_map(|t| std::iter::repeat(t as u8).take((u[t] - h[t]) as usize)).collect();
+                        r.shuffle(&mut bag);
+                        (*h, bag)
+                    }
+                };
                 for a in arms.iter_mut() {
                     let mut g = Game { table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n],
                         opened: [o.opened, o.opp_opened], bag: bag.clone(), active: 0, passes: o.passes,

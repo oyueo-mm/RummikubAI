@@ -1,11 +1,12 @@
 //! Paired-seat native arena. Usage: arena A B PAIRS SEED   (agent = greedy | hoarder | patient | net:PATH |
 //! safe:PATH:WORLDS:KEEP[:K1-K2..] (moves looked at per turn ahead once the bag is empty) | search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR:MARGIN |
-//! think:PATH:QUICK:WORLDS:KEEP:HORIZON:PRIOR:MARGIN (imagined games between copies of the network QUICK, horizon even))
+//! think:PATH:QUICK:WORLDS:KEEP:HORIZON:PRIOR:MARGIN (imagined games between copies of the network QUICK, horizon even; peek:… is the same but sees the
+//! opponent's tiles, to measure what that is worth))
 use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-enum P { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg) }
+enum P { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool) }
 fn parse(s: &str) -> P {
     let x: Vec<&str> = s.split(':').collect();
     match x[0] {
@@ -14,8 +15,8 @@ fn parse(s: &str) -> P {
             x.get(4).map_or(vec![], |s| s.split('-').map(|k| k.parse().unwrap()).collect())),
         "search" => P::Search(Net::load(x[1]), Cfg { worlds: x[2].parse().unwrap(), keep: x[3].parse().unwrap(),
             horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap(), margin: x[7].parse().unwrap() }),
-        "think" => { let n = |i: usize| x[i].parse::<f32>().unwrap(); P::Think(Net::load(x[1]), Net::load(x[2]), Cfg { worlds: n(3) as usize, keep: n(4) as usize,
-            horizon: n(5) as u32, belief: false, prior: n(6), margin: n(7) }) }
+        "think" | "peek" => { let n = |i: usize| x[i].parse::<f32>().unwrap(); P::Think(Net::load(x[1]), Net::load(x[2]), Cfg { worlds: n(3) as usize, keep: n(4) as usize,
+            horizon: n(5) as u32, belief: false, prior: n(6), margin: n(7) }, x[0] == "peek") }
         "greedy" => P::Greedy,
         "hoarder" => P::Hoarder,
         "patient" => P::Patient,
@@ -51,7 +52,7 @@ fn main() {
                             P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
                             P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0,
                             P::Think(n, ..) if o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, &[8]).0,
-                            P::Think(n, q, c) => ag.think(n, q, &o, c, &mut r).0 };
+                            P::Think(n, q, c, peek) => ag.think(n, q, &o, c, if *peek { Some(&g.hand[1 - g.active]) } else { None }, &mut r).0 };
                         t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;
                         if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy | P::Hoarder | P::Patient | P::Miser) && !ag.cands.is_empty() { hold += 1; }
                         record(&mut ev[g.active], &g, mv.as_ref());

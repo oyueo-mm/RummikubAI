@@ -155,8 +155,29 @@ impl Net {
         for n in nets { for (a, b) in w.iter_mut().zip(&n.w) { *a += b / nets.len() as f32; } }
         Net { w, more: vec![] }
     }
+    /// The same network looking at the tiles with their colours exchanged: by the symmetry of the game as good an estimate.
+    fn recoloured(&self, p: &[usize; 4]) -> Net {
+        let mut n = Net { w: self.w.clone(), more: vec![] };
+        for i in 0..B {
+            let mut j = [i as u16];
+            permute(&mut j, p);
+            n.w[i * H1..][..H1].copy_from_slice(&self.w[j[0] as usize * H1..][..H1]);
+        }
+        n
+    }
     /// `a.bin+b.bin` loads both and averages their estimates, and so does one file that holds several (bundle.rs).
+    /// `a.bin*4` also averages over 4 ways to exchange the colours (at most 24), `+` first: `a.bin*4+b.bin`.
     pub fn load(p: &str) -> Self {
+        if let Some((file, k)) = p.split_once('*').filter(|_| !p.contains('+')) {
+            // Every colour takes every place equally often in the first 4 and in the first 12.
+            const ALL: [[usize; 4]; 24] = [[0,1,2,3],[1,0,3,2],[2,3,0,1],[3,2,1,0],[0,2,3,1],[1,3,2,0],[2,0,1,3],[3,1,0,2],[0,3,1,2],[1,2,0,3],[2,1,3,0],[3,0,2,1],
+                [0,1,3,2],[1,0,2,3],[2,3,1,0],[3,2,0,1],[0,2,1,3],[1,3,0,2],[2,0,3,1],[3,1,2,0],[0,3,2,1],[1,2,3,0],[2,1,0,3],[3,0,1,2]];
+            let net = Net::load(file);
+            let mut all: Vec<Net> = ALL[..k.parse().unwrap()].iter().flat_map(|c| net.members().map(|m| m.recoloured(c)).collect::<Vec<_>>()).collect();
+            let mut first = all.remove(0);
+            first.more = all;
+            return first;
+        }
         if p.contains('+') {
             let mut all: Vec<Net> = p.split('+').map(Net::load).flat_map(|mut n| { let more = std::mem::take(&mut n.more); std::iter::once(n).chain(more) }).collect();
             let mut net = all.remove(0);

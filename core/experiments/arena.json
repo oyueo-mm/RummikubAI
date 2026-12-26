@@ -1,60 +1,72 @@
 {
-  "note": "Imagined games between networks before the bag is empty (think), three settings, 100 pairs a job (seeds 35300000, +1000, +2000), against the shipped AI. Last: the shipped average plus round 17.",
+  "note": "peek: what would knowing the opponent's tiles be worth (cheating, only to measure)? *4: estimates averaged over 4 exchanges of the colours. r14 alone shows how far round 17 fell from its start.",
   "parallel": 8,
   "matches": [
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
+      "pairs": 50,
       "seed": 35300000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
+      "pairs": 50,
       "seed": 35301000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
+      "pairs": 50,
       "seed": 35302000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
-      "seed": 35300000
+      "pairs": 50,
+      "seed": 35303000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
-      "seed": 35301000
+      "pairs": 50,
+      "seed": 35304000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
-      "seed": 35302000
+      "pairs": 50,
+      "seed": 35305000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:16:3:8:32:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
-      "seed": 35300000
+      "pairs": 50,
+      "seed": 35306000
     },
     {
-      "a": "think:weights/value.bin:pool/r14fleet.bin:16:3:8:32:0.02",
+      "a": "peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 100,
-      "seed": 35301000
+      "pairs": 50,
+      "seed": 35307000
     },
     {
-      "a": "safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r17fleet.bin:64:8:8",
+      "a": "safe:weights/value.bin*4:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
-      "seed": 35200000
+      "seed": 35400000
+    },
+    {
+      "a": "safe:pool/r14fleet.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 500,
+      "seed": 35400000
+    },
+    {
+      "a": "safe:pool/r14fleet.bin*4:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 500,
+      "seed": 35400000
     }
   ]
 }
