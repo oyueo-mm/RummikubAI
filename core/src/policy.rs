@@ -161,8 +161,14 @@ impl Agent {
     /// Like `choose`, but the `keep` best moves are weighed by the chance that the opponent goes out
     /// at once, counted over `worlds` random hands from the unseen tiles.
     pub fn choose_safe(&mut self, net: &Net, o: &Obs, worlds: usize, keep: usize, r: &mut Rng) -> (Option<Counts>, f32) {
+        let v = self.weigh_safe(net, o, worlds, keep, r);
+        let best = v.iter().skip(1).fold(v[0], |b, x| if x.1 > b.1 { *x } else { b });
+        (self.cands.get(best.0).copied(), best.1)
+    }
+    /// The `keep` best moves (index into `self.cands`, or its length for drawing) with their values as `choose_safe` sees them.
+    pub fn weigh_safe(&mut self, net: &Net, o: &Obs, worlds: usize, keep: usize, r: &mut Rng) -> Vec<(usize, f32)> {
         let v = self.evaluate(net, o);
-        if v[0] >= 2.0 || v.len() == 1 { return (self.cands.first().copied(), v[0].min(1.0)); }
+        if v[0] >= 2.0 || v.len() == 1 { return vec![(0, v[0].min(1.0))]; }
         let mut order: Vec<usize> = (0..v.len()).collect();
         order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
         order.truncate(keep);
@@ -185,9 +191,7 @@ impl Agent {
                 *x += done as usize;
             }
         }
-        let v: Vec<f32> = order.iter().zip(&out).map(|(&i, &x)| v[i] * (1.0 - x as f32 / worlds as f32)).collect();
-        let best = argmax(&v);
-        (self.cands.get(order[best]).copied(), v[best])
+        order.iter().zip(&out).map(|(&i, &x)| (i, v[i] * (1.0 - x as f32 / worlds as f32))).collect()
     }
 }
 pub fn argmax(v: &[f32]) -> usize { (0..v.len()).fold(0, |b, i| if v[i] > v[b] { i } else { b }) }

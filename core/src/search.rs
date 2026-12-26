@@ -125,4 +125,51 @@ impl Agent {
         let b = order[0];
         (cands.get(b).copied(), sum[b] / cnt[b])
     }
+
+    /// Like `search`, but in the imagined games both sides play by the network `quick` instead of always placing the most,
+    /// and the starting values are those of `choose_safe`. `horizon` must be even: the last imagined move is ours.
+    pub fn think(&mut self, net: &Net, quick: &Net, o: &Obs, cfg: &Cfg, r: &mut Rng) -> (Option<Counts>, f32) {
+        let mut v = self.weigh_safe(net, o, 64, 8, r);
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        v.truncate(cfg.keep);
+        let top = v[0].1;
+        v.retain(|x| x.1 >= top - cfg.margin);
+        if v.len() == 1 { return (self.cands.get(v[0].0).copied(), top); }
+        let cands = self.cands.clone();
+        // (move, sum of values, weight)
+        let mut arms: Vec<(usize, f32, f32)> = v.iter().map(|x| (x.0, x.1 * cfg.prior, cfg.prior)).collect();
+        let rounds = (arms.len() as f32).log2().ceil().max(1.0) as usize;
+        let mut done = 0;
+        for round in 0..rounds {
+            let target = cfg.worlds * (round + 1) / rounds;
+            for _ in done..target {
+                let (opp, bag) = self.sample_world(o, &[], r, false);
+                for a in arms.iter_mut() {
+                    let mut g = Game { table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n],
+                        opened: [o.opened, o.opp_opened], bag: bag.clone(), active: 0, passes: o.passes,
+                        streak: [o.streak, o.opp_streak], turn: 0, finished: false, winner: None };
+                    g.play(cands.get(a.0));
+                    a.1 += self.imagine(quick, &mut g, cfg.horizon);
+                    a.2 += 1.0;
+                }
+            }
+            done = target;
+            arms.sort_by(|a, b| (b.1 / b.2).total_cmp(&(a.1 / a.2)));
+            arms.truncate(((arms.len() + 1) / 2).max(2));
+        }
+        (cands.get(arms[0].0).copied(), arms[0].1 / arms[0].2)
+    }
+
+    /// Plays on by the network for `horizon` turns; the estimate behind the last move, ours, is the value.
+    fn imagine(&mut self, net: &Net, g: &mut Game, horizon: u32) -> f32 {
+        for i in 1..=horizon {
+            if g.finished { break; }
+            let v = self.evaluate(net, &g.obs());
+            let b = argmax(&v);
+            if i == horizon { return v[b].min(1.0); }
+            let mv = self.cands.get(b).copied();
+            g.play(mv.as_ref());
+        }
+        g.score(0)
+    }
 }

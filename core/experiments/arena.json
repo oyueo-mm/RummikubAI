@@ -1,54 +1,60 @@
 {
-  "note": "Averages with round 16 (another root) against the shipped average of r6pool+r10+r14, and against miser (shipped 82.7% on these seeds). Weights come from core/pool.",
-  "parallel": 6,
+  "note": "Imagined games between networks before the bag is empty (think), three settings, 100 pairs a job (seeds 35300000, +1000, +2000), against the shipped AI. Last: the shipped average plus round 17.",
+  "parallel": 8,
   "matches": [
     {
-      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r16fleet.bin:64:8:8",
+      "a": "think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35300000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35301000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35302000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35300000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35301000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35302000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:16:3:8:32:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35300000
+    },
+    {
+      "a": "think:weights/value.bin:pool/r14fleet.bin:16:3:8:32:0.02",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 100,
+      "seed": 35301000
+    },
+    {
+      "a": "safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r17fleet.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
       "seed": 35200000
-    },
-    {
-      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
-    },
-    {
-      "a": "safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35200000
-    },
-    {
-      "a": "safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
-    },
-    {
-      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r15fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35200000
-    },
-    {
-      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r15fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
-    },
-    {
-      "a": "safe:pool/r14fleet.bin+pool/r15fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 35200000
-    },
-    {
-      "a": "safe:pool/r14fleet.bin+pool/r15fleet.bin+pool/r16fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 34600000
     }
   ]
 }
