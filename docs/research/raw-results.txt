@@ -307,3 +307,21 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin+trained/value-r14fleet/value.bin+trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 82.95% 95% CI [80.90,85.00] (pairs) ms/move 71.227 / 14.321 turns 127.9 A-holds/game 44.30
   safe:trained/value-r15fleet/value.bin:64:8:8 vs miser: games 1000 score 80.80% 95% CI [78.55,83.05] (pairs) ms/move 96.313 / 26.264 turns 129.3 A-holds/game 45.40
 # 웹 엔진 value-net(r6pool+r10+r14) vs strategic-plus, bench/matchup.mjs, 시드 68000000 68000100 68000200 68000300, 각 100판: 99-1, 100-0, 99-1, 100-0
+
+## 외부 AI 6·7차 (신경망 3개 평균, 시드 77000000~과 78000000~). -quick은 우리가 더 짧게 생각한 대결
+  safe:weights/value.bin:64:8:8 vs filiphalys02: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 21.5 / 31.5 max 1213 / 1969 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs hoarder99: games 2000 score 98.40% 95% CI [97.85,98.95] (pairs) ms/move 26.4 / 1.1 max 4260 / 104 ends out 2000 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs m5: games 800 score 98.38% 95% CI [97.47,99.28] (pairs) ms/move 39.4 / 8.9 max 1600 / 1133 ends out 497 count 303 cap 0
+  safe:weights/value.bin:64:8:8 vs rummi-online: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 21.1 / 18.0 max 674 / 780 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs tactician: games 600 score 99.67% 95% CI [99.21,100.13] (pairs) ms/move 18.6 / 0.5 max 733 / 52 ends out 598 count 2 cap 0
+  safe:weights/value.bin:64:8:8 vs tactician99: games 2000 score 98.50% 95% CI [97.97,99.03] (pairs) ms/move 20.3 / 2.0 max 3272 / 1245 ends out 1991 count 9 cap 0
+  safe:weights/value.bin:64:8:8 vs adaptive-hoarder: games 2000 score 81.10% 95% CI [79.39,82.81] (pairs) ms/move 120.0 / 100.2 max 8737 / 15156 ends out 1979 count 21 cap 0
+  safe:weights/value.bin:64:8:2 vs adaptive-hoarder-quick: games 400 score 58.50% 95% CI [53.44,63.56] (pairs) ms/move 59.7 / 88.2 max 2035 / 15095 ends out 397 count 3 cap 0
+  safe:weights/value.bin:64:8:8 vs kenequirosm: games 400 score 99.75% 95% CI [99.26,100.24] (pairs) ms/move 22.1 / 4.3 max 1479 / 245 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs lab-hoarder: games 400 score 98.25% 95% CI [96.97,99.53] (pairs) ms/move 20.1 / 0.5 max 6134 / 92 ends out 26 count 374 cap 0
+  safe:weights/value.bin:64:8:8 vs lab-hybrid: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 19.9 / 0.7 max 938 / 758 ends out 398 count 2 cap 0
+  safe:weights/value.bin:64:8:8 vs luvagu: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 23.1 / 19.4 max 596 / 908 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs marcos-net: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 24.2 / 2.0 max 921 / 450 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs marcos-pimc: games 200 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 25.5 / 453.4 max 1527 / 6198 ends out 200 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs marcos-saver: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 18.3 / 5.0 max 746 / 2686 ends out 400 count 0 cap 0
+  safe:weights/value.bin:64:8:8 vs monash: games 200 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 25.8 / 276.6 max 1299 / 38606 ends out 200 count 0 cap 0

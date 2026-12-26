@@ -9,37 +9,10 @@
           "name": "adaptive-hoarder",
           "about": "참는 봇 + 더미가 빈 뒤 버티기",
           "games": 2000,
-          "score": 81.0,
-          "low": 79.3,
-          "high": 82.7,
-          "time": "110ms / 71ms"
-        },
-        {
-          "name": "hoarder99",
-          "about": "다 낼 수 있을 때까지 참음",
-          "games": 2000,
-          "score": 96.0,
-          "low": 95.2,
-          "high": 96.8,
-          "time": "45ms / 1.4ms"
-        },
-        {
-          "name": "tactician99",
-          "about": "참는 봇 + 조커 아끼기",
-          "games": 2000,
-          "score": 96.5,
-          "low": 95.7,
-          "high": 97.3,
-          "time": "34ms / 3ms"
-        },
-        {
-          "name": "m5",
-          "about": "신경망 + 끝내기 계산",
-          "games": 800,
-          "score": 97.9,
-          "low": 96.9,
-          "high": 98.9,
-          "time": "47ms / 12ms"
+          "score": 81.1,
+          "low": 79.4,
+          "high": 82.8,
+          "time": "120ms / 100ms"
         },
         {
           "name": "lab-hoarder",
@@ -48,61 +21,61 @@
           "score": 98.3,
           "low": 97.0,
           "high": 99.5,
-          "time": "24ms / 0.5ms"
+          "time": "20ms / 0.5ms"
         },
         {
-          "name": "kenequirosm",
-          "about": "최대 배치 + 조커 아끼기",
-          "games": 400,
-          "score": 99.0,
+          "name": "m5",
+          "about": "신경망 + 끝내기 계산",
+          "games": 800,
+          "score": 98.4,
+          "low": 97.5,
+          "high": 99.3,
+          "time": "39ms / 9ms"
+        },
+        {
+          "name": "hoarder99",
+          "about": "다 낼 수 있을 때까지 참음",
+          "games": 2000,
+          "score": 98.4,
+          "low": 97.9,
+          "high": 99.0,
+          "time": "26ms / 1ms"
+        },
+        {
+          "name": "tactician99",
+          "about": "참는 봇 + 조커 아끼기",
+          "games": 2000,
+          "score": 98.5,
           "low": 98.0,
-          "high": 100.0,
-          "time": "23ms / 5ms"
-        },
-        {
-          "name": "lab-hybrid",
-          "about": "규칙 봇 + 정확 솔버",
-          "games": 400,
-          "score": 99.3,
-          "low": 98.4,
-          "high": 100.0,
-          "time": "16ms / 0.7ms"
-        },
-        {
-          "name": "marcos-pimc",
-          "about": "논문의 몬테카를로 탐색",
-          "games": 200,
-          "score": 99.5,
-          "low": 98.5,
-          "high": 100.0,
-          "time": "29ms / 561ms"
-        },
-        {
-          "name": "rummi-online",
-          "about": "몬테카를로 탐색",
-          "games": 400,
-          "score": 99.5,
-          "low": 98.8,
-          "high": 100.0,
-          "time": "24ms / 22ms"
-        },
-        {
-          "name": "filiphalys02",
-          "about": "정수계획 + 신경망",
-          "games": 400,
-          "score": 99.5,
-          "low": 98.8,
-          "high": 100.0,
-          "time": "22ms / 43ms"
+          "high": 99.0,
+          "time": "20ms / 2ms"
         },
         {
           "name": "tactician",
           "about": "3장 이상일 때만 냄",
           "games": 600,
-          "score": 99.5,
-          "low": 98.9,
+          "score": 99.7,
+          "low": 99.2,
           "high": 100.0,
-          "time": "22ms / 0.5ms"
+          "time": "19ms / 0.5ms"
+        },
+        {
+          "name": "kenequirosm",
+          "about": "최대 배치 + 조커 아끼기",
+          "games": 400,
+          "score": 99.8,
+          "low": 99.3,
+          "high": 100.0,
+          "time": "22ms / 4ms"
+        },
+        {
+          "name": "marcos-pimc",
+          "about": "논문의 몬테카를로 탐색",
+          "games": 200,
+          "score": 100.0,
+          "low": 98.1,
+          "high": 100.0,
+          "time": "26ms / 453ms"
         },
         {
           "name": "monash",
@@ -111,7 +84,34 @@
           "score": 100.0,
           "low": 98.1,
           "high": 100.0,
-          "time": "22ms / 268ms"
+          "time": "26ms / 277ms"
+        },
+        {
+          "name": "lab-hybrid",
+          "about": "규칙 봇 + 정확 솔버",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100.0,
+          "time": "20ms / 0.7ms"
+        },
+        {
+          "name": "rummi-online",
+          "about": "몬테카를로 탐색",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100.0,
+          "time": "21ms / 18ms"
+        },
+        {
+          "name": "filiphalys02",
+          "about": "정수계획 + 신경망",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100.0,
+          "time": "22ms / 32ms"
         },
         {
           "name": "marcos-saver",
@@ -129,7 +129,7 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100.0,
-          "time": "23ms / 2ms"
+          "time": "24ms / 2ms"
         },
         {
           "name": "luvagu",
@@ -138,10 +138,10 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100.0,
-          "time": "24ms / 27ms"
+          "time": "23ms / 19ms"
         }
       ],
-      "source": "이 표는 2026-12-25까지 웹에 있던 AI(6차)로 쟀습니다. 지금 웹의 AI는 그 AI를 57.6%로 이기지만 외부 AI와는 아직 붙지 않았습니다. 네이티브, 시드 75000000부터(4차, 6종)와 76000000부터(5차, 9종). 100%인 상대의 구간은 Wilson 방식입니다. adaptive-hoarder와 수당 평균 시간을 비슷하게(51ms 대 53ms) 맞추면 66.5% [61.7, 71.3], 400판입니다. 상대가 3~4배 오래 생각하게 해도 m5 상대 96.4%(800판), rummi-online 상대 100%(400판)였습니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
+      "source": "네이티브, 시드 77000000부터(6종)와 78000000부터(9종). 100%인 상대의 구간은 Wilson 방식입니다. 지금 웹의 AI에 들어간 신경망 하나는 adaptive-hoarder와 비슷하게 두는 연습 봇(Miser)과 함께 학습했으므로, 이 상대는 처음 보는 방식이 아닙니다. adaptive-hoarder보다 짧게 생각하면(60ms 대 88ms) 58.5% [53.4, 63.6], 400판입니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
       "title": "이 저장소의 AI",
