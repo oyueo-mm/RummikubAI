@@ -42,7 +42,7 @@
 | **배포판** vs patient / hoarder / greedy | 56800000~ / 56900000~ / 57000000~ | 각 2000 | **98.0% [97.4, 98.6] / 94.8% [93.8, 95.8] / 99.5% [99.1, 99.8]** | 확정, 로컬 |
 
 - 웹 `value-net`은 `Agent::choose_safe`(상위 8수, 상대 패 64개)이고, 더미가 비면 `endgame::look_ahead`(상위 8수에 대한 상대의 응수까지, 계산량 상한 있음)다.
-- `core/weights/value.bin`은 6차 학습의 `r6pool`이다(r2l60에서 시작해 절반은 자기 자신, 절반은 greedy·hoarder·patient와 약 8만 판). 직전 배포판 `r5half`는 `core/weights/r5half.bin`에 비교용으로 둔다. 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 ceb4e8f에 있다.
+- `core/weights/value.bin`은 6차 학습의 `r6pool`이다(r2l60에서 시작해 절반은 자기 자신, 절반은 greedy·hoarder·patient와 약 8만 판). 직전 배포판 `r5half`는 `core/weights/r5half.bin`에 비교용으로 둔다. 첫 등록도 미루고(중앙값 43턴) 손패를 20~45장까지 모았다가 한 번에 끝낸다. 이전 `r2l60`은 커밋 c09a50d에 있다.
 
 ### 진행 중·다음 단계
 
@@ -50,7 +50,7 @@
    신경망 크기 비교(`research/net_size`, 코랩 T4): 작은 망(10만)과 비교해 63만은 -0.0001 ± 0.0006, 891만은 0.0005 ± 0.0006으로 차이 없음. 축 방향 Transformer는 측정 중.
 2. 더 강한 후보가 있으면 `arena.json`에 `weights_run`과 새 시드를 적어 확정 평가하고, `export`로 가중치를 받아(`scripts/harness/fetch-weights.mjs`) `core/build.sh` 실행.
 3. 탐색은 롤아웃 정책을 exact-max에서 가치망으로 바꾼 뒤 다시 비교한다. 지금 `belief-net`은 가치망 단독보다 약할 가능성이 높다.
-4. PR 10을 구현하지 않은 검증자가 확인했다(4f272495, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.
+4. PR 10을 구현하지 않은 검증자가 확인했다(109a1d93, 차단 0건, 별도 시드 120판 116승). 그 뒤 코어 오류 때 Strategic+로 넘기는 처리만 추가했다.
 
 - 학습 재실행: `core/experiments/run.json` 수정 후 푸시(공개 저장소 무료 러너, 예약 없음).
 - 네이티브 빌드는 `RUSTFLAGS="-C target-cpu=native"`.

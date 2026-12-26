@@ -97,7 +97,7 @@
 
 ## 2026-11-24 연구 PR #9 병합·배포 완료
 
-- [PR #9](https://github.com/oyueo-mm/RummikubAI/pull/9) **main 병합** (`008ef7a1`), [Pages 배포 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45230449969).
+- [PR #9](https://github.com/oyueo-mm/RummikubAI/pull/9) **main 병합** (`592dffe1`), [Pages 배포 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45230449969).
 - [연구 브랜치 독립 40판×5조합 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45229516628). Global Cover/Belief UCT 각 Strategic+ 상대 22-18, 55%. 95% CI 각각 [45%,65%], [37.5%,72.5%]로 50% 포함; **강화 입증은 아직 아님.** 나머지 정확한 수치 [AI_RESEARCH.md](AI_RESEARCH.md) 참조.
 - **기본 모델 Strategic+ 유지**, 원본 seed 누출 수정 및 10개 AI 선택 지원. 신경망 Deep CFR/ReBeL/MuZero는 미구현.
 
@@ -110,8 +110,8 @@
 
 ## 최신 완료·배포 증거
 
-- `main`에 [PR #7](https://github.com/oyueo-mm/RummikubAI/pull/7) UI 안정화 및 관전 기록 병합(`65bea462`), [CI](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162575812) 성공, [Pages](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162819788) 성공.
-- `main`에 [PR #8](https://github.com/oyueo-mm/RummikubAI/pull/8) PlayerObservation·paired bootstrap·시간계측 병합(`1a954bec`), [CI](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163338241) 성공, [Pages](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163717983) 성공.
+- `main`에 [PR #7](https://github.com/oyueo-mm/RummikubAI/pull/7) UI 안정화 및 관전 기록 병합(`f86b2e5e`), [CI](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162575812) 성공, [Pages](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162819788) 성공.
+- `main`에 [PR #8](https://github.com/oyueo-mm/RummikubAI/pull/8) PlayerObservation·paired bootstrap·시간계측 병합(`ffa99aef`), [CI](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163338241) 성공, [Pages](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163717983) 성공.
 - 웹: https://oyueo-mm.github.io/RummikubAI/
 
 ## 이미 구현됨 (코드·Node 테스트)

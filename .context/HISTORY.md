@@ -8,7 +8,7 @@
 
 ## 2026-11-24 — PR #9 병합·배포 및 독립 실험 확인
 
-- [PR #9](https://github.com/oyueo-mm/RummikubAI/pull/9) **main 병합 완료** (`008ef7a1`). [Pages 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45230449969). main 배포 URL https://oyueo-mm.github.io/RummikubAI/.
+- [PR #9](https://github.com/oyueo-mm/RummikubAI/pull/9) **main 병합 완료** (`592dffe1`). [Pages 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45230449969). main 배포 URL https://oyueo-mm.github.io/RummikubAI/.
 - [독립 실험 40판×5조합 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45229516628): Global Cover vs Strategic+ **22:18 (55.0%)**, Belief UCT(24회) **22:18 (55.0%)**, Belief PUCT(20회, trained prior) **19:21 (47.5%)**, Apprentice(trained) **19:21 (47.5%)**. Belief PUCT vs Global Cover **15:25 (37.5%)**. 모든 조합마다 다른 독립 시험 시드; 각 20 시드쌍, 자리 교환.
 - Global Cover vs Strategic+ 95% seed-pair CI **[45%,65%]**, UCT **[37.5%,72.5%]**. 두 구간 모두 50% 포함, **성능 우월 입증 불가**. 동일 시간 예산 미강제. 기본 AI는 Strategic+ 유지.
 - 완전한 방법론 구현 수준과 정량 결과는 [AI_RESEARCH.md](AI_RESEARCH.md) 및 [RESEARCH_PHASES.md](RESEARCH_PHASES.md) 참고.
@@ -35,8 +35,8 @@
 
 | 항목 | 상태 및 증거 |
 | --- | --- |
-| PR #7 UI/관전 수정 | **병합** `65bea462`, [PR #7](https://github.com/oyueo-mm/RummikubAI/pull/7), [PR CI 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162575812), [Pages 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162819788) |
-| PR #8 AI 관측·벤치마크 | **병합** `1a954bec`, [PR #8](https://github.com/oyueo-mm/RummikubAI/pull/8), [PR CI 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163338241), [Pages 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163717983) |
+| PR #7 UI/관전 수정 | **병합** `f86b2e5e`, [PR #7](https://github.com/oyueo-mm/RummikubAI/pull/7), [PR CI 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162575812), [Pages 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45162819788) |
+| PR #8 AI 관측·벤치마크 | **병합** `ffa99aef`, [PR #8](https://github.com/oyueo-mm/RummikubAI/pull/8), [PR CI 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163338241), [Pages 성공](https://github.com/oyueo-mm/RummikubAI/actions/runs/45163717983) |
 
 ### 구현된 부분 (정적/Node CI 확인; 실브라우저 E2E는 별도)
 
