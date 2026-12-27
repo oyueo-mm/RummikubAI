@@ -1,30 +1,60 @@
 {
-  "note": "Empty bag: wider and deeper look-ahead with ten times the limit of work, now that lost positions are searched for a defence. Screening.",
-  "parallel": 4,
+  "note": "Averages with round 18 against the shipped AI (r6pool+r10+r14, with the defence search) and miser. Screening.",
+  "parallel": 9,
   "matches": [
     {
-      "a": "deep:weights/value.bin:16:1200000",
+      "a": "safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 400,
-      "seed": 35900000
+      "pairs": 500,
+      "seed": 36000000
     },
     {
-      "a": "deep:weights/value.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 35900000
+      "a": "safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 36100000
     },
     {
-      "a": "deep:weights/value.bin:8-3:1200000",
+      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 35901000
+      "pairs": 500,
+      "seed": 36000000
     },
     {
-      "a": "deep:weights/value.bin:6-3-2:1200000",
+      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 36100000
+    },
+    {
+      "a": "safe:weights/value.bin+pool/r18fleet.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 150,
-      "seed": 35900000
+      "pairs": 500,
+      "seed": 36000000
+    },
+    {
+      "a": "safe:weights/value.bin+pool/r18fleet.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 36100000
+    },
+    {
+      "a": "safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 500,
+      "seed": 36000000
+    },
+    {
+      "a": "safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 36100000
+    },
+    {
+      "a": "safe:weights/value.bin:64:8:8",
+      "b": "miser",
+      "pairs": 500,
+      "seed": 36100000
     }
   ]
 }
