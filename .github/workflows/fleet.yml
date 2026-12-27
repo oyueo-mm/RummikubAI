@@ -62,7 +62,7 @@ jobs:
           sh scripts/harness/seal.sh open core/trained/*/value.bin
           get() { jq -r ".$1 // \"$2\"" core/experiments/fleet.json; }
           export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) GUIDES=$(get guides -) \
-            MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) LR_END=$(get lr_end 0.1) BRANCH=$(get branch 0) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
+            MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) LR_END=$(get lr_end 0.1) BRANCH=$(get branch 0) MID=$(get mid -) TIMES=$(get times 4) STRAP=$(get strap 0) EPS=$(get eps 0.06) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
           ./core/target/release/train value.bin "$(get minutes)" "$(get games 500)" "$(get init -)" $(( $(get seed) + WORKER * 100000000 ))
           sh scripts/harness/fleet-sync.sh
   mean:
@@ -108,5 +108,6 @@ jobs:
       - env:
           B: ${{ matrix.against }}
           PAIRS: ${{ fromJSON(needs.plan.outputs.config).screen_pairs || 750 }}
+          A: ${{ fromJSON(needs.plan.outputs.config).screen_as || 'safe:value.bin:64:8:8' }}
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
-        run: sh scripts/harness/seal.sh open value.bin && ./core/target/release/arena safe:value.bin:64:8:8 "$B" "$PAIRS" 33000000
+        run: sh scripts/harness/seal.sh open value.bin && ./core/target/release/arena "$A" "$B" "$PAIRS" 33000000

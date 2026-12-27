@@ -16,13 +16,19 @@ const NF_V3: usize = NF_V2 + 6 * WIDE;
 /// Our points minus what the opponent's tiles are worth on average (exactly, once the bag is empty),
 /// in steps of 10: the count that decides games in which nobody goes out.
 const DIFF: usize = 41;
-pub const NF: usize = NF_V3 + 2 * DIFF;
+pub const NF_V4: usize = NF_V3 + 2 * DIFF;
+/// Only with an empty bag, when the opponent's hand is known: how many tiles they would keep after their largest play
+/// (0: they go out next), and the difference of the two counts in single points from -20 to 20.
+const FOE_LEFT: usize = 46;
+const FINE: usize = 41;
+pub const NF: usize = NF_V4 + FOE_LEFT + FINE;
 pub const NP: usize = NF * H1 + H1 + H1 * H2 + H2 + H2 + 1;
 
 /// Active features of an afterstate (`o` already reflects the move). `singles` is
 /// `Solver::playable_singles(&o.table)`; `left` is how many tiles would stay in hand after the
 /// largest legal placement on this table (the distance to going out at once).
-pub fn features(o: &Obs, singles: u64, left: usize, f: &mut Vec<u16>) {
+/// `foe_left`: tiles the opponent would keep after their largest play, if known.
+pub fn features(o: &Obs, singles: u64, left: usize, foe_left: Option<usize>, f: &mut Vec<u16>) {
     f.clear();
     let mut on = |i: usize| f.push(i as u16);
     let (mut mine, mut theirs) = (0usize, 0usize);
@@ -60,6 +66,12 @@ pub fn features(o: &Obs, singles: u64, left: usize, f: &mut Vec<u16>) {
     let theirs = hidden as f32 * o.opp_n as f32 / unseen.max(1) as f32;
     let step = ((penalty(&o.hand) as f32 - theirs) / 10.0).round().clamp(-20.0, 20.0) as i32 + 20;
     on(b + step as usize + if o.bag_n == 0 { DIFF } else { 0 });
+    b += 2 * DIFF;
+    if let Some(l) = foe_left {
+        on(b + l.min(FOE_LEFT - 1));
+        let d = penalty(&o.hand) as i32 - penalty(&o.unseen()) as i32;
+        if d.abs() <= 20 { on(b + FOE_LEFT + (d + 20) as usize); }
+    }
 }
 
 /// Apply a colour permutation to a feature list (training augmentation).
@@ -75,7 +87,11 @@ pub fn permute(f: &mut [u16], p: &[usize; 4]) {
 
 /// One network, or several whose estimates are averaged (`more`); training only uses the first.
 #[derive(Clone)]
-pub struct Net { pub w: Vec<f32>, pub more: Vec<Net> }
+pub struct Net { pub w: Vec<f32>, pub more: Vec<Net>,
+    /// Whether the inputs about the known hand of the opponent matter to it; they cost a solver call.
+    pub sees_foe: bool,
+    /// Another network that takes over once the bag is empty.
+    pub end: Option<Box<Net>> }
 
 pub struct Act { pub a1: [f32; H1], pub a2: [f32; H2], pub y: f32 }
 
@@ -85,12 +101,16 @@ const O3: usize = O2 + H1 * H2;
 const O4: usize = O3 + H2;
 
 impl Net {
+    pub fn new(w: Vec<f32>, more: Vec<Net>) -> Self {
+        let sees_foe = w[NF_V4 * H1..NF * H1].iter().any(|x| *x != 0.0) || more.iter().any(|n| n.sees_foe);
+        Net { w, more, sees_foe, end: None }
+    }
     pub fn random(seed: u64) -> Self {
         let mut r = Rng::new(seed);
         let mut w = vec![0.0; NP];
         for x in &mut w[..O1] { *x = (r.f32() - 0.5) * 0.2; }
         for x in &mut w[O2..O3] { *x = (r.f32() - 0.5) * 0.25; }
-        Net { w, more: vec![] }
+        Net::new(w, vec![])
     }
     /// First-layer sums before the nonlinearity; can be updated incrementally.
     pub fn accumulate(&self, f: &[u16]) -> [f32; H1] {
@@ -153,11 +173,11 @@ impl Net {
     pub fn average(nets: &[Net]) -> Self {
         let mut w = vec![0.0; NP];
         for n in nets { for (a, b) in w.iter_mut().zip(&n.w) { *a += b / nets.len() as f32; } }
-        Net { w, more: vec![] }
+        Net::new(w, vec![])
     }
     /// The same network looking at the tiles with their colours exchanged: by the symmetry of the game as good an estimate.
     fn recoloured(&self, p: &[usize; 4]) -> Net {
-        let mut n = Net { w: self.w.clone(), more: vec![] };
+        let mut n = Net::new(self.w.clone(), vec![]);
         for i in 0..B {
             let mut j = [i as u16];
             permute(&mut j, p);
@@ -167,37 +187,43 @@ impl Net {
     }
     /// `a.bin+b.bin` loads both and averages their estimates, and so does one file that holds several (bundle.rs).
     /// `a.bin*4` also averages over 4 ways to exchange the colours (at most 24), `+` first: `a.bin*4+b.bin`.
+    /// `a.bin@b.bin`: b decides once the bag is empty.
     pub fn load(p: &str) -> Self {
+        if let Some((mid, end)) = p.split_once('@') { return Net { end: Some(Box::new(Net::load(end))), ..Net::load(mid) }; }
         if let Some((file, k)) = p.split_once('*').filter(|_| !p.contains('+')) {
             // Every colour takes every place equally often in the first 4 and in the first 12.
             const ALL: [[usize; 4]; 24] = [[0,1,2,3],[1,0,3,2],[2,3,0,1],[3,2,1,0],[0,2,3,1],[1,3,2,0],[2,0,1,3],[3,1,0,2],[0,3,1,2],[1,2,0,3],[2,1,3,0],[3,0,2,1],
                 [0,1,3,2],[1,0,2,3],[2,3,1,0],[3,2,0,1],[0,2,1,3],[1,3,0,2],[2,0,3,1],[3,1,2,0],[0,3,2,1],[1,2,3,0],[2,1,0,3],[3,0,1,2]];
             let net = Net::load(file);
             let mut all: Vec<Net> = ALL[..k.parse().unwrap()].iter().flat_map(|c| net.members().map(|m| m.recoloured(c)).collect::<Vec<_>>()).collect();
-            let mut first = all.remove(0);
-            first.more = all;
-            return first;
+            let first = all.remove(0);
+            return Net::new(first.w, all);
         }
         if p.contains('+') {
             let mut all: Vec<Net> = p.split('+').map(Net::load).flat_map(|mut n| { let more = std::mem::take(&mut n.more); std::iter::once(n).chain(more) }).collect();
-            let mut net = all.remove(0);
-            net.more = all;
-            return net;
+            let net = all.remove(0);
+            return Net::new(net.w, all);
         }
         let b = std::fs::read(p).unwrap();
         let mut w: Vec<f32> = b.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
+        // A file of several networks from before the inputs about the opponent.
+        let before = NP - (NF - NF_V4) * H1;
+        if w.len() > NP && w.len() % before == 0 {
+            let mut nets = w.chunks(before).map(|c| { let mut w = c.to_vec(); w.splice(NF_V4 * H1..NF_V4 * H1, vec![0.0; (NF - NF_V4) * H1]); Net::new(w, vec![]) });
+            let net = nets.next().unwrap();
+            return Net::new(net.w, nets.collect());
+        }
         if w.len() > NP && w.len() % NP == 0 {
-            let mut nets = w.chunks(NP).map(|c| Net { w: c.to_vec(), more: vec![] });
-            let mut net = nets.next().unwrap();
-            net.more = nets.collect();
-            return net;
+            let mut nets = w.chunks(NP).map(|c| Net::new(c.to_vec(), vec![]));
+            let net = nets.next().unwrap();
+            return Net::new(net.w, nets.collect());
         }
         // Files from before some inputs were added: those inputs start with no effect.
-        for old in [NF_V1, NF_V2, NF_V3] {
+        for old in [NF_V1, NF_V2, NF_V3, NF_V4] {
             if w.len() == NP - (NF - old) * H1 { w.splice(old * H1..old * H1, vec![0.0; (NF - old) * H1]); }
         }
         assert_eq!(w.len(), NP, "weight file has the wrong shape");
-        Net { w, more: vec![] }
+        Net::new(w, vec![])
     }
 }
 

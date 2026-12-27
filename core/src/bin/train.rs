@@ -11,6 +11,10 @@
 //! BRANCH share of own decisions (twice that with 15 tiles or fewer in the bag) after which another good move is also
 //! played out in the same deal, by the same players, for a random number of turns (half of the time one more of our own turns): its value teaches
 //! the network about a move that was not chosen.
+//! MID weight file: trains a network for the part after the bag has run out only. MID plays up to there, then each such position is
+//! played on TIMES times by the learner. The inputs about the opponent's hand are left out of one sample in five, because moves
+//! are sorted roughly without them.
+//! STRAP share of the moves followed by `look_ahead` that become samples too, each with the value that the opponent's reply gave it.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
@@ -46,11 +50,14 @@ fn seen_after(g: &mut Game, p: usize) -> Obs {
     a.opened = g.opened[p];
     a
 }
-fn feats(a: &Obs, ag: &mut Agent) -> Vec<u16> {
+fn feats(a: &Obs, ag: &mut Agent, sees_foe: bool) -> Vec<u16> {
     let (mut f, left) = (vec![], ag.left(a));
-    features(a, ag.solver.playable_singles(&a.table), left, &mut f);
+    let foe = (sees_foe && a.bag_n == 0).then(|| ag.foe_left(a));
+    features(a, ag.solver.playable_singles(&a.table), left, foe, &mut f);
     f
 }
+/// The same sample, or without what is known about the opponent's hand.
+fn thin(f: Vec<u16>, r: &mut Rng) -> Vec<u16> { if r.below(5) == 0 { f.into_iter().filter(|&i| (i as usize) < NF_V4).collect() } else { f } }
 /// Another good move than `mv` in the position of `g`, played on in the same deal: a sample of what it is worth.
 fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut Agent, safe: usize, look: usize, go_on: f32, r: &mut Rng) -> Option<Sample> {
     let (o, p) = (g.obs(), g.active);
@@ -64,7 +71,7 @@ fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut 
     g.play(other.as_ref());
     if g.finished { return None; } // known without learning
     let a = seen_after(&mut g, p);
-    let f = feats(&a, ag);
+    let f = feats(&a, ag, net.sees_foe);
     while !g.finished && g.turn < 250 {
         let o = g.obs();
         if g.active != p {
@@ -79,9 +86,19 @@ fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut 
     g.finished.then(|| (f, g.score(p)))
 }
 
-/// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
-fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, look: usize, eps: f32, lambda: f32, side: f32, out: &mut Vec<Sample>) -> u32 {
+/// A position in which the bag has just run out, or a finished game.
+fn late(mid: &Net, seed: u64, ag: &mut Agent, r: &mut Rng) -> Game {
     let mut g = Game::new(seed);
+    while !g.finished && !g.bag.is_empty() {
+        let mv = ag.choose_safe(mid, &g.obs(), 16, 8, r).0;
+        g.play(mv.as_ref());
+    }
+    g
+}
+
+/// With `opp`, one seat (alternating by seed) is played by that fixed opponent and not learned from.
+fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, teach: bool, safe: usize, look: usize, eps: f32, lambda: f32, side: f32, strap: f32, start: Option<&Game>, out: &mut Vec<Sample>) -> u32 {
+    let mut g = start.cloned().unwrap_or_else(|| Game::new(seed));
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Step>; 2] = Default::default();
     let frozen = opp.map(|n| (n, (seed / 2 % 2) as usize));
@@ -111,6 +128,12 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 } else if look > 0 && o.bag_n == 0 {
                     let (mv, v) = look_ahead(ag, n, &o, &[look]);
                     looked = Some(v);
+                    if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {
+                        if r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }
+                        let a = match m { Some(m) => after_play(&o, &m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
+                        let f = feats(&a, ag, n.sees_foe);
+                        out.push((f, v));
+                    } }
                     mv
                 } else if safe > 0 { ag.choose_safe(n, &o, safe, 8, &mut r).0 } else { ag.choose(n, &o) }
             }
@@ -130,7 +153,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         g.play(mv.as_ref());
         if g.finished && g.winner == Some(p) && g.n[p] == 0 { break; }
         let a = seen_after(&mut g, p);
-        let f = feats(&a, ag);
+        let f = feats(&a, ag, net.map_or(false, |n| n.sees_foe));
         chain[p].push(Step { f, looked, wanted, foe_random: false });
     }
     if !g.finished { return g.turn; }
@@ -157,9 +180,10 @@ fn main() {
     let counter = AtomicU64::new(a.get(5).map_or(1_000_000_000, |s| s.parse().unwrap()));
     let foes: Vec<Foe> = std::env::var("OPP").unwrap_or_default().split(',').filter(|p| !p.is_empty() && *p != "-")
         .map(|p| match p { "greedy" => Foe::Greedy, "hoarder" => Foe::Hoarder, "patient" => Foe::Patient, "miser" => Foe::Miser, _ => Foe::Net(Net::load(p)) }).collect();
-    let guides: Vec<Net> = std::env::var("GUIDES").unwrap_or_default().split('+').filter(|p| !p.is_empty() && *p != "-").flat_map(|p| { let n = Net::load(p); n.members().map(|m| Net { w: m.w.clone(), more: vec![] }).collect::<Vec<_>>() }).collect();
+    let guides: Vec<Net> = std::env::var("GUIDES").unwrap_or_default().split('+').filter(|p| !p.is_empty() && *p != "-").flat_map(|p| { let n = Net::load(p); n.members().map(|m| Net::new(m.w.clone(), vec![])).collect::<Vec<_>>() }).collect();
     let (mix, teach) = (env("MIX", 0.0), env("TEACH", 0.0));
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
+    let mid = std::env::var("MID").ok().filter(|p| !p.is_empty() && p != "-").map(|p| Net::load(&p));
     let mut adam = Adam::new();
     let mut buffer: Vec<Sample> = vec![];
     let mut rng = Rng::new(99);
@@ -170,7 +194,7 @@ fn main() {
         let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
         if frac >= 1.0 { break; }
         let end = counter.load(Relaxed) + games;
-        let actor = Net { w: net.w.clone(), more: guides.clone() };
+        let actor = { let mut n = Net::new(net.w.clone(), guides.clone()); n.sees_foe |= mid.is_some(); n };
         let cur = if have { Some(&actor) } else { None };
         let parts: Vec<(Vec<Sample>, u64)> = std::thread::scope(|s| {
             let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
@@ -180,7 +204,14 @@ fn main() {
                     if k >= end { break; }
                     let mut r = Rng::new(k ^ 0x5EED);
                     let against = if have && !foes.is_empty() && r.f32() < mix { Some(&foes[r.below(foes.len())]) } else { None };
-                    turns += self_play(cur, against, k, &mut ag, r.f32() < teach * (1.0 - 2.0 * frac), env("SAFE", 0.0) as usize, env("LOOK", 0.0) as usize, eps * (1.0 - frac), lambda, env("BRANCH", 0.0), &mut v) as u64;
+                    let (teach, side, strap) = (r.f32() < teach * (1.0 - 2.0 * frac), env("BRANCH", 0.0), env("STRAP", 0.0));
+                    let start = mid.as_ref().map(|m| late(m, k, &mut ag, &mut r));
+                    if start.as_ref().map_or(false, |g| g.finished) { continue; }
+                    let first = v.len();
+                    for i in 0..if start.is_some() { env("TIMES", 4.0) as u64 } else { 1 } {
+                        turns += self_play(cur, against, k ^ i << 48, &mut ag, teach, env("SAFE", 0.0) as usize, env("LOOK", 0.0) as usize, eps * (1.0 - frac), lambda, side, strap, start.as_ref(), &mut v) as u64;
+                    }
+                    if start.is_some() { for x in &mut v[first..] { x.0 = thin(std::mem::take(&mut x.0), &mut r); } }
                 }
                 (v, turns)
             })).collect();

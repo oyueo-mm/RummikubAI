@@ -12,7 +12,7 @@ static mut ST: Option<State> = None;
 fn io() -> &'static mut [u8; 4096] { unsafe { &mut IO } }
 #[allow(static_mut_refs)]
 fn st() -> &'static mut State {
-    unsafe { ST.get_or_insert_with(|| State { net: Net { w: vec![0.0; NP], more: vec![] }, ag: Agent::new(), value: 0.0, judged: [0.0; 6] }) }
+    unsafe { ST.get_or_insert_with(|| State { net: Net::new(vec![0.0; NP], vec![]), ag: Agent::new(), value: 0.0, judged: [0.0; 6] }) }
 }
 
 #[no_mangle] pub extern "C" fn io_ptr() -> *mut u8 { io().as_mut_ptr() }
@@ -24,7 +24,7 @@ fn st() -> &'static mut State {
 pub extern "C" fn load_weights(scale: f32, index: usize) {
     let s = st();
     let w = (0..NP).map(|i| unsafe { RAW[i] } as f32 * scale).collect();
-    if index == 0 { s.net = Net { w, more: vec![] }; } else { s.net.more.push(Net { w, more: vec![] }); }
+    if index == 0 { s.net = Net::new(w, vec![]); } else { s.net.more.push(Net::new(w, vec![])); }
 }
 
 fn counts(b: &[u8]) -> Counts { b[..NT].try_into().unwrap() }

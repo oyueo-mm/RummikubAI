@@ -20,6 +20,8 @@ pub const WORK: usize = 120_000;
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
 pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option<Counts>, f32) {
+    let net = net.end.as_deref().unwrap_or(net);
+    ag.followed.clear();
     let mut v = if keep.is_empty() { ag.evaluate_best(net, o, EXACT) } else { ag.evaluate_best(net, o, 4 * EXACT) };
     let cands = ag.cands.clone();
     let b = argmax(&v);
@@ -27,6 +29,7 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
     let mut order: Vec<usize> = (0..v.len()).collect();
     order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
     let start = ag.solver.work;
+    let mut followed = vec![];
     for (rank, &i) in order.iter().enumerate() {
         if v[i] < 0.0 { continue; }
         if rank >= keep[0] || rank >= 2 && ag.solver.work - start > ag.work { v[i] = -1.0; continue; }
@@ -36,7 +39,9 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
             None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }
         };
         v[i] = 1.0 - look_ahead(ag, net, &turned(&a, o.unseen()), &keep[1..]).1;
+        followed.push((cands.get(i).copied(), v[i]));
     }
+    ag.followed = followed;
     // Every move followed so far lets the opponent go out at once: look through the others for one that does not.
     if ag.rescue && v[argmax(&v)] <= 0.0 {
         let hand = o.unseen();

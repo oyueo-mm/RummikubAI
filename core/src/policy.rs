@@ -9,7 +9,9 @@ pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, foun
     /// Off only to measure what `look_ahead` gains by searching all moves for a defence.
     pub rescue: bool,
     /// Solver work after which `look_ahead` follows no further move (two always are).
-    pub work: usize }
+    pub work: usize,
+    /// What the last `look_ahead` found for the moves that it followed with a reply.
+    pub followed: Vec<(Option<Counts>, f32)> }
 impl Default for Agent { fn default() -> Self { Self::new() } }
 
 pub fn after_play(o: &Obs, m: &Counts) -> Obs {
@@ -23,7 +25,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK, followed: vec![] } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))
@@ -34,9 +36,12 @@ impl Agent {
         self.eval_with(net, o, s, left)
     }
     fn eval_with(&mut self, net: &Net, o: &Obs, singles: u64, left: usize) -> f32 {
-        features(o, singles, left, &mut self.f);
+        let foe = if net.sees_foe && o.bag_n == 0 { Some(self.foe_left(o)) } else { None };
+        features(o, singles, left, foe, &mut self.f);
         net.value(&self.f)
     }
+    /// With an empty bag: tiles the opponent would keep after their largest play against our afterstate `o`.
+    pub fn foe_left(&mut self, o: &Obs) -> usize { self.left(&crate::endgame::turned(o, o.unseen())) }
 
     /// Value of drawing: average over the unseen tile we might get.
     pub fn draw_value(&mut self, net: &Net, o: &Obs) -> f32 { self.draw_value_from(net, o, 0) }
@@ -79,7 +84,7 @@ impl Agent {
                     l
                 }
             };
-            features(&a, singles, left, &mut self.f);
+            features(&a, singles, left, None, &mut self.f);
             self.f.sort_unstable();
             if acc.is_empty() { base.clone_from(&self.f); acc.extend(net.members().map(|n| n.accumulate(&base))); }
             gone.clear();
@@ -132,7 +137,7 @@ impl Agent {
         let mut skip = vec![false; c.len()];
         if c.len() > exact && c.first().map_or(false, |m| total(m) < hand) {
             let singles = self.solver.playable_singles(&o.table);
-            let rough: Vec<f32> = c.iter().zip(&left).map(|(m, &l)| self.eval_with(net, &after_play(o, m), singles, l)).collect();
+            let rough: Vec<f32> = c.iter().zip(&left).map(|(m, &l)| { features(&after_play(o, m), singles, l, None, &mut self.f); net.value(&self.f) }).collect();
             let mut order: Vec<usize> = (0..c.len()).collect();
             order.sort_by(|&a, &b| rough[b].total_cmp(&rough[a]));
             for &i in &order[exact..] { skip[i] = true; }
