@@ -15,7 +15,7 @@ pub(crate) fn turned(a: &Obs, hand: Counts) -> Obs {
 /// How many replies get the exact inputs of the network.
 const EXACT: usize = 3;
 /// Solver work after which no further move is followed (two always are). Two jokers in a large hand cost the most.
-const WORK: usize = 120_000;
+pub const WORK: usize = 120_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
@@ -29,7 +29,7 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
     let start = ag.solver.work;
     for (rank, &i) in order.iter().enumerate() {
         if v[i] < 0.0 { continue; }
-        if rank >= keep[0] || rank >= 2 && ag.solver.work - start > WORK { v[i] = -1.0; continue; }
+        if rank >= keep[0] || rank >= 2 && ag.solver.work - start > ag.work { v[i] = -1.0; continue; }
         let a = match cands.get(i) {
             Some(m) => after_play(o, m),
             None if ends_by_passing(o) => continue, // already exact
