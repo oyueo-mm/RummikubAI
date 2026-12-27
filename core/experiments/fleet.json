@@ -1,6 +1,6 @@
 {
-  "note": "Round 19a: a network only for the part after the bag has run out (the shipped average plays up to there). New inputs: how many tiles the opponent would keep after their largest play, and the exact difference of the counts. Every move that the look-ahead follows is a sample. No guides; 19b is the same with the shipped average as guide.",
-  "name": "r19a",
+  "note": "Round 19b: a network only for the part after the bag has run out (the shipped average plays up to there). New inputs: how many tiles the opponent would keep after their largest play, and the exact difference of the counts. Every move that the look-ahead follows is a sample. The shipped average is the guide; 19a is the same without.",
+  "name": "r19b",
   "workers": 8,
   "encrypted": true,
   "init": "core/pool/r18fleet.bin",
@@ -19,6 +19,7 @@
   "safe": 32,
   "look": 4,
   "opp": "core/weights/value.bin,miser",
-  "seed": 70000000000,
-  "screen_as": "safe:core/weights/value.bin@value.bin:64:8:8"
+  "seed": 71000000000,
+  "screen_as": "safe:core/weights/value.bin@value.bin:64:8:8",
+  "guides": "core/weights/value.bin"
 }
