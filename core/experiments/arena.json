@@ -1,60 +1,31 @@
 {
-  "note": "Confirmation of the empty-bag defence search (safe) against the shipped AI (old), same weights. Rule set before the run: ship if it beats the shipped AI over these 3,000 games (95% CI above 50%) and scores at least as well as it against miser on the same 3,000 seeds, less 1 point.",
-  "parallel": 9,
+  "note": "Round 18 half way (after about 70 of 160 minutes) against the shipped AI and miser. Screening.",
+  "parallel": 4,
+  "weights_tag": "fleet-52028320650",
   "matches": [
     {
-      "a": "safe:weights/value.bin:64:8:8",
-      "b": "old:weights/value.bin",
+      "a": "safe:trained/fleet.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
-      "seed": 58000000
+      "seed": 35700000
     },
     {
-      "a": "safe:weights/value.bin:64:8:8",
-      "b": "old:weights/value.bin",
-      "pairs": 500,
-      "seed": 58001000
+      "a": "safe:trained/fleet.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 35701000
     },
     {
-      "a": "safe:weights/value.bin:64:8:8",
-      "b": "old:weights/value.bin",
-      "pairs": 500,
-      "seed": 58002000
-    },
-    {
-      "a": "safe:weights/value.bin:64:8:8",
+      "a": "safe:trained/fleet.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
-      "seed": 58100000
+      "seed": 35800000
     },
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
-      "seed": 58101000
-    },
-    {
-      "a": "safe:weights/value.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 58102000
-    },
-    {
-      "a": "old:weights/value.bin",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 58100000
-    },
-    {
-      "a": "old:weights/value.bin",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 58101000
-    },
-    {
-      "a": "old:weights/value.bin",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 58102000
+      "seed": 35800000
     }
   ]
 }
