@@ -347,3 +347,51 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin:64:8:8 vs held-mixed: games 2000 score 99.75% 95% CI [99.53,99.97] (pairs) ms/move 25.3 / 0.0 max 2722 / 4 ends out 2000 count 0 cap 0
   safe:weights/value.bin:64:8:8 vs m5-time: games 800 score 98.12% 95% CI [97.19,99.06] (pairs) ms/move 51.5 / 169.1 max 2555 / 12907 ends out 517 count 283 cap 0
   safe:weights/value.bin:64:8:8 vs rummi-online-time: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 26.7 / 66.6 max 1247 / 976 ends out 400 count 0 cap 0
+
+# 17차 최종 모델 (core/weights/value.bin은 r6pool+r10+r14), run 51964088224
+  safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 39.90% 95% CI [37.55,42.25] (pairs) ms/move 43.707 / 43.436 turns 129.3 A-holds/game 40.01
+  safe:value.bin:64:8:8 vs hoarder: games 1500 score 94.47% 95% CI [93.34,95.59] (pairs) ms/move 17.565 / 0.194 turns 84.7 A-holds/game 34.16
+  safe:value.bin:64:8:8 vs patient: games 1500 score 94.33% 95% CI [93.21,95.46] (pairs) ms/move 37.711 / 0.226 turns 85.4 A-holds/game 35.03
+  safe:value.bin:64:8:8 vs miser: games 1500 score 73.37% 95% CI [71.27,75.46] (pairs) ms/move 138.779 / 38.582 turns 130.5 A-holds/game 45.43
+
+# 신경망끼리 이어 두기와 17차를 넣은 평균, run 52002968033
+  think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 49.75% 95% CI [44.61,54.89] (pairs) ms/move 849.918 / 61.938 turns 129.1 A-holds/game 38.90
+  think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 53.25% 95% CI [47.23,59.27] (pairs) ms/move 1041.284 / 60.424 turns 129.8 A-holds/game 38.87
+  think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 50.75% 95% CI [45.25,56.25] (pairs) ms/move 837.970 / 59.480 turns 128.5 A-holds/game 38.76
+  think:weights/value.bin:pool/r14fleet.bin:48:3:2:48:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 50.75% 95% CI [45.07,56.43] (pairs) ms/move 827.432 / 62.373 turns 130.9 A-holds/game 39.41
+  think:weights/value.bin:pool/r14fleet.bin:16:3:8:32:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 48.25% 95% CI [42.29,54.21] (pairs) ms/move 931.707 / 62.805 turns 131.5 A-holds/game 38.78
+  think:weights/value.bin:pool/r14fleet.bin:16:3:8:32:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 54.25% 95% CI [49.13,59.37] (pairs) ms/move 739.790 / 48.323 turns 128.5 A-holds/game 38.55
+  safe:weights/r6pool.bin+pool/r10fleet.bin+pool/r14fleet.bin+pool/r17fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 50.80% 95% CI [48.28,53.32] (pairs) ms/move 47.139 / 47.525 turns 130.0 A-holds/game 38.93
+  think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 47.50% 95% CI [42.13,52.87] (pairs) ms/move 980.263 / 58.570 turns 128.6 A-holds/game 39.03
+  think:weights/value.bin:pool/r14fleet.bin:32:3:4:32:0.02 vs safe:weights/value.bin:64:8:8: games 200 score 46.75% 95% CI [40.85,52.65] (pairs) ms/move 979.180 / 62.240 turns 130.8 A-holds/game 38.95
+
+# 상대 패를 알려 준 탐색, 색 바꾸기, 14차 단독, run 52013278896
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 57.00% 95% CI [50.89,63.11] (pairs) ms/move 1591.184 / 57.270 turns 130.4 A-holds/game 38.80
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 53.50% 95% CI [44.43,62.57] (pairs) ms/move 1149.024 / 49.876 turns 133.5 A-holds/game 39.16
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 49.50% 95% CI [42.86,56.14] (pairs) ms/move 1206.203 / 49.720 turns 129.7 A-holds/game 39.32
+  safe:pool/r14fleet.bin*4:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 49.65% 95% CI [47.01,52.29] (pairs) ms/move 59.435 / 55.838 turns 130.5 A-holds/game 39.72
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 48.00% 95% CI [39.16,56.84] (pairs) ms/move 1496.072 / 59.435 turns 132.9 A-holds/game 38.82
+  safe:weights/value.bin*4:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 50.05% 95% CI [47.76,52.34] (pairs) ms/move 66.850 / 58.643 turns 129.3 A-holds/game 39.05
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 48.50% 95% CI [38.76,58.24] (pairs) ms/move 1695.841 / 56.974 turns 128.4 A-holds/game 38.64
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 46.50% 95% CI [37.76,55.24] (pairs) ms/move 1502.537 / 58.796 turns 130.1 A-holds/game 39.22
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 47.00% 95% CI [38.08,55.92] (pairs) ms/move 1588.671 / 57.088 turns 129.7 A-holds/game 39.11
+  peek:weights/value.bin:pool/r14fleet.bin:32:4:4:16:0.03 vs safe:weights/value.bin:64:8:8: games 100 score 57.00% 95% CI [49.46,64.54] (pairs) ms/move 1689.511 / 56.465 turns 129.6 A-holds/game 39.38
+  safe:pool/r14fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 48.85% 95% CI [46.30,51.40] (pairs) ms/move 59.663 / 56.105 turns 130.6 A-holds/game 39.77
+
+# 막는 수 찾기 선별, run 52018406829
+  safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 55.90% 95% CI [54.09,57.71] (pairs) ms/move 59.134 / 58.149 turns 130.5 A-holds/game 39.05
+  safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 54.85% 95% CI [53.01,56.69] (pairs) ms/move 58.371 / 58.903 turns 131.1 A-holds/game 38.91
+  safe:weights/value.bin:64:8:8 vs miser: games 1500 score 82.90% 95% CI [81.20,84.60] (pairs) ms/move 53.506 / 10.599 turns 128.2 A-holds/game 44.20
+  safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 50.60% 95% CI [48.82,52.38] (pairs) ms/move 58.219 / 59.382 turns 130.3 A-holds/game 38.75
+  old:weights/value.bin vs miser: games 1500 score 78.77% 95% CI [76.87,80.67] (pairs) ms/move 53.286 / 10.575 turns 127.3 A-holds/game 44.02
+
+# 막는 수 찾기 확정, run 52022863023
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 84.65% 95% CI [82.57,86.73] (pairs) ms/move 66.138 / 13.016 turns 127.1 A-holds/game 43.94
+  old:weights/value.bin vs miser: games 1000 score 81.00% 95% CI [78.80,83.20] (pairs) ms/move 52.664 / 10.359 turns 125.7 A-holds/game 43.62
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 84.65% 95% CI [82.70,86.60] (pairs) ms/move 52.926 / 10.392 turns 126.4 A-holds/game 43.77
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 82.60% 95% CI [80.53,84.67] (pairs) ms/move 68.173 / 13.322 turns 128.3 A-holds/game 44.42
+  safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 52.90% 95% CI [51.28,54.52] (pairs) ms/move 58.093 / 58.421 turns 131.0 A-holds/game 38.91
+  safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 53.25% 95% CI [51.61,54.89] (pairs) ms/move 58.821 / 58.535 turns 130.9 A-holds/game 39.10
+  old:weights/value.bin vs miser: games 1000 score 78.90% 95% CI [76.54,81.26] (pairs) ms/move 66.995 / 13.118 turns 127.3 A-holds/game 44.20
+  safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 52.25% 95% CI [50.48,54.02] (pairs) ms/move 46.052 / 46.213 turns 129.8 A-holds/game 38.86
+  old:weights/value.bin vs miser: games 1000 score 80.55% 95% CI [78.24,82.86] (pairs) ms/move 65.631 / 12.929 turns 126.1 A-holds/game 43.73

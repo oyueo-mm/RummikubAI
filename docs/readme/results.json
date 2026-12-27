@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "weights": "r6pool + r10fleet + r14fleet 평균 + 끝내기 확률 계산 + 더미가 빈 뒤 내다보기",
+  "weights": "r6pool + r10fleet + r14fleet 평균 + 끝내기 확률 계산 + 더미가 빈 뒤 내다보기 (막는 수 찾기를 넣기 전)",
   "groups": [
     {
       "title": "다른 사람이 만든 AI",
