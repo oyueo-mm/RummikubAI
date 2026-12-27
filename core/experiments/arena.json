@@ -1,60 +1,30 @@
 {
-  "note": "Averages with round 18 against the shipped AI (r6pool+r10+r14, with the defence search) and miser. Screening.",
-  "parallel": 9,
+  "note": "Round 19a, the network for the part after the bag has run out, on top of the shipped AI. Screening.",
+  "parallel": 4,
   "matches": [
     {
-      "a": "safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19a.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
-      "seed": 36000000
+      "seed": 36200000
     },
     {
-      "a": "safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 36100000
-    },
-    {
-      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19a.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
       "pairs": 500,
-      "seed": 36000000
+      "seed": 36201000
     },
     {
-      "a": "safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r18fleet.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19a.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
-      "seed": 36100000
-    },
-    {
-      "a": "safe:weights/value.bin+pool/r18fleet.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36000000
-    },
-    {
-      "a": "safe:weights/value.bin+pool/r18fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 36100000
-    },
-    {
-      "a": "safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36000000
-    },
-    {
-      "a": "safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 36100000
+      "seed": 36300000
     },
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
-      "seed": 36100000
+      "seed": 36300000
     }
   ]
 }
