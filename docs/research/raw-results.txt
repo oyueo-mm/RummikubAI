@@ -395,3 +395,36 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   old:weights/value.bin vs miser: games 1000 score 78.90% 95% CI [76.54,81.26] (pairs) ms/move 66.995 / 13.118 turns 127.3 A-holds/game 44.20
   safe:weights/value.bin:64:8:8 vs old:weights/value.bin: games 1000 score 52.25% 95% CI [50.48,54.02] (pairs) ms/move 46.052 / 46.213 turns 129.8 A-holds/game 38.86
   old:weights/value.bin vs miser: games 1000 score 80.55% 95% CI [78.24,82.86] (pairs) ms/move 65.631 / 12.929 turns 126.1 A-holds/game 43.73
+
+# 18차 중간 점검, run 52036250062
+
+  safe:trained/fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 47.70% 95% CI [44.06,51.34] (pairs) ms/move 64.455 / 60.335 turns 133.3 A-holds/game 40.33
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 85.75% 95% CI [83.90,87.60] (pairs) ms/move 57.012 / 11.754 turns 131.1 A-holds/game 44.95
+  safe:trained/fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 47.70% 95% CI [45.04,50.36] (pairs) ms/move 63.135 / 58.408 turns 133.1 A-holds/game 40.32
+  safe:trained/fleet.bin:64:8:8 vs miser: games 1000 score 82.85% 95% CI [80.96,84.74] (pairs) ms/move 69.805 / 17.817 turns 134.3 A-holds/game 46.77
+
+# 18차 최종 모델, run 52028320650
+
+  safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 49.50% 95% CI [47.28,51.72] (pairs) ms/move 64.007 / 57.812 turns 133.1 A-holds/game 40.31
+  safe:value.bin:64:8:8 vs patient: games 1500 score 98.07% 95% CI [97.38,98.76] (pairs) ms/move 20.534 / 0.119 turns 83.7 A-holds/game 35.84
+  safe:value.bin:64:8:8 vs hoarder: games 1500 score 98.07% 95% CI [97.38,98.76] (pairs) ms/move 11.535 / 0.102 turns 83.3 A-holds/game 34.95
+  safe:value.bin:64:8:8 vs miser: games 1500 score 81.30% 95% CI [79.66,82.94] (pairs) ms/move 88.305 / 22.610 turns 131.2 A-holds/game 46.00
+
+# 더미가 빈 뒤 더 깊게 내다보기, run 52040545432
+
+  deep:weights/value.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 51.08% 95% CI [48.46,53.70] (pairs) ms/move 174.478 / 47.548 turns 133.5 A-holds/game 39.67
+  deep:weights/value.bin:6-3-2:1200000 vs safe:weights/value.bin:64:8:8: games 300 score 53.33% 95% CI [49.49,57.17] (pairs) ms/move 374.567 / 57.710 turns 132.3 A-holds/game 39.43
+  deep:weights/value.bin:16:1200000 vs safe:weights/value.bin:64:8:8: games 800 score 49.12% 95% CI [46.89,51.36] (pairs) ms/move 100.369 / 60.737 turns 133.7 A-holds/game 39.72
+  deep:weights/value.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 53.50% 95% CI [50.96,56.04] (pairs) ms/move 211.728 / 58.438 turns 133.3 A-holds/game 39.37
+
+# 18차를 넣은 평균, run 52051207665
+
+  safe:weights/value.bin+pool/r18fleet.bin:64:8:8 vs miser: games 1000 score 84.65% 95% CI [82.70,86.60] (pairs) ms/move 69.309 / 13.622 turns 128.1 A-holds/game 44.40
+  safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8 vs miser: games 1000 score 81.10% 95% CI [78.95,83.25] (pairs) ms/move 87.096 / 22.001 turns 129.8 A-holds/game 45.59
+  safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r18fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 50.75% 95% CI [48.13,53.37] (pairs) ms/move 60.435 / 62.800 turns 133.1 A-holds/game 39.30
+  safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 52.40% 95% CI [49.69,55.11] (pairs) ms/move 52.852 / 48.599 turns 133.5 A-holds/game 40.18
+  safe:weights/r6pool.bin+pool/r14fleet.bin+pool/r18fleet.bin:64:8:8 vs miser: games 1000 score 84.60% 95% CI [82.81,86.39] (pairs) ms/move 64.575 / 11.335 turns 126.2 A-holds/game 44.12
+  safe:weights/value.bin+pool/r18fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 51.55% 95% CI [49.13,53.97] (pairs) ms/move 65.205 / 62.487 turns 133.7 A-holds/game 39.62
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 84.60% 95% CI [82.66,86.54] (pairs) ms/move 67.181 / 12.890 turns 127.9 A-holds/game 43.96
+  safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8 vs miser: games 1000 score 83.60% 95% CI [81.62,85.58] (pairs) ms/move 78.008 / 19.272 turns 127.0 A-holds/game 44.88
+  safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 49.25% 95% CI [46.54,51.96] (pairs) ms/move 64.177 / 59.093 turns 134.0 A-holds/game 40.26
