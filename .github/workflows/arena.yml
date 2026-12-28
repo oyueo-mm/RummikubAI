@@ -16,32 +16,15 @@ jobs:
       matches: ${{ steps.read.outputs.matches }}
       run: ${{ steps.read.outputs.run }}
       tag: ${{ steps.read.outputs.tag }}
-      export: ${{ steps.read.outputs.export }}
       parallel: ${{ steps.read.outputs.parallel }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: read
         run: |
           echo "matches=$(jq -c .matches core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "run=$(jq -r '.weights_run // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "tag=$(jq -r '.weights_tag // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
           echo "parallel=$(jq -r '.parallel // 1' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
-          echo "export=$(jq -r '.export // ""' core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
-  # Prints one trained weight file as base64 so a session can read it through the GitHub API.
-  export:
-    needs: plan
-    if: needs.plan.outputs.export != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ needs.plan.outputs.export }}
-          run-id: ${{ needs.plan.outputs.run }}
-          github-token: ${{ github.token }}
-      # Job logs are public: never print weights that are kept encrypted.
-      - run: '[ "$(head -c 8 value.bin | tr -d "\0")" != Salted__ ]'
-      - run: sha256sum value.bin && echo BEGIN-WEIGHTS && base64 -w 4000 value.bin && echo END-WEIGHTS
   arena:
     needs: plan
     runs-on: ubuntu-24.04-arm # 1.9 times the speed of ubuntu-latest, see bench.yml
@@ -52,14 +35,14 @@ jobs:
       matrix:
         m: ${{ fromJSON(needs.plan.outputs.matches) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # core/weights is stored encrypted.
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/weights.sh
       # Weights land in core/trained/<artifact name>/value.bin.
       - if: needs.plan.outputs.run != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: value-*
           path: core/trained

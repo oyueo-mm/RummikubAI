@@ -20,7 +20,7 @@ jobs:
       ids: ${{ steps.read.outputs.ids }}
       tag: ${{ steps.read.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: read
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,11 +44,11 @@ jobs:
       WORKER: ${{ matrix.i }}
       WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: sh scripts/harness/weights.sh # core/weights is stored encrypted
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - if: fromJSON(needs.plan.outputs.config).weights_run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: value-*
           path: core/trained
@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
@@ -82,7 +82,7 @@ jobs:
           sh scripts/harness/seal.sh open last/*.bin
           ./core/target/release/average value.bin last/*.bin
           sh scripts/harness/seal.sh close value.bin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: value-${{ fromJSON(needs.plan.outputs.config).name }}
           path: value.bin
@@ -97,11 +97,11 @@ jobs:
       matrix:
         against: ['safe:core/weights/value.bin:64:8:8', patient, hoarder, miser]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - env: # core/weights is stored encrypted
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/weights.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: value-${{ fromJSON(needs.plan.outputs.config).name }}
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release

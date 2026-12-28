@@ -15,7 +15,7 @@ jobs:
     outputs:
       config: ${{ steps.read.outputs.config }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: read
         run: echo "config=$(jq -c . core/experiments/dataset.json)" >> "$GITHUB_OUTPUT"
       - env:
@@ -32,7 +32,7 @@ jobs:
       matrix:
         s: ${{ fromJSON(needs.plan.outputs.config).shards }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ fromJSON(needs.plan.outputs.config).tag }}

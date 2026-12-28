@@ -3,7 +3,7 @@
 ## 2026-12-26 신경망을 서버로 옮김 v2.3 (최신)
 
 - `value-net`(매우 어려움)과 대국 리뷰는 Vercel 함수(`server/`, 무료 요금제, 서울)가 계산한다. 페이지에는 가중치가 없다. 나머지 AI와 배치 계산은 기기의 WASM(`research/rummi-data.js`, 가중치 없음)이 한다. 옮길 때는 `research/remote.js`의 `SERVER` 한 줄을 바꾼다. `server/handler.js`는 Request→Response라 다른 곳에서도 돈다.
-- 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 주소마다 하루 4,000국면 제한, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
+- 흐름: `ui/turn.js` `takeTurn` → `research/remote.js`(질문 최대 4개를 한 요청으로, 3번까지 다시 시도, 실패하면 반으로 나눔) → `server/handler.js`(검사, 주소마다 하루 2,000국면, 그중 리뷰 채점은 800국면까지, 답) → `takeAiTurn(..., decision)`이 규칙을 다시 검사한다. 서버로는 두는 쪽이 볼 수 있는 정보만 간다.
 - 서버가 답하지 않으면 "다시 시도" 또는 "어려움 AI로 이어 하기"(`tape.swap`, 전적과 실력 점수에서 뺌). 오늘의 판은 다시 시도만 된다.
 - 가중치는 `core/weights/*.bin.enc`(암호화)로 저장한다. 읽으려면 `WEIGHTS_KEY`를 두고 `sh scripts/harness/weights.sh`. 새 가중치는 `weights.sh close core/weights/NAME.bin`. `*.bin`은 git이 무시한다. Node에서는 `server/weights.mjs`의 `useWeights()`.
 - `belief-net`은 웹에서 뺐다(`PAGE_MODELS`). 한 수가 최대 24초라 무료 계산량을 너무 많이 쓴다. Node에서는 그대로 쓴다.
@@ -11,6 +11,12 @@
 - **저장소를 옮김(2026-12-26):** 옛 태그와 닫힌 PR에 남은 가중치를 숨기려고 이 저장소를 새로 만들었다. 옛 저장소는 `RummikubAI-old`(비공개)이고, 그 전의 실행 기록, PR, 릴리스 링크는 그쪽 것이라 밖에서는 열리지 않는다. 비밀값은 `WEIGHTS_KEY`와 `VERCEL_TOKEN`만 옮겼다(Modal을 다시 쓰려면 `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` 필요).
 - 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 - **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
+
+## 2026-12-28 AI 파일 보호 점검과 강화
+
+- **점검(키 없는 공격자 기준):** 공개 레포 전체 445커밋·25개 브랜치·태그, 릴리스 자산 52개, 끝난 CI 로그, 사이트, AI 서버에서 키와 평문 가중치는 나오지 않았다. 옛 프리릴리스와 positions-r2l60은 404, 옛 레포는 비공개. 암호는 AES-256-CBC, PBKDF2 20만 번, 파일마다 소금, 64자 무작위 키라 대입은 불가능하다. CBC라 변조 검출은 없지만 비밀 유지와는 무관하다.
+- **막은 것:** 서버는 둔 수만 돌려주고 승률(`value`)은 리뷰 채점에만 준다. 주소당 하루 2,000국면, 채점은 800국면(`server/handler.js`). 모든 액션을 커밋 번호로 고정하고 Vercel 도구도 69.10.0으로 고정했다. 비밀값은 그것을 쓰는 단계에만 준다(`server.yml`, `modal.yml`). CI 브라우저 작업은 설치가 끝난 뒤에 가중치를 연다. 가중치를 공개 로그에 출력하던 `arena.yml`의 `export` 작업과 `fetch-weights.mjs`를 없앴다. `tests/server.test.js`가 저장소의 가중치 파일이 모두 암호문인지, 키가 어떤 파일에도 없는지 검사한다.
+- **남은 한계:** 서버의 답을 대량으로 모아 흉내 내는 것은 완전히 막을 수 없다. 주소를 바꿔 가며 물으면 하루 상한은 계정 전체 CPU 30분(약 9,000국면)뿐이다. 키 하나가 모든 차수를 지킨다.
 
 ## 2026-12-28 2인전 AI의 4인전 실력 (측정만)
 
