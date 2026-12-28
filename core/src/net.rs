@@ -185,6 +185,12 @@ impl Net {
         }
         n
     }
+    /// Adds a network of the same file: to the average, or for the end when it uses the inputs that only exist once the bag is empty.
+    pub fn join(&mut self, n: Net) {
+        if !n.sees_foe || self.sees_foe { self.more.push(n); } else {
+            match &mut self.end { Some(e) => e.more.push(n), None => self.end = Some(Box::new(n)) }
+        }
+    }
     /// `a.bin+b.bin` loads both and averages their estimates, and so does one file that holds several (bundle.rs).
     /// `a.bin*4` also averages over 4 ways to exchange the colours (at most 24), `+` first: `a.bin*4+b.bin`.
     /// `a.bin@b.bin`: b decides once the bag is empty.
@@ -215,8 +221,9 @@ impl Net {
         }
         if w.len() > NP && w.len() % NP == 0 {
             let mut nets = w.chunks(NP).map(|c| Net::new(c.to_vec(), vec![]));
-            let net = nets.next().unwrap();
-            return Net::new(net.w, nets.collect());
+            let mut net = nets.next().unwrap();
+            for n in nets { net.join(n); }
+            return net;
         }
         // Files from before some inputs were added: those inputs start with no effect.
         for old in [NF_V1, NF_V2, NF_V3, NF_V4] {

@@ -19,12 +19,12 @@ fn st() -> &'static mut State {
 #[no_mangle] pub extern "C" fn weights_ptr() -> *mut i16 { &raw mut RAW as *mut i16 }
 #[no_mangle] pub extern "C" fn weights_len() -> usize { NP }
 /// Call after filling the weight buffer with fixed-point values of step `scale`. Network 0 replaces what was loaded;
-/// the ones after it are averaged with it (`Net::more`).
+/// the ones after it are averaged with it, or judge the game once the bag is empty (`Net::join`).
 #[no_mangle] #[allow(static_mut_refs)]
 pub extern "C" fn load_weights(scale: f32, index: usize) {
     let s = st();
     let w = (0..NP).map(|i| unsafe { RAW[i] } as f32 * scale).collect();
-    if index == 0 { s.net = Net::new(w, vec![]); } else { s.net.more.push(Net::new(w, vec![])); }
+    if index == 0 { s.net = Net::new(w, vec![]); } else { s.net.join(Net::new(w, vec![])); }
 }
 
 fn counts(b: &[u8]) -> Counts { b[..NT].try_into().unwrap() }
@@ -54,7 +54,7 @@ pub extern "C" fn decide(worlds: i32, keep: u32, horizon: u32, prior: f32, margi
         s.value = v[i].min(1.0);
         s.ag.cands.get(i).copied()
     } else if horizon == 0 {
-        let (mv, v) = if o.bag_n == 0 { crate::endgame::look_ahead(&mut s.ag, &s.net, &o, &[keep as usize]) } else {
+        let (mv, v) = if o.bag_n == 0 { crate::endgame::play_out(&mut s.ag, &s.net, &o, keep as usize) } else {
             s.ag.choose_safe(&s.net, &o, worlds as usize, keep as usize, &mut Rng::new(seed as u64))
         };
         s.value = v;
