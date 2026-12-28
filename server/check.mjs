@@ -13,7 +13,7 @@ for(const seed of [81,82,83]){
   const game=createGame(seed);
   while(!game.finished){
     const obs=playerObservation(game);
-    if(game.active){const far=await remote.plan(obs,'value-net'),own=corePlan(obs,CORE_MODELS['value-net']);turns++;if(JSON.stringify(far.plan)!==JSON.stringify(own.plan)||Math.abs(far.value-own.value)>1e-3)wrong++;}
+    if(game.active){const far=await remote.plan(obs,'value-net'),own=corePlan(obs,CORE_MODELS['value-net']);turns++;if(JSON.stringify(far.plan)!==JSON.stringify(own.plan)||'value' in far)wrong++;}
     takeAiTurn(game,game.active,game.active?'value-net':'exact-max');
   }
 }

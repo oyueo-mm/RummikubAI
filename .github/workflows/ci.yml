@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # core/weights is stored encrypted.
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
@@ -34,12 +34,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # core/weights is stored encrypted.
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/weights.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: npm test
@@ -60,15 +60,15 @@ jobs:
       matrix:
         engine: ${{ fromJSON(inputs.engine && format('["{0}"]', inputs.engine) || '["chromium","firefox","webkit"]') }}
     steps:
-      - uses: actions/checkout@v4
-      # core/weights is stored encrypted.
-      - env:
-          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
-        run: sh scripts/harness/weights.sh
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install --with-deps ${{ matrix.engine }}
+      # core/weights is stored encrypted; opened only after the installs, whose scripts could read it.
+      - env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/weights.sh
       - run: npm run test:browser -- "$ONLY"
         env:
           ONLY: ${{ inputs.only }}

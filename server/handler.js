@@ -5,8 +5,9 @@ import {CORE_MODELS,answerQuestion,isTable,startCore,weightsTag} from '../resear
 import {MAX_ASKS} from '../research/remote.js';
 /** The only model that is served: Belief Net can take longer than a free server allows. */
 const MODEL='value-net',NT=53,HEAD=2*NT+8,MAX_BODY=4000;
-/** Positions one visitor may ask about in a day: a game with its review needs about 100. */
-export const DAILY=4000;
+/** Positions one visitor may ask about in a day: a game with its review needs about 100. Phones of one carrier can share an address.
+ *  Grades (`judge`) say how good a position is, which is what someone copying the network would collect, so they have a smaller allowance. */
+export const DAILY=2000,JUDGED=800;
 
 class Refusal extends Error{constructor(status,code){super(code);this.status=status;}}
 const demand=condition=>{if(!condition)throw new Refusal(400,'bad-question');};
@@ -29,12 +30,13 @@ export function checkAsk(ask){
 const short=x=>typeof x==='number'?Math.round(x*1e4)/1e4:x;
 function answer({question,config,judging}){
   const {play,...numbers}=answerQuestion(question,config,judging);
+  if(!judging)delete numbers.value; // the page only needs the move
   return{play:play&&Array.from(play).join(''),...Object.fromEntries(Object.entries(numbers).map(([k,x])=>[k,short(x)]))};
 }
 
 /** `spend(who, n)` counts n more positions for a visitor and resolves to the day's total; `origins` are the pages that may ask;
  *  `budget` (budget.js) stops the server before the free plan is used up. */
-export function createHandler({origins,spend=async()=>0,whoIs=async()=>'',daily=DAILY,budget={open:()=>true,settle:async()=>true},log=console}){
+export function createHandler({origins,spend=async()=>0,whoIs=async()=>'',daily=DAILY,judged=JUDGED,budget={open:()=>true,settle:async()=>true},log=console}){
   return async request=>{
     const origin=request.headers.get('origin'),headers={'content-type':'application/json','cache-control':'no-store',vary:'origin',...(origins.includes(origin)?{'access-control-allow-origin':origin}:{})};
     const reply=(status,body)=>new Response(JSON.stringify(body),{status,headers});
@@ -48,7 +50,8 @@ export function createHandler({origins,spend=async()=>0,whoIs=async()=>'',daily=
       demand(body?.v===1&&Array.isArray(body.asks)&&body.asks.length>0&&body.asks.length<=MAX_ASKS);
       const asks=body.asks.map(checkAsk);
       if(!budget.open())throw new Refusal(503,'resting');
-      if(await spend(await whoIs(request),asks.length)>daily)throw new Refusal(429,'too-many');
+      const who=await whoIs(request),grades=asks.filter(ask=>ask.judging).length;
+      if(await spend(who,asks.length)>daily||grades&&await spend('judge '+who,grades)>judged)throw new Refusal(429,'too-many');
       const answers=asks.map(answer);
       // Without a working counter nobody knows how much is left, so then the server rests too.
       if(!await settle())throw new Refusal(503,'resting');

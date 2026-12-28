@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import fs from 'node:fs';import {execFileSync} from 'node:child_process';
 import {createGame,playerObservation,takeAiTurn} from '../engine.js';
 import {CORE_MODELS,coreJudge,corePlan,encodeQuestion,weightsTag} from '../research/rummi-core.js';
 import {MAX_ASKS,ServerError,createRemote} from '../research/remote.js';
@@ -22,7 +22,7 @@ test('the server gives the same moves and grades as the AI on this machine',asyn
   const {remote,sizes}=connect(),list=[...positions(3,['value-net','exact-max']),...positions(4,['strategic-plus','value-net'])];assert.ok(list.length>15);
   const near=(a,b)=>a===b||Math.abs(a-b)<=5.1e-5;
   const plans=await Promise.all(list.map(obs=>remote.plan(obs,'value-net')));
-  list.forEach((obs,i)=>{const own=corePlan(obs,CORE_MODELS['value-net']);assert.deepEqual(plans[i].plan,own.plan);assert.ok(near(plans[i].value,own.value));assert.equal(plans[i].engine,weightsTag());});
+  list.forEach((obs,i)=>{const own=corePlan(obs,CORE_MODELS['value-net']);assert.deepEqual(plans[i].plan,own.plan);assert.ok(!('value' in plans[i]),'a move comes without its value');assert.equal(plans[i].engine,weightsTag());});
   assert.ok(sizes.every(n=>n<=MAX_ASKS)&&sizes[0]===MAX_ASKS,'questions share requests');
   const laid=list.map(obs=>corePlan(obs,CORE_MODELS['exact-max']).plan),graded=await Promise.all(list.map((obs,i)=>{const left=new Set(laid[i]?.remaining.map(t=>t.id));return remote.judge(obs,laid[i]?obs.rack.filter(t=>!left.has(t.id)):[]);}));
   list.forEach((obs,i)=>{const left=new Set(laid[i]?.remaining.map(t=>t.id)),own=coreJudge(obs,laid[i]?obs.rack.filter(t=>!left.has(t.id)):[]);assert.deepEqual(graded[i].plan,own.plan);for(const k of ['value','mine','second','risk','mineRisk','options'])assert.ok(near(graded[i][k],own[k]),k);});
@@ -49,6 +49,9 @@ test('the allowances of a visitor, a day and 30 days end the answers',async()=>{
   const obs=positions(3,['greedy','greedy'])[1];let used=0;
   const {remote}=connect({daily:3,whoIs:async()=>'a',spend:async(who,n)=>used+=n});
   await remote.plan(obs,'value-net');await assert.rejects(Promise.all([1,2,3].map(()=>remote.plan(obs,'value-net'))),e=>e instanceof ServerError&&e.code==='too-many');
+  const spent=new Map(),visitor=connect({daily:9,judged:2,whoIs:async()=>'a',spend:async(who,n)=>{spent.set(who,(spent.get(who)||0)+n);return spent.get(who);}}).remote;
+  for(let i=0;i<2;i++)await visitor.judge(obs,[]);await assert.rejects(visitor.judge(obs,[]),e=>e.code==='too-many','grades have a smaller allowance');
+  await visitor.plan(obs,'value-net');
   let reads=0;const counts={},budget=(more={})=>createBudget({database:'db',id:'x',cpu:()=>clock,day:1000,month:1500,now:()=>new Date(date),send:async(url,o)=>{if(!o.method){reads++;return Response.json(Object.fromEntries(Object.entries(counts).map(([k,v])=>[k.slice(2,-5),v])));}const key=url.slice(7);return Response.json(counts[key]=(counts[key]||0)+JSON.parse(o.body)['.sv'].increment);},...more});
   let clock=400,date='2027-01-30T01:00:00Z';const one=budget(),server=connect({budget:one});
   await server.remote.plan(obs,'value-net');clock=900;await server.remote.plan(obs,'value-net');assert.deepEqual(counts,{'x/d-2027-01-30.json':900});assert.equal(reads,1,'the days before are read once');
@@ -67,6 +70,13 @@ test('a lost answer is asked again, a heavy request in halves, and a dead server
   calls=[];const dead=over(0);await assert.rejects(dead.plan(obs,'value-net'),e=>e.code==='unreachable');assert.equal(calls.length,3);
   const [a,b]=positions(4,['greedy','greedy']),{seed}=ask(a),picky=createRemote({server:'x',wait:async()=>{},send:async(url,o)=>o.body.includes('"seed":'+seed+',')?new Response('',{status:400}):post(handler,o.body)});
   const [refused,fine]=await Promise.allSettled([picky.plan(a,'value-net'),picky.plan(b,'value-net')]);assert.equal(refused.reason.code,'unreachable');assert.equal(fine.status,'fulfilled','one refused question does not take the others with it');
+});
+test('every weight file in the repository is encrypted',()=>{
+  const root=new URL('../',import.meta.url),files=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
+  assert.deepEqual(files.filter(name=>/\.(bin|part|npy|npz|safetensors|onnx|pt)$/.test(name)),[]);
+  const sealed=files.filter(name=>name.endsWith('.enc'));assert.ok(sealed.length>=3);
+  for(const name of sealed)assert.equal(fs.readFileSync(new URL(name,root)).subarray(0,8).toString('latin1'),'Salted__',name);
+  const key=process.env.WEIGHTS_KEY;if(key)for(const name of files)assert.ok(!fs.readFileSync(new URL(name,root)).includes(key),'the key is in '+name);
 });
 test('the published files hold no weights',()=>{
   const data=fs.readFileSync(new URL('../research/rummi-data.js',import.meta.url),'utf8');assert.ok(!/WEIGHT/.test(data)&&data.length<400000);
