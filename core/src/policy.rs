@@ -37,22 +37,40 @@ impl Agent {
     }
     fn eval_with(&mut self, net: &Net, o: &Obs, singles: u64, left: usize) -> f32 {
         let foe = if net.sees_foe && o.bag_n == 0 { Some(self.foe_left(o)) } else { None };
+        self.eval_foe(net, o, singles, left, foe)
+    }
+    fn eval_foe(&mut self, net: &Net, o: &Obs, singles: u64, left: usize, foe: Option<usize>) -> f32 {
         features(o, singles, left, foe, &mut self.f);
         net.value(&self.f)
     }
     /// With an empty bag: tiles the opponent would keep after their largest play against our afterstate `o`.
     pub fn foe_left(&mut self, o: &Obs) -> usize { self.left(&crate::endgame::turned(o, o.unseen())) }
 
+    /// `foe_left` after each of our `plays` from `o`: they share most of the work.
+    fn foe_left_after(&mut self, o: &Obs, plays: &[Counts]) -> Vec<usize> {
+        if !o.opp_opened { return plays.iter().map(|m| { let mut a = o.clone(); for t in 0..NT { a.hand[t] -= m[t]; a.table[t] += m[t]; } self.foe_left(&a) }).collect(); }
+        let foe = o.unseen();
+        let both: Counts = std::array::from_fn(|t| foe[t] + plays.iter().map(|m| m[t]).max().unwrap_or(0));
+        let jobs: Vec<Job> = plays.iter().map(|m| Job { w: [1; NT], lo: *m, hi: std::array::from_fn(|t| m[t] + foe[t]), floor: total(m) as i32 }).collect();
+        self.solver.solve_many(&o.table, &both, &jobs, &mut self.found);
+        plays.iter().zip(&self.found).map(|(m, x)| total(&foe) + total(m) - x.as_ref().unwrap().0 as usize).collect()
+    }
+
     /// Value of drawing: average over the unseen tile we might get.
-    pub fn draw_value(&mut self, net: &Net, o: &Obs) -> f32 { self.draw_value_from(net, o, 0) }
+    pub fn draw_value(&mut self, net: &Net, o: &Obs) -> f32 { self.draw_value_from(net, o, 0, None) }
     /// `known`: hand tiles that are known to fit on the table now.
-    fn draw_value_from(&mut self, net: &Net, o: &Obs, known: usize) -> f32 {
+    fn draw_value_from(&mut self, net: &Net, o: &Obs, known: usize, foe: Option<usize>) -> f32 {
         if ends_by_passing(o) {
             return match penalty(&o.hand).cmp(&penalty(&o.unseen())) { Ordering::Less => 1.0, Ordering::Equal => 0.5, Ordering::Greater => 0.0 };
         }
         let mut a = o.clone();
         a.streak = a.streak.saturating_add(1);
-        if o.bag_n == 0 { a.passes += 1; return self.eval(net, &a); }
+        if o.bag_n == 0 {
+            a.passes += 1;
+            if foe.is_none() { return self.eval(net, &a); }
+            let (s, left) = (self.solver.playable_singles(&a.table), self.left(&a));
+            return self.eval_foe(net, &a, s, left, foe);
+        }
         a.bag_n -= 1; a.passes = 0;
         let u = o.unseen();
         let singles = self.solver.playable_singles(&o.table);
@@ -142,6 +160,14 @@ impl Agent {
             order.sort_by(|&a, &b| rough[b].total_cmp(&rough[a]));
             for &i in &order[exact..] { skip[i] = true; }
         }
+        // What the opponent would keep after each play that is judged exactly, and last after a pass.
+        let mut foes = vec![];
+        if net.sees_foe && o.bag_n == 0 && c.first().map_or(true, |m| total(m) < hand) {
+            let mut plays: Vec<Counts> = c.iter().zip(&skip).filter(|x| !x.1).map(|x| *x.0).collect();
+            plays.push([0; NT]);
+            foes = self.foe_left_after(o, &plays);
+        }
+        let mut next = foes.iter().copied();
         // One shared pass pays when the plays have much in common: without jokers.
         let mut after = vec![];
         let shared = c.len() <= exact && o.hand[JOKER] + o.table[JOKER] == 0;
@@ -151,9 +177,10 @@ impl Agent {
             if skip[i] { return -1.0; }
             let a = after_play(o, m);
             let singles = if shared { after[i] } else { self.solver.playable_singles(&a.table) };
-            self.eval_with(net, &a, singles, left)
+            let foe = next.next();
+            self.eval_foe(net, &a, singles, left, foe)
         }).collect();
-        v.push(if v.first() == Some(&2.0) { 0.0 } else { self.draw_value_from(net, o, if o.opened { most } else { 0 }) });
+        v.push(if v.first() == Some(&2.0) { 0.0 } else { self.draw_value_from(net, o, if o.opened { most } else { 0 }, foes.last().copied()) });
         self.cands = c;
         v
     }

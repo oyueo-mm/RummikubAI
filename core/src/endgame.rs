@@ -20,7 +20,11 @@ pub const WORK: usize = 120_000;
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
 pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option<Counts>, f32) {
-    let net = net.end.as_deref().unwrap_or(net);
+    follow(ag, net.end.as_deref().unwrap_or(net), o, keep, f32::INFINITY)
+}
+
+/// Stops at the first move worth more than `enough`: the player before would not let it come to this, so how much more does not matter.
+fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], enough: f32) -> (Option<Counts>, f32) {
     ag.followed.clear();
     let mut v = if keep.is_empty() { ag.evaluate_best(net, o, EXACT) } else { ag.evaluate_best(net, o, 4 * EXACT) };
     let cands = ag.cands.clone();
@@ -29,7 +33,7 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
     let mut order: Vec<usize> = (0..v.len()).collect();
     order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
     let start = ag.solver.work;
-    let mut followed = vec![];
+    let (mut followed, mut best) = (vec![], 0.0f32);
     for (rank, &i) in order.iter().enumerate() {
         if v[i] < 0.0 { continue; }
         if rank >= keep[0] || rank >= 2 && ag.solver.work - start > ag.work { v[i] = -1.0; continue; }
@@ -38,7 +42,9 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
             None if ends_by_passing(o) => continue, // already exact
             None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }
         };
-        v[i] = 1.0 - look_ahead(ag, net, &turned(&a, o.unseen()), &keep[1..]).1;
+        v[i] = 1.0 - follow(ag, net, &turned(&a, o.unseen()), &keep[1..], 1.0 - best).1;
+        if v[i] > enough { return (cands.get(i).copied(), v[i]); }
+        best = best.max(v[i]);
         followed.push((cands.get(i).copied(), v[i]));
     }
     ag.followed = followed;
@@ -52,7 +58,7 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
             let a = match cands.get(i) { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
             if goes_out(&mut ag.solver, &a, &hand) { continue; }
             saved += 1;
-            v[i] = 1.0 - look_ahead(ag, net, &turned(&a, hand), &keep[1..]).1;
+            v[i] = 1.0 - follow(ag, net, &turned(&a, hand), &keep[1..], f32::INFINITY).1;
         }
     }
     let b = argmax(&v);
