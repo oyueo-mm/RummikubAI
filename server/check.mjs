@@ -12,7 +12,9 @@ let health;for(let good=0,tries=0;good<10;tries++){
   if(tries>=90)throw Error('health: '+health.status+' '+health.body.slice(0,200));
   await new Promise(done=>setTimeout(done,1000));
 }
-const send=async(url,o)=>{const began=performance.now(),reply=await fetch(url,{...o,headers:{origin}});times.push(performance.now()-began);if(!reply.ok)console.log('status',reply.status,(await reply.clone().text()).slice(0,200));return reply;};
+// Vercel's firewall lets one address ask 120 times a minute (SECURITY.md); a deploy check must stay below that.
+let next=0;const turn=()=>{const now=performance.now(),at=Math.max(now,next);next=at+550;return new Promise(done=>setTimeout(done,at-now));};
+const send=async(url,o)=>{await turn();const began=performance.now(),reply=await fetch(url,{...o,headers:{origin}});times.push(performance.now()-began);if(!reply.ok)console.log('status',reply.status,(await reply.clone().text()).slice(0,200));return reply;};
 const remote=createRemote({server,send});let turns=0,wrong=0;
 for(const seed of [81,82,83]){
   const game=createGame(seed);
