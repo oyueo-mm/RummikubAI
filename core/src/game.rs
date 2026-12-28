@@ -217,5 +217,29 @@ pub fn candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
     }
 }
 
+/// Adds to the `candidates` in `out` (after the opening) what lies between them: small ones without one of their tiles and
+/// pairs of tiles that fit alone. For when all of `candidates` are bad: together they cost about as much again.
+pub fn more_candidates(s: &mut Solver, o: &Obs, out: &mut Vec<Counts>) {
+    if !o.opened { return; }
+    let singles = s.playable_singles(&o.table);
+    let alone: Vec<usize> = (0..NT).filter(|&t| o.hand[t] > 0 && singles >> t & 1 == 1).collect();
+    let mut new = vec![];
+    for (i, &a) in alone.iter().enumerate() {
+        for &b in &alone[i..] {
+            let mut m = [0u8; NT];
+            m[a] += 1; m[b] += 1;
+            if m[a] <= o.hand[a] { new.push(m); }
+        }
+    }
+    for m in out.iter().filter(|m| (3..=7).contains(&total(m))) {
+        for t in (0..NT).filter(|&t| m[t] > 0) { let mut x = *m; x[t] -= 1; new.push(x); }
+    }
+    for m in new {
+        if out.contains(&m) { continue; }
+        let all: Counts = std::array::from_fn(|t| o.table[t] + m[t]);
+        if s.solve(&all, &[0; NT], &[1; NT], false).is_some() { out.push(m); }
+    }
+}
+
 /// As many tiles as possible, then the highest values, in the small numbers `solve_many` wants.
 pub const MOST: [i16; NT] = { let mut w = [600; NT]; let mut t = 0; while t < JOKER { w[t] += (t % 13) as i16 + 1; t += 1; } w };
