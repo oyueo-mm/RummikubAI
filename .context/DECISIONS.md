@@ -297,9 +297,9 @@
 ## 2026-12-28 · 클라우드 체험 서버가 학습에 끼어드는 방법
 
 - **채택:** 어떤 리눅스 서버든 `scripts/harness/outside.sh join` 하나로 돌고 있는 `fleet.yml`에 들어온다. 서버는 8000번 포트로 잠근 가중치를 내놓고, GitHub의 0번 작업이 가져와 다른 작업과 나누고 모두의 평균을 돌려준다.
-- **보안:** 바깥 서버는 `WEIGHTS_KEY`도 GitHub 권한도 받지 않는다. `OUTSIDE_KEY`는 그 학습에 쓰는 신경망만 연다(배포한 신경망이 들어갈 수 있다). 학습 이름을 넣은 확인 코드가 맞지 않으면 버린다. 응답이 없는 서버의 가중치는 평균에서 뺀다.
+- **보안:** 바깥 서버에는 어떤 비밀값도 넣지 않는다. 서버가 스스로 키 한 쌍을 만들어 공개키만 보여 주고, 0번 작업이 그 학습에만 쓰는 키를 공개키로 잠가 준다. 이 키는 `WEIGHTS_KEY`에서 한 방향으로 만들므로 새도 그 학습의 신경망만 열린다(배포한 신경망이 들어갈 수 있다). `fleet.json`에 공개키의 지문을 적어 다른 서버가 끼어들지 못하게 한다. 학습 이름을 넣은 확인 코드가 맞지 않는 가중치는 버리고, 응답이 없는 서버의 가중치는 평균에서 뺀다.
 - **비용:** `HOURS`가 지나면 스스로 꺼진다. 무료 금액 안에서 시간을 정하고, 유료 계정으로 올리지 않는다.
-- **쓰는 법:** 비밀값 `OUTSIDE_KEY`(`openssl rand -hex 32`, `WEIGHTS_KEY`와 달라야 함)를 저장소에 등록한다. 새 우분투 24.04 서버(ARM 권장, 8000번 열기)의 시작 스크립트에 아래를 넣고, `fleet.json`에 `"outside": ["http://주소:8000"]`을 적는다. `ID`는 그 목록에서의 차례(0부터)다.
-  `apt-get update && apt-get install -y curl && curl -fsSLo o.sh https://raw.githubusercontent.com/oyueo-mm/RummikubAI/main/scripts/harness/outside.sh && OUTSIDE_KEY=… ID=0 HOURS=… sh o.sh join`
+- **쓰는 법:** 새 우분투 24.04 서버(8000번 열기)의 시작 스크립트에 아래를 넣는다. 화면에 나온 지문을 `fleet.json`의 `"outside": ["http://주소:8000#지문"]`에 적는다. `ID`는 그 목록에서의 차례(0부터)다.
+  `apt-get update && apt-get install -y curl && curl -fsSLo /root/o.sh https://raw.githubusercontent.com/oyueo-mm/RummikubAI/main/scripts/harness/outside.sh && ID=0 HOURS=… sh /root/o.sh join`
 - **확인:** 한 컴퓨터에서 GitHub를 흉내 내어 들어오기, 주고받기, 없는 서버 건너뛰기, 고친 파일과 다른 학습의 파일 거절을 확인했다. 실제 클라우드와 실제 `fleet.yml`에서는 미실행.
 - **자원(정가와 문서로 계산, 속도는 미측정):** Google Cloud 체험 300달러는 ARM 8코어(시간당 약 0.30달러)로 GitHub 서버 2대분을 약 40일. Azure 학생 100달러는 4코어 ARM(약 0.12달러)으로 1대분을 약 한 달, 코어 한도가 4~6개이고 고를 수 있는 서버가 계정마다 다르다. Daytona 200달러(10코어까지)와 E2B 100달러(8코어 10개, 한 번에 1시간)는 AI 샌드박스 회사라 우리 용도로 써도 되는지 먼저 물어야 하고 `outside.sh`를 그대로 쓸 수 있는지도 모른다. AWS 200달러는 무료 계정이 2코어 이하만 허용해 작다. Kaggle은 비상업 개인 용도만 허용하고 자원 농장식 사용을 금지한다고 전해져(원문은 못 읽음) 광고 수익을 계획하는 이 프로젝트에는 쓰지 않는다.

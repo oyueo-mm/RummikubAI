@@ -44,7 +44,6 @@ jobs:
       TAG: ${{ needs.plan.outputs.tag }}
       WORKER: ${{ matrix.i }}
       WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
-      OUTSIDE_KEY: ${{ matrix.i == 0 && secrets.OUTSIDE_KEY || '' }} # only worker 0 talks to machines outside GitHub
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
