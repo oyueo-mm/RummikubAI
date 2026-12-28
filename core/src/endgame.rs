@@ -46,6 +46,8 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
 /// Our afterstate of a pass, which is the first in a row.
 pub fn passed(o: &Obs) -> Obs { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }
 
+/// Most parts of a hand that `proven` goes through for a defence.
+const PARTS: usize = 1 << 17;
 /// `look_ahead` that leaves to `proof` what it can settle with at most `budget` work per question: a proven win is played,
 /// a move that proves to lose is given up for the next best one, and a proven draw is taken when the network expects less.
 pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize) -> (Option<Counts>, f32) {
@@ -67,6 +69,8 @@ pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize)
         Some(None) => return (m, 0.0), // lost against best play: the network's move asks the most of the opponent
         _ => None,
     };
+    // Every move looked at lets the opponent go out at once: ask about all that there are.
+    if v <= 0.0 { if let Some(r) = p.defence(&o.hand, &foe, PARTS) { let m = laid(r); return (Some(m), weigh(ag, net, &after_play(o, &m), foe).max(draw.map_or(0.0, |_| 0.5))); } }
     let mut others = ag.followed.clone();
     others.retain(|x| x.0 != m);
     others.sort_by(|a, b| b.1.total_cmp(&a.1));

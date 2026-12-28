@@ -6,6 +6,8 @@
 //! with as many runs as possible is never worse, so max(0, p - q) runs are new and the state becomes (p, s + new, new).
 //! A state with no fewer runs, no more short ones and no more jokers used makes another one unnecessary.
 use crate::solver::{Counts, JOKER};
+use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::sync::OnceLock;
 
 /// Up to this many tiles off the table every spare joker finds a place, so using at most the jokers there are is enough.
@@ -44,45 +46,80 @@ fn runs() -> &'static Vec<[Vec<u64>; 3]> {
     }).collect())
 }
 
+/// Numbers 1 to 6 and, from the other end, 13 to 7 are done apart and joined. Questions about parts of the same hand share
+/// most of their halves, so these are kept.
+const CUT: usize = 6;
+/// States kept before the halves are forgotten, 8 MB.
+const ROOM: usize = 1 << 20;
 #[derive(Default)]
-pub struct Cover { now: Vec<u64>, next: Vec<u64> }
+pub struct Cover { now: Vec<u64>, next: Vec<u64>, halves: [HashMap<u64, (u32, u32), BuildHasherDefault<Mix>>; 2], states: Vec<u64> }
+/// Quick hash of one number, for a set of tiles.
+#[derive(Default)]
+pub struct Mix(u64);
+impl Hasher for Mix {
+    fn finish(&self) -> u64 { self.0 }
+    fn write(&mut self, _: &[u8]) { unreachable!() }
+    fn write_u128(&mut self, x: u128) { self.write_u64(x as u64 ^ ((x >> 64) as u64).wrapping_mul(0xff51_afd7_ed55_8ccd)); }
+    fn write_u64(&mut self, x: u64) { let y = x.wrapping_mul(0x9e37_79b9_7f4a_7c15); self.0 = y ^ y >> 29; }
+}
 impl Cover {
     /// Whether the full set without `off` can be split into melds. `off` holds at most `DENSE` tiles.
     pub fn without(&mut self, off: &Counts) -> bool {
         debug_assert!(off.iter().map(|&x| x as usize).sum::<usize>() <= DENSE);
-        (0..=2 - off[JOKER] as u64).any(|jokers| self.with(off, jokers))
+        if self.states.len() > ROOM { self.states.clear(); for h in &mut self.halves { h.clear(); } }
+        // Most sets need no joker, and the fewer are allowed the fewer states there are.
+        (0..=2 - off[JOKER] as u64).any(|jokers| {
+            let (a, b) = (self.half(off, 0, jokers), self.half(off, 1, jokers));
+            let v = &self.states;
+            v[a.0 as usize..a.1 as usize].iter().any(|&a| v[b.0 as usize..b.1 as usize].iter().any(|&b| joins(a, b, jokers)))
+        })
     }
-    fn with(&mut self, off: &Counts, jokers: u64) -> bool {
-        let t = runs();
+    /// The states at the cut, reached from 1 (0) or from 13 (1) with up to `jokers`.
+    fn half(&mut self, off: &Counts, side: usize, jokers: u64) -> (u32, u32) {
+        let number = |v: usize| (0..4).fold(0, |a, c| a << 2 | off[c * 13 + v] as u64);
+        let key = if side == 0 { (0..CUT).fold(jokers, |a, v| a << 8 | number(v)) } else { (CUT..13).fold(jokers, |a, v| a << 8 | number(v)) };
+        if let Some(&x) = self.halves[side].get(&key) { return x; }
         self.now.clear();
         self.now.push(START);
-        for v in 0..13 {
-            let x = (0..4).fold(0, |a, c| a * 3 + 2 - off[c * 13 + v] as usize);
-            self.next.clear();
-            for &st in &self.now {
-                let (s, r, q, used) = (st & M, st >> 16 & M, M - (st >> 32 & M), st >> 48);
-                for j in 0..=jokers - used {
-                    // Short runs need a tile each at the next number: two, or three with the last joker.
-                    let cap = 0x2222 + if used + j == 1 { 0x1111 } else { 0 };
-                    for &p in &t[x][j as usize] {
-                        if (p + H - r) & H != H { continue; }
-                        let d = p + H - q;
-                        let new = d & (((d & H) >> 3) * 7);
-                        if (cap + H - (new + s)) & H != H { continue; }
-                        let e = p + H - cap;
-                        let kept = p - (e & (((e & H) >> 3) * 7));
-                        let n = new + ((new + s) << 16) + ((M - kept) << 32) + ((used + j) << 48);
-                        if self.next.iter().any(|&a| no_worse(a, n)) { continue; }
-                        self.next.retain(|&a| !no_worse(n, a));
-                        self.next.push(n);
-                    }
+        for i in 0..if side == 0 { CUT } else { 13 - CUT } { self.step(off, if side == 0 { i } else { 12 - i }, jokers); }
+        let from = self.states.len() as u32;
+        self.states.extend(&self.now);
+        let x = (from, self.states.len() as u32);
+        self.halves[side].insert(key, x);
+        x
+    }
+    /// Goes on by the number `v`.
+    fn step(&mut self, off: &Counts, v: usize, jokers: u64) {
+        let x = (0..4).fold(0, |a, c| a * 3 + 2 - off[c * 13 + v] as usize);
+        self.next.clear();
+        for &st in &self.now {
+            let (s, r, q, used) = (st & M, st >> 16 & M, M - (st >> 32 & M), st >> 48);
+            for j in 0..=jokers - used {
+                // Short runs need a tile each at the next number: two, or three with the last joker.
+                let cap = 0x2222 + if used + j == 1 { 0x1111 } else { 0 };
+                for &p in &runs()[x][j as usize] {
+                    if (p + H - r) & H != H { continue; }
+                    let d = p + H - q;
+                    let new = d & (((d & H) >> 3) * 7);
+                    if (cap + H - (new + s)) & H != H { continue; }
+                    let e = p + H - cap;
+                    let kept = p - (e & (((e & H) >> 3) * 7));
+                    let n = new + ((new + s) << 16) + ((M - kept) << 32) + ((used + j) << 48);
+                    if self.next.iter().any(|&a| no_worse(a, n)) { continue; }
+                    self.next.retain(|&a| !no_worse(n, a));
+                    self.next.push(n);
                 }
             }
-            if self.next.is_empty() { return false; }
-            std::mem::swap(&mut self.now, &mut self.next);
         }
-        self.now.iter().any(|a| a & 0xffff_ffff == 0)
+        std::mem::swap(&mut self.now, &mut self.next);
     }
+}
+/// Whether the runs that reach the cut from both sides make whole ones. A short run goes on with one of the other side, but
+/// two that have one tile each are still too short together; a run of three needs no other.
+#[inline(always)]
+fn joins(a: u64, b: u64, jokers: u64) -> bool {
+    let (qa, qb, s) = (M - (a >> 32 & M), M - (b >> 32 & M), (a & M) + (b & M));
+    (a >> 48) + (b >> 48) <= jokers && (qb + H - (a >> 16 & M)) & (qa + H - (b >> 16 & M)) & (qa + H - s) & (qb + H - s) & H == H
 }
 #[inline(always)]
 fn no_worse(a: u64, b: u64) -> bool { ((b | HIGH) - a) & HIGH == HIGH }

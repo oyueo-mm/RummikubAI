@@ -9,7 +9,9 @@
 //!   probe errors NET IN TILES LIST     exact values of all positions where both hands have at most TILES, to find moves that gave some away
 //!   probe time NET IN EVERY            how long the shipped AI takes; the check is the sum of its values
 //!   probe gaps NET IN                  moves that `candidates` leaves out: which stop an exit nothing else stops
-use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, NT}};
+//!   probe locks NET IN KINDS [LIST]    which legal moves stop the opponent from going out at once, over every hand that can be kept (when there
+//!                                      are at most 2^KINDS), against the moves that the AI looks at; LIST: blocking hands of up to 9 tiles
+use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, Solver, NT}};
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
 const REC: usize = 4 + 3 * NT + 8;
 
@@ -271,6 +273,65 @@ fn main() {
                 let n = |k: i32| r.iter().filter(|x| x.0 == k).count();
                 println!("{name}: {} turns; we go out {}, foe cannot {}, a candidate stops it {}, nothing stops it {}, hand too big to tell {}, ONLY A MISSING MOVE STOPS IT {}", r.len(), n(0), n(1), n(2), n(4), n(3), n(5));
             }
+        }
+        "locks" => {
+            // One line for each turn in which both have opened and the mover cannot go out. Bag not empty: judged with the real hands, which the mover does not see.
+            let e: Vec<(Pos, Option<Obs>)> = (0..v.len()).filter(|&i| v[i].o.opened && v[i].o.opp_opened)
+                .map(|i| (v[i].clone(), v.get(i + 1).filter(|n| n.game == v[i].game).map(|n| n.o.clone()))).collect();
+            let list: Vec<Counts> = a.get(5).map_or(vec![], |f| read(f));
+            let list = (!list.is_empty()).then(|| Blockers::new(&list));
+            let r = each(&e, |ag, _, (p, next)| {
+                let o = &p.o;
+                let bag: Counts = { let u = o.unseen(); std::array::from_fn(|t| u[t] - p.foe[t]) };
+                let s = &mut ag.solver;
+                let full = |off: Counts| -> Counts { std::array::from_fn(|t| 2 - off[t]) };
+                // Whether the opponent cannot go out when we keep `r`.
+                let stops = |s: &mut Solver, r: &Counts| { let off = std::array::from_fn(|t| r[t] + bag[t]); !surely_goes_out(&off, 0) && !s.fits(&full(off)) };
+                let out = s.fits(&std::array::from_fn(|t| o.table[t] + o.hand[t]));
+                if out { return String::new(); }
+                let kept = |c: &[Counts]| -> Vec<Counts> { c.iter().map(|m| std::array::from_fn(|t| o.hand[t] - m[t])).collect() };
+                let mut c = vec![];
+                candidates(s, o, &mut c);
+                let first = kept(&c);
+                if o.bag_n == 0 { sheds(s, o, &mut c); }
+                let web = kept(&c); // what the web AI looks at
+                more_candidates(s, o, &mut c);
+                let wide = kept(&c);
+                let sure = |s: &mut Solver, k: &[Counts]| -> Vec<Counts> { k.iter().filter(|r| stops(s, r)).copied().collect() };
+                let safe = [sure(s, &first), sure(s, &web), sure(s, &wide)];
+                // Not placing: a second pass in a row is counted out, anything else must stop the opponent like a placement.
+                let stay = if ends_by_passing(o) { penalty(&o.hand) <= penalty(&p.foe) } else { stops(s, &o.hand) };
+                let parts = (0..NT).try_fold(1usize, |n, t| n.checked_mul(o.hand[t] as usize + 1)).unwrap_or(usize::MAX);
+                let (mut n, mut legal, mut least) = (0usize, 0usize, o.hand);
+                // Always where nothing that the AI looks at is a defence, unless there are too many.
+                let all = parts <= 1 << num(4) || !stay && safe[2].is_empty() && parts <= 1 << 26;
+                if all {
+                    let mut r = [0u8; NT];
+                    let mut kept: std::collections::HashSet<Counts> = Default::default();
+                    let kinds: Vec<usize> = (0..NT).filter(|&t| o.hand[t] > 0).collect();
+                    'all: loop {
+                        let mut i = 0;
+                        loop { if i == kinds.len() { break 'all; } let t = kinds[i]; if r[t] < o.hand[t] { r[t] += 1; break; } r[t] = 0; i += 1; }
+                        if r == o.hand { continue; }
+                        if stops(s, &r) {
+                            n += 1; // blocks, legal or not
+                            if s.fits(&std::array::from_fn(|t| o.table[t] + o.hand[t] - r[t])) { legal += 1; kept.insert(r); for t in 0..NT { least[t] = least[t].min(r[t]); } }
+                        }
+                    }
+                    assert!(safe[2].iter().all(|r| kept.contains(r)));
+                }
+                // Tiles that every move that is not lost at once keeps; not placing keeps them all.
+                let must = if all && (legal > 0 || stay) { total(&least) as i32 } else { -1 };
+                let made = next.as_ref().map_or(9, |n| { let u = n.unseen(); (!surely_goes_out(&u, 0) && !s.fits(&full(u))) as u8 }); // 9: last turn
+                // When the move that was made lost at once: what `proof` says of the position. 1 won, 0 draw at least, -1 lost, 9 open or not asked.
+                let worth = if made != 0 || o.bag_n > 0 { 9 } else {
+                    let ask = |g| Prover::new(10_000_000).force(&o.hand, &p.foe, o.passes > 0, g);
+                    match (ask(Goal::Win), ask(Goal::Draw)) { (Some(Some(_)), _) => 1, (_, Some(Some(_))) => 0, (_, Some(None)) => -1, _ => 9 }
+                };
+                let core = list.as_ref().map_or(9, |l| l.within(&o.hand) as u8);
+                format!("L {} {} {} {} {} {} {} {} {} {} {} {} {n} {legal} {must} {made} {core} {worth}", p.game, o.bag_n, total(&o.hand), total(&p.foe), parts, first.len(), web.len(), wide.len(), safe[0].len(), safe[1].len(), safe[2].len(), stay as u8)
+            });
+            for l in r { if !l.is_empty() { println!("{l}"); } }
         }
         _ => panic!("unknown"),
     }
