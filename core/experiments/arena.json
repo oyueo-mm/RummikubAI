@@ -1,84 +1,90 @@
 {
-  "note": "Round 19b for the part after the bag has run out: alone, averaged with the shipped nets or 19a, and with the deeper look-ahead. Screening on new seeds.",
-  "parallel": 13,
+  "note": "Confirmation of round 19b as the network for the part after the bag has run out. Rule, written before the run: it ships only if the 95% interval over all 6,000 games against the shipped AI lies above 50% and its score against miser is not more than 1 point below the shipped AI's on the same seeds. It takes about 1.8 times as long per move, so passing also needs a check of the server's limits.",
+  "parallel": 14,
   "matches": [
     {
       "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36400000
+      "pairs": 250,
+      "seed": 58200000
     },
     {
       "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36401000
+      "pairs": 250,
+      "seed": 58201000
     },
     {
-      "a": "safe:weights/value.bin@weights/value.bin+pool/r19b.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36400000
+      "pairs": 250,
+      "seed": 58202000
     },
     {
-      "a": "safe:weights/value.bin@weights/value.bin+pool/r19b.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36401000
+      "pairs": 250,
+      "seed": 58203000
     },
     {
-      "a": "safe:weights/value.bin@pool/r19a.bin+pool/r19b.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 500,
-      "seed": 36400000
+      "pairs": 250,
+      "seed": 58204000
     },
     {
-      "a": "safe:weights/value.bin@pool/r19a.bin+pool/r19b.bin:64:8:8",
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
       "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58205000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58206000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58207000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58208000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58209000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58210000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "safe:weights/value.bin:64:8:8",
+      "pairs": 250,
+      "seed": 58211000
+    },
+    {
+      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
+      "b": "miser",
       "pairs": 500,
-      "seed": 36401000
+      "seed": 58300000
     },
     {
       "a": "safe:weights/value.bin:64:8:8",
       "b": "miser",
       "pairs": 500,
-      "seed": 36500000
-    },
-    {
-      "a": "safe:weights/value.bin@pool/r19b.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 36500000
-    },
-    {
-      "a": "safe:weights/value.bin@weights/value.bin+pool/r19b.bin:64:8:8",
-      "b": "miser",
-      "pairs": 500,
-      "seed": 36500000
-    },
-    {
-      "a": "deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36400000
-    },
-    {
-      "a": "deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36401000
-    },
-    {
-      "a": "deep:weights/value.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36400000
-    },
-    {
-      "a": "deep:weights/value.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36401000
+      "seed": 58300000
     }
   ]
 }
