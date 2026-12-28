@@ -16,6 +16,7 @@
 //! are sorted roughly without them.
 //! STRAP share of the moves followed by `look_ahead` that become samples too, each with the value that the opponent's reply gave it.
 //! DEEP follows that many replies to each move of LOOK, for the learner's own moves.
+//! LATE minutes of MINUTES that had passed when this program started, for a machine that joins a running training.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
@@ -194,9 +195,10 @@ fn main() {
     let mut rng = Rng::new(99);
     let t0 = Instant::now();
     let (lambda, lr, eps) = (env("LAMBDA", 0.8), env("LR", 1e-3), env("EPS", 0.06));
+    let late_start = env("LATE", 0.0);
     let (sync, every, mut last) = (std::env::var("SYNC").ok(), env("SYNC_MIN", 5.0) * 60.0, 0.0);
     for it in 0.. {
-        let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
+        let frac = (t0.elapsed().as_secs_f32() / 60.0 + late_start) / minutes;
         if frac >= 1.0 { break; }
         let end = counter.load(Relaxed) + games;
         let actor = { let mut n = Net::new(net.w.clone(), guides.clone()); n.sees_foe |= mid.is_some(); n };
