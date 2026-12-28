@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {buildTiles,createGame,playerObservation,takeAiTurn,validateMeld} from '../engine.js';
 import {CORE_MODELS,corePlan} from '../research/rummi-core.js';
-import {closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
+import {cleanRecord,closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {encodeGame} from '../ui/share.js';
 import {dailyGame,dayStart} from '../ui/daily.js';
 import {createHandler} from '../server/handler.js';
@@ -212,11 +212,11 @@ const checks={
     }
   },
   async 'only the published site sends finished games, once, and only while the player agrees'(browser){
-    const live='https://oyueo-mm.github.io/RummikubAI/',sent=[],cors={'access-control-allow-origin':'*','access-control-allow-methods':'PUT'};
+    const live='https://oyueo-mm.github.io/RummikubAI/',sent=[],cors={'access-control-allow-origin':'*'};
     const open=async address=>{
       const context=await browser.newContext({...DESKTOP,reducedMotion:'reduce'});
       await context.route(live+'**',route=>{const name=new URL(route.request().url()).pathname.replace('/RummikubAI/','')||'index.html';route.fulfill({path:path.join(site,name),contentType:types[path.extname(name)]});});
-      await context.route('https://*.firebasedatabase.app/**',route=>{if(route.request().method()==='PUT')sent.push([route.request().url(),JSON.parse(JSON.parse(route.request().postData()))]);route.fulfill({status:204,headers:cors});});
+      await context.route('https://tile-ai-server.vercel.app/**',route=>{sent.push(JSON.parse(route.request().postData()).game);route.fulfill({status:200,headers:cors,body:'{"stored":true}'});});
       const page=await context.newPage();
       await page.goto(address);return page;
     };
@@ -227,7 +227,7 @@ const checks={
       await myTurn(page);await page.click('[data-action="settings"]');await page.click('[data-action="restart"]');await myTurn(page);
     };
     const page=await open(live);await abandon(page);await page.waitForFunction(()=>!localStorage.getItem('rummikubai-outbox'));
-    assert.equal(sent.length,1);const [address,record]=sent[0];assert.ok(address.includes('/games/'+record.id+'.json'));assert.equal(record.result,'quit');replayRecord(record);
+    assert.equal(sent.length,1);const [record]=sent;assert.equal(record.result,'quit');assert.deepEqual(cleanRecord(record),record);
     await page.click('[data-action="home"]');await page.uncheck('[data-setting="share"]');await page.reload();assert.equal(await page.locator('[data-setting="share"]').isChecked(),false);
     await page.click('[data-action="start-ai"]');await myTurn(page);await page.click('[data-action="home"]');await abandon(page);assert.equal(sent.length,1,'nothing leaves the device after opting out');
     const local=await open(url);await abandon(local);assert.equal(sent.length,1,'development pages never send');

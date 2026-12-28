@@ -19,6 +19,7 @@ jobs:
       parallel: ${{ steps.read.outputs.parallel }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - id: read
         run: |
           echo "matches=$(jq -c .matches core/experiments/arena.json)" >> "$GITHUB_OUTPUT"
@@ -36,6 +37,7 @@ jobs:
         m: ${{ fromJSON(needs.plan.outputs.matches) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       # core/weights is stored encrypted.
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}

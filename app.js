@@ -18,6 +18,7 @@ import {betterFrame,momentsOf,nextMoment} from './ui/review.js';
 import {createAnalyst} from './ui/analyst.js';
 import {CHALLENGE_QUERY,NAME} from './ui/brand.js';
 import {createCollector} from './ui/collect.js';
+import {SERVER} from './research/remote.js';
 import {DAILY_AI,dailyGame,dailyResult,dailyText,dayLabel,dayOf,dayStart,decodeDaily,encodeDaily,streakOf} from './ui/daily.js';
 import {isRating,rate,rateAll,unrated} from './ui/rating.js';
 import {challengeView,compareView,duelView,gamesView,handoffView,helpView,homeView,newGameView,levelOf,opponentName,playView,privacyView,recordNames,rematchView,resultView,sharedView,shareView,serverView,shellView,spectateView,toastView} from './ui/views.js';
@@ -68,7 +69,7 @@ let rating=loadRating();
 const today=()=>dayOf(Date.now());
 const dailyResults=()=>{const all=readStore('rummikubai-daily');return all&&typeof all==='object'?all:{};};
 const dailyRunning=()=>inProgress()&&tape?.daily||0;
-const collector=createCollector({read:()=>readStore('rummikubai-outbox'),write:list=>writeStore('rummikubai-outbox',list.length?list:null),enabled:()=>prefs.share&&location.hostname.endsWith('.github.io')});
+const collector=createCollector({server:SERVER,read:()=>readStore('rummikubai-outbox'),write:list=>writeStore('rummikubai-outbox',list.length?list:null),enabled:()=>prefs.share&&location.hostname.endsWith('.github.io')});
 
 const playerIndex=()=>gameMode==='local'?game.active:0;
 const canPlay=()=>tab==='play'&&hasStarted&&!modal&&!busy&&!handoff&&!game.finished&&(gameMode==='local'||game.active===0);

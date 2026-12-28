@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       # core/weights is stored encrypted.
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
@@ -34,7 +35,7 @@ jobs:
         env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/seal.sh open core/trained/*/value.bin
-      - run: pip install modal==1.7.1
+      - run: pip install --require-hashes -r core/cloud/requirements.txt
       - env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}

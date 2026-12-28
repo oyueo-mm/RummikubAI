@@ -5,7 +5,7 @@
  *  allowances within days. */
 export const DAYS=30,MONTH=2*3600e3,DAY=30*60e3;
 export function createBudget({database,id,cpu,month=MONTH,day=DAY,now=()=>new Date(),send=(url,options)=>fetch(url,options)}){
-  let told=0,closed='',before={};
+  let told=0,closed='',scarce='',before={};
   const today=()=>now().toISOString().slice(0,10);
   /** What the 29 days before `date` used; they no longer change, so each copy reads them once a day. */
   async function earlier(date){
@@ -24,13 +24,18 @@ export function createBudget({database,id,cpu,month=MONTH,day=DAY,now=()=>new Da
   return{
     /** False until tomorrow once this copy has seen the limit reached. */
     open:()=>closed!==today(),
+    /** True for the rest of the day once more than half of the day or of the last 30 days is used up. */
+    scarce:()=>scarce===today(),
+    /** True when a second or more of computing has not been reported yet. */
+    due:()=>cpu()-told>=1000,
     /** Reports the time used since the last report; resolves to false when the day or the last 30 days are used up. */
     async settle(){
       const date=today(),spent=cpu()-told;told+=spent;
       let left=Math.max(1,Math.ceil(spent)),used;
       // The rules accept at most a minute at once.
       do{const part=Math.min(left,60000);left-=part;used=await add('d-'+date,part);}while(left>0);
-      if(used>day||used+await earlier(date)>month){closed=date;return false;}
+      const recent=used+await earlier(date);if(used>day/2||recent>month/2)scarce=date;
+      if(used>day||recent>month){closed=date;return false;}
       return true;
     }
   };
