@@ -9,6 +9,7 @@
 //!   probe errors NET IN TILES LIST     exact values of all positions where both hands have at most TILES, to find moves that gave some away
 //!   probe time NET IN EVERY            how long the shipped AI takes; the check is the sum of its values
 //!   probe gaps NET IN                  moves that `candidates` leaves out: which stop an exit nothing else stops
+//!   probe risk NET IN EVERY WORLDS     bag not empty: value and risk of the followed moves, from 64 hands and from WORLDS
 //!   probe locks NET IN KINDS [LIST]    which legal moves stop the opponent from going out at once, over every hand that can be kept (when there
 //!                                      are at most 2^KINDS), against the moves that the AI looks at; LIST: blocking hands of up to 9 tiles
 use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, Solver, NT}};
@@ -273,6 +274,23 @@ fn main() {
                 let n = |k: i32| r.iter().filter(|x| x.0 == k).count();
                 println!("{name}: {} turns; we go out {}, foe cannot {}, a candidate stops it {}, nothing stops it {}, hand too big to tell {}, ONLY A MISSING MOVE STOPS IT {}", r.len(), n(0), n(1), n(2), n(4), n(3), n(5));
             }
+        }
+        "risk" => {
+            // Bag not empty: the followed moves with their value and the chance that the opponent goes out next, from WORLDS hands.
+            let e: Vec<Pos> = v.iter().filter(|p| p.o.bag_n > 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).cloned().collect();
+            let worlds: usize = num(5);
+            let r = each(&e, |ag, k, p| {
+                let v = ag.evaluate(&net, &p.o);
+                if v[0] >= 2.0 || v.len() == 1 { return String::new(); }
+                let mut line = format!("K {} {} {}", p.game, p.o.bag_n, p.score);
+                // Few hands as the AI takes them, then many.
+                for (n, seed) in [(64, 1), (worlds, 2)] {
+                    for (i, x) in ag.weigh_safe(&net, &p.o, n, 8, &mut Rng::new(seed * 1000 + k as u64)) { line += &format!(" {i}:{:.5}:{:.5}", v[i], 1.0 - x / v[i].max(1e-9)); }
+                    line += " |";
+                }
+                line
+            });
+            for l in r { if !l.is_empty() { println!("{l}"); } }
         }
         "locks" => {
             // One line for each turn in which both have opened and the mover cannot go out. Bag not empty: judged with the real hands, which the mover does not see.

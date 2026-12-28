@@ -6,6 +6,7 @@
 //!   blockers locks GUARDS TABLE   the minimal sets that block (rows KEEP,MUST,WINDOW as in GPT's guards.csv) against those in the list TABLE of all
 //!                          that block; what each needs to hold; the rule for larger hands, on random ones
 //!   blockers cases   the example hands of the same study: legal moves, moves that do not lose at once, and what `proof` says
+//!   blockers parts FILE   how many parts of each hand (one a line, no jokers) block; one means that the hand is minimal
 //!   blockers rate N SEED   how often N random hands of 14 to 20 tiles block
 use rummi::{game::{penalty, total}, proof::{Goal, Prover}, rng::Rng, solver::{Counts, Solver, JOKER, NT}};
 use std::collections::{BTreeMap, HashSet};
@@ -183,6 +184,7 @@ fn main() {
     match a[1].as_str() {
         "locks" => return locks(&a[2], &a[3]),
         "cases" => return cases(),
+        "parts" => { for l in std::fs::read_to_string(&a[2]).unwrap().lines() { let h = hand(l); let r = rummi::cover::Cover::default().failing_parts(&h); println!("{} tiles: {} parts, {} block, {} pairs joined; the hand itself blocks {}", total(&h), r.0, r.1, r.2, Prover::new(0).blocks(&h)); } return }
         "rate" => return rate(a[2].parse().unwrap(), a[3].parse().unwrap()),
         _ => {}
     }

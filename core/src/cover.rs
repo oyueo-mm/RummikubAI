@@ -75,6 +75,31 @@ impl Cover {
             v[a.0 as usize..a.1 as usize].iter().any(|&a| v[b.0 as usize..b.1 as usize].iter().any(|&b| joins(a, b, jokers)))
         })
     }
+    /// Whether every part of `hand` but the whole lets the rest be split, and the whole does not: how many parts do not. For
+    /// hands without a joker with more parts than can be asked one by one: parts with the same states at the cut are asked once.
+    pub fn failing_parts(&mut self, hand: &Counts) -> (u64, u64, u64) {
+        let mut sides: [HashMap<Vec<u64>, u64>; 2] = Default::default();
+        for side in 0..2 {
+            let kinds: Vec<usize> = (0..JOKER).filter(|&t| hand[t] > 0 && (t % 13 < CUT) == (side == 0)).collect();
+            let mut x = [0; crate::solver::NT];
+            loop {
+                let (from, to) = self.half(&x, side, 2);
+                let mut v = self.states[from as usize..to as usize].to_vec();
+                v.sort_unstable();
+                *sides[side].entry(v).or_default() += 1;
+                self.states.clear();
+                self.halves[side].clear();
+                let Some(&t) = kinds.iter().find(|&&t| { if x[t] < hand[t] { true } else { x[t] = 0; false } }) else { break };
+                x[t] += 1;
+            }
+        }
+        let (mut all, mut fail) = (0, 0);
+        for (a, n) in &sides[0] { for (b, m) in &sides[1] {
+            all += n * m;
+            if !a.iter().any(|&a| b.iter().any(|&b| joins(a, b, 2))) { fail += n * m; }
+        } }
+        (all, fail, (sides[0].len() * sides[1].len()) as u64)
+    }
     /// The states at the cut, reached from 1 (0) or from 13 (1) with up to `jokers`.
     fn half(&mut self, off: &Counts, side: usize, jokers: u64) -> (u32, u32) {
         let number = |v: usize| (0..4).fold(0, |a, c| a << 2 | off[c * 13 + v] as u64);
