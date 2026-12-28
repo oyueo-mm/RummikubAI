@@ -118,7 +118,7 @@ join)
       touch "done-$TAG"
     done
     [ -z "${ONCE:-}" ] || break
-    sleep 180
+    sleep "${POLL:-180}"
   done ;;
 *) echo "Usage: outside.sh join | invite | fetch | offer | share" >&2; exit 2 ;;
 esac
