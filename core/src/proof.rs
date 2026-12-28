@@ -61,13 +61,13 @@ pub struct Prover {
     solver: Solver,
     /// Work left, about 0.1 microseconds each; at 0 every open question is answered with `None`.
     pub budget: usize,
-    known: HashMap<(Counts, Counts, bool), Option<Counts>>,
+    known: HashMap<(u128, u128, bool), Option<Counts>, BuildHasherDefault<Mix>>,
     blocks: HashMap<u128, bool, BuildHasherDefault<Mix>>,
 }
 
 /// The parts of a hand worth more than `from` and up to `to` points, with `least` tiles or more, that `surely_goes_out` leaves
-/// open. `tiles`: type and copies, cheapest first. False when there are more than `room` to look at.
-struct Parts<'a> { tiles: &'a [(usize, u8)], from: u32, to: u32, least: usize, room: usize, out: Vec<(u32, u128)> }
+/// open, as `bits` below their points. `tiles`: type and copies, cheapest first. False when there are more than `room` to look at.
+struct Parts<'a> { tiles: &'a [(usize, u8)], from: u32, to: u32, least: usize, room: usize, out: Vec<u128> }
 impl Parts<'_> {
     /// `same`: tiles taken of the number of the last one; `over`: tiles beyond two of a number, and jokers, as `surely_goes_out` counts them.
     fn walk(&mut self, i: usize, x: u128, n: usize, points: u32, same: usize, over: usize) -> bool {
@@ -75,7 +75,7 @@ impl Parts<'_> {
         self.room -= 1;
         // The tiles still to come are worth at least as much as this one.
         let Some(&(t, have)) = self.tiles.get(i).filter(|t| points + value_of(t.0) <= self.to) else {
-            if points > self.from && n >= self.least && over > 2 { self.out.push((points, x)); }
+            if points > self.from && n >= self.least && over > 2 { self.out.push((points as u128) << 2 * NT | x); }
             return true;
         };
         if n + ((self.to - points) / value_of(t)) as usize + 1 <= self.least { return true; }
@@ -120,14 +120,13 @@ impl Prover {
     }
     /// The hand to keep after one placement that blocks, meets the goal on points and cannot be answered. `foe` must block.
     fn overtake(&mut self, hand: &Counts, foe: &Counts, goal: Goal) -> Option<Option<Counts>> {
-        let key = (*hand, *foe, goal == Goal::Win);
+        let key = (bits(hand), bits(foe), goal == Goal::Win);
         if let Some(r) = self.known.get(&key) { return Some(*r); }
         let theirs = penalty(foe);
         let most = match goal { Goal::Win if theirs == 0 => return Some(None), Goal::Win => theirs - 1, Goal::Draw => theirs };
         let mut open = false;
         // Few points first: that leaves the opponent the fewest answers.
-        let mut tiles: Vec<(usize, u8)> = (0..NT).filter(|&t| hand[t] > 0).map(|t| (t, hand[t])).collect();
-        tiles.sort_by_key(|t| value_of(t.0));
+        let tiles: Vec<(usize, u8)> = (0..JOKER).map(|i| i % 4 * 13 + i / 4).chain([JOKER]).filter(|&t| hand[t] > 0).map(|t| (t, hand[t])).collect();
         let (list, have) = (self.list.clone(), bits(hand));
         let listed = list.is_some();
         let least = if listed { 10 } else { 7 };
@@ -135,14 +134,15 @@ impl Prover {
         loop {
             let mut found = vec![];
             if let Some(l) = &list {
-                while at < l.0.len() && l.0[at].0 <= to { if l.0[at].1 & !have == 0 { found.push(l.0[at]); } at += 1; }
+                while at < l.0.len() && l.0[at].0 <= to { let (points, x) = l.0[at]; if x & !have == 0 { found.push((points as u128) << 2 * NT | x); } at += 1; }
             }
             let mut p = Parts { tiles: &tiles, from, to, least, room: self.budget.saturating_mul(4), out: found };
             let (room, all) = (p.room, p.walk(0, 0, 0, 0, 0, 0));
             self.budget = self.budget.saturating_sub((room - p.room) / 4);
             if !all { return None; }
             p.out.sort_unstable();
-            for (_, r) in p.out {
+            for r in p.out {
+                let r = r & ((1 << 2 * NT) - 1);
                 if r == have { continue; }
                 if self.budget == 0 { return None; }
                 let (id, r) = (r, unbits(r));

@@ -70,7 +70,12 @@ pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize)
         _ => None,
     };
     // Every move looked at lets the opponent go out at once: ask about all that there are.
-    if v <= 0.0 { if let Some(r) = p.defence(&o.hand, &foe, PARTS) { let m = laid(r); return (Some(m), weigh(ag, net, &after_play(o, &m), foe).max(draw.map_or(0.0, |_| 0.5))); } }
+    if v <= 0.0 { if let Some(r) = p.defence(&o.hand, &foe, PARTS) {
+        let m = laid(r);
+        let v = weigh(ag, net, &after_play(o, &m), foe);
+        // The defence with the fewest points may still lose where another move draws.
+        return match draw { Some(d) if v <= 0.5 => (d, 0.5), _ => (Some(m), v) };
+    } }
     let mut others = ag.followed.clone();
     others.retain(|x| x.0 != m);
     others.sort_by(|a, b| b.1.total_cmp(&a.1));

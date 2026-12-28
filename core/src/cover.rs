@@ -59,8 +59,9 @@ pub struct Mix(u64);
 impl Hasher for Mix {
     fn finish(&self) -> u64 { self.0 }
     fn write(&mut self, _: &[u8]) { unreachable!() }
-    fn write_u128(&mut self, x: u128) { self.write_u64(x as u64 ^ ((x >> 64) as u64).wrapping_mul(0xff51_afd7_ed55_8ccd)); }
-    fn write_u64(&mut self, x: u64) { let y = x.wrapping_mul(0x9e37_79b9_7f4a_7c15); self.0 = y ^ y >> 29; }
+    fn write_u8(&mut self, x: u8) { self.write_u64(x as u64); }
+    fn write_u128(&mut self, x: u128) { self.write_u64(x as u64); self.write_u64((x >> 64) as u64); }
+    fn write_u64(&mut self, x: u64) { let y = (self.0.rotate_left(23) ^ x).wrapping_mul(0x9e37_79b9_7f4a_7c15); self.0 = y ^ y >> 29; }
 }
 impl Cover {
     /// Whether the full set without `off` can be split into melds. `off` holds at most `DENSE` tiles.
