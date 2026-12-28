@@ -616,3 +616,10 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   deep:pool/web19.bin:5-2:300000 vs safe:pool/ship3.bin:64:8:8: games 600 score 53.92% 95% CI [51.33,56.50] (pairs) ms/move 196.417 / 57.507 turns 132.9 A-holds/game 40.13
   safe:pool/ship3.bin:64:8:8 vs miser: games 800 score 83.88% 95% CI [81.70,86.05] (pairs) ms/move 68.365 / 14.130 turns 129.5 A-holds/game 44.71
   deep:pool/web19.bin:5-2:300000 vs miser: games 800 score 84.56% 95% CI [82.32,86.81] (pairs) ms/move 197.894 / 17.279 turns 129.8 A-holds/game 45.23
+
+# 20차 r20b 최종, run 52256522014
+
+  safe:value.bin:64:8:8 vs miser: games 1500 score 80.40% 95% CI [78.68,82.12] (pairs) ms/move 103.790 / 26.988 turns 132.0 A-holds/game 46.63
+  safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 46.90% 95% CI [44.76,49.04] (pairs) ms/move 51.750 / 47.459 turns 133.3 A-holds/game 40.94
+  safe:value.bin:64:8:8 vs patient: games 1500 score 97.27% 95% CI [96.43,98.10] (pairs) ms/move 19.799 / 0.123 turns 84.3 A-holds/game 35.45
+  safe:value.bin:64:8:8 vs hoarder: games 1500 score 97.27% 95% CI [96.43,98.10] (pairs) ms/move 12.306 / 0.121 turns 84.0 A-holds/game 34.56
