@@ -3,6 +3,7 @@
 //!                                      one position a game with an empty bag that is proven to be won, but not by going out at
 //!                                      once; into MID one decision a game with the number of decisions it stands for
 //!   bench end FILE BUDGET AGENT...     how often the agent's move keeps the proven win
+//!   bench convert FILE DEFENDER AGENT...   score of the agent when it plays the proven wins on against DEFENDER; FILE#I/N as below
 //!   bench mid FILE CACHE ROLLS PLAYER REFERENCE AGENT...   score that the agent's moves gain on those of REFERENCE, in % points a
 //!                                      game: every move is played out ROLLS times by two copies of PLAYER from the real deal
 //!                                      with a new order of the bag, the same orders for all moves of a position. CACHE keeps
@@ -121,11 +122,35 @@ fn end(a: &[String]) {
     }
 }
 
-fn mid(a: &[String]) {
-    let (file, part) = a[0].split_once('#').unwrap_or((&a[0], "0/1"));
+/// `FILE#I/N` stands for every N-th position from I on: their numbers and the whole set.
+fn part(a: &str) -> (Vec<usize>, Vec<Pos>) {
+    let (file, part) = a.split_once('#').unwrap_or((a, "0/1"));
     let (from, step) = part.split_once('/').map(|x| (x.0.parse::<usize>().unwrap(), x.1.parse::<usize>().unwrap())).unwrap();
-    let (set, rolls) = (Pos::read(file), a[2].parse::<usize>().unwrap());
-    let ids: Vec<usize> = (from..set.len()).step_by(step).collect();
+    let set = Pos::read(file);
+    ((from..set.len()).step_by(step).collect(), set)
+}
+
+fn convert(a: &[String]) {
+    let ((ids, set), foe) = (part(&a[0]), Player::parse(&a[1]));
+    for name in &a[2..] {
+        let p = Player::parse(name);
+        let r = each(ids.len(), |ag, i| {
+            let mut r = Rng::new(ids[i] as u64);
+            let mut g = set[ids[i]].game(&mut r);
+            while !g.finished && g.turn <= 250 {
+                let mv = if g.active == 0 { &p } else { &foe }.choose(ag, &g.obs(), &[], &g.hand[1 - g.active], &mut r);
+                g.play(mv.as_ref());
+            }
+            if g.finished { g.score(0) as f64 } else { 0.5 }
+        });
+        let (m, e) = mean(&r);
+        println!("{name}: converts {:.1}% [{:.1}, {:.1}] of {}", 100.0 * m, 100.0 * (m - e), 100.0 * (m + e), r.len());
+        println!("  {}", r.iter().map(|x| ((x * 2.0) as u8).to_string()).collect::<String>());
+    }
+}
+
+fn mid(a: &[String]) {
+    let ((ids, set), rolls) = (part(&a[0]), a[2].parse::<usize>().unwrap());
     let judge = a[3].strip_prefix("judge:").map(Net::load);
     let roller = if judge.is_some() { Player::Greedy } else { Player::parse(&a[3]) };
     let word = |m: &Option<Counts>| m.map_or("-".into(), |m| m.iter().map(|n| n.to_string()).collect::<String>());
@@ -217,5 +242,5 @@ fn luck(a: &[String]) {
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    match a[0].as_str() { "sets" => sets(&a[1..]), "end" => end(&a[1..]), "mid" => mid(&a[1..]), "luck" => luck(&a[1..]), x => panic!("unknown task {x}") }
+    match a[0].as_str() { "sets" => sets(&a[1..]), "end" => end(&a[1..]), "convert" => convert(&a[1..]), "mid" => mid(&a[1..]), "luck" => luck(&a[1..]), x => panic!("unknown task {x}") }
 }
