@@ -1,0 +1,33 @@
+# Matches between our agents on the free open source credits of CircleCI, so that the free GitHub runners can all train.
+# Runs only on branches named circle/*, and plays core/experiments/circle.json (as arena.json, without weights_run).
+# Needs CIRCLE_KEY as a project variable. Never put WEIGHTS_KEY here: it opens every AI file and names the game database.
+# The branch carries only the networks of its matches, locked with CIRCLE_KEY by scripts/harness/circle.sh; delete it afterwards.
+# Keep both settings for forked pull requests (build them, pass secrets to them) off.
+version: 2.1
+jobs:
+  play:
+    machine: { image: ubuntu-2404:current }
+    resource_class: arm.large # 4 CPUs, 20 credits a minute
+    parallelism: 8 # at most 9,600 credits for a run, of 400,000 a month
+    steps:
+      - checkout
+      - run: command -v cargo || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+      - run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          (cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin arena)
+          WEIGHTS_KEY="$CIRCLE_KEY" sh scripts/harness/seal.sh open core/circle/*.bin
+      - run: { command: env -u CIRCLE_KEY node scripts/harness/circle.mjs play, no_output_timeout: 50m }
+      - persist_to_workspace: { root: ., paths: [circle-out] }
+  total:
+    docker: [{ image: cimg/node:22.12 }]
+    resource_class: small
+    steps:
+      - checkout
+      - attach_workspace: { at: . }
+      - run: node scripts/harness/circle.mjs total | tee total.txt
+      - store_artifacts: { path: total.txt }
+workflows:
+  matches:
+    jobs:
+      - play: { filters: { branches: { only: /circle\/.*/ } } }
+      - total: { requires: [play], filters: { branches: { only: /circle\/.*/ } } }

@@ -7,7 +7,7 @@ on:
     paths: ['core/experiments/modal.json']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # the locked weights also go to a prerelease, as those of fleet.yml
   actions: read # reuse weights that an earlier training run published
 concurrency: modal # never two paid jobs at once
 jobs:
@@ -45,6 +45,16 @@ jobs:
         env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/seal.sh close out/*/value.bin
+      - if: always() && steps.seal.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: modal-${{ github.run_id }}
+        run: |
+          for f in out/*/value.bin; do
+            [ "$(head -c 8 "$f")" = Salted__ ] || { echo "$f is not locked"; exit 1; }
+            mv "$f" "$(dirname "$f").bin"; cp "$(dirname "$f").bin" "$f"
+          done
+          gh release create "$TAG" out/*.bin --prerelease --target main --title "Training weights ($TAG)" --notes "Locked weights, written by modal.yml."
       # One artifact per variant, named as train.yml does, so that arena.json can use this run as `weights_run`.
       - id: names
         if: always()

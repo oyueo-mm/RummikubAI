@@ -667,3 +667,7 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 50.25% 95% CI [46.67,53.83] (pairs) ms/move 194.642 / 194.323 turns 131.0 A-holds/game 38.24
   deep:core/weights/value.bin@value.bin:5-2:300000 vs patient: games 1500 score 98.27% 95% CI [97.65,98.88] (pairs) ms/move 37.188 / 0.096 turns 83.7 A-holds/game 36.83
   deep:core/weights/value.bin@value.bin:5-2:300000 vs hoarder: games 1500 score 98.67% 95% CI [98.09,99.24] (pairs) ms/move 23.419 / 0.084 turns 81.9 A-holds/game 35.92
+
+# 응수 5개(5-5:900000) 대 2개(5-2:300000), web19 설정, 호호의 PC, 시드 36800000~36800599, 20쌍씩 30묶음의 합
+
+  SUM pairs 600 total 296.75 squares 177.8125

@@ -8,3 +8,4 @@ core/weights/*.part
 core/pool/*.bin
 core/pool/*.part
 .vercel/
+core/circle/*.part
