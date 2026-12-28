@@ -11,7 +11,9 @@ pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, foun
     /// Solver work after which `look_ahead` follows no further move (two always are).
     pub work: usize,
     /// What the last `look_ahead` found for the moves that it followed with a reply.
-    pub followed: Vec<(Option<Counts>, f32)> }
+    pub followed: Vec<(Option<Counts>, f32)>,
+    /// Gives every followed move its full value, also those that cannot be the best. Slower; for training.
+    pub exact: bool }
 impl Default for Agent { fn default() -> Self { Self::new() } }
 
 pub fn after_play(o: &Obs, m: &Counts) -> Obs {
@@ -25,7 +27,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK, followed: vec![] } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK, followed: vec![], exact: false } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))

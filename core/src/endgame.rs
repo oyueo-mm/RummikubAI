@@ -63,7 +63,7 @@ fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], other: f32) -> (Op
             None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }
         };
         v[i] = 1.0 - follow(ag, net, &turned(&a, o.unseen()), &keep[1..], best).1;
-        if 1.0 - v[i] < other { return (cands.get(i).copied(), v[i]); }
+        if 1.0 - v[i] < other && !ag.exact { return (cands.get(i).copied(), v[i]); }
         best = best.max(v[i]);
         followed.push((cands.get(i).copied(), v[i]));
     }

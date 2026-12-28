@@ -15,6 +15,7 @@
 //! played on TIMES times by the learner. The inputs about the opponent's hand are left out of one sample in five, because moves
 //! are sorted roughly without them.
 //! STRAP share of the moves followed by `look_ahead` that become samples too, each with the value that the opponent's reply gave it.
+//! DEEP follows that many replies to each move of LOOK, for the learner's own moves.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
@@ -126,7 +127,11 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                     if !whole { wanted = Some(v); }
                     ag.cands.get(if whole { 0 } else { r.below(ag.cands.len() + 1) }).copied()
                 } else if look > 0 && o.bag_n == 0 {
-                    let (mv, v) = look_ahead(ag, n, &o, &[look]);
+                    // DEEP replies to each move are followed by our best answer.
+                    let deep = env("DEEP", 0.0) as usize;
+                    (ag.exact, ag.work) = (strap > 0.0, if deep > 0 { 300_000 } else { rummi::endgame::WORK });
+                    let (mv, v) = look_ahead(ag, n, &o, &[look, deep][..1 + (deep > 0) as usize]);
+                    (ag.exact, ag.work) = (false, rummi::endgame::WORK);
                     looked = Some(v);
                     if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {
                         if r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }
