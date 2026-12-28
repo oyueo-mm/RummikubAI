@@ -3,7 +3,7 @@ name: AI server
 on:
   push:
     branches: [main]
-    paths: ['server/**', 'research/rummi-*.js', 'research/remote.js', 'core/weights/**', 'scripts/build-server.mjs', '.github/workflows/server.yml']
+    paths: ['server/**', 'engine.js', 'ui/record.js', 'research/**.js', 'database.rules.json', 'scripts/harness/rules.mjs', 'core/weights/**', 'scripts/build-server.mjs', '.github/workflows/server.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,26 +12,30 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: ai-server # lets VERCEL_TOKEN be given to main alone, see SECURITY.md
     env:
       # The one project (tile-ai-server) this may touch; the token opens nothing else.
       VERCEL_ORG_ID: team_5d9j3Be183hpjplX8uyfPKsP
       VERCEL_PROJECT_ID: prj_et870Ividv4Ai2jdhVqG8FYXYYwc
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       # Each secret reaches only the steps that need it; the Vercel tool never sees the key of the weights.
+      - run: npm ci --ignore-scripts --prefix server/deploy # exact files, checked against the lock, before any secret is on the disk
       - env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: '[ -n "$VERCEL_TOKEN" ] || { echo "VERCEL_TOKEN is missing"; exit 1; }'
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+          DATABASE_NAME: ${{ secrets.DATABASE_NAME }} # empty: derived from WEIGHTS_KEY
         run: node scripts/build-server.mjs .vercel/output
       # A fixed version: a hijacked new release would otherwise read the weights on the next deploy.
       - env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: npx --yes vercel@69.10.0 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+        run: server/deploy/node_modules/.bin/vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
       # The address the site uses.
       - run: node --input-type=module -e "import{SERVER}from'./research/remote.js';console.log('server='+SERVER)" >> "$GITHUB_ENV"
       - env:

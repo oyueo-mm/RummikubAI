@@ -16,6 +16,7 @@ jobs:
       config: ${{ steps.read.outputs.config }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - id: read
         run: echo "config=$(jq -c . core/experiments/run.json)" >> "$GITHUB_OUTPUT"
   train:
@@ -29,6 +30,7 @@ jobs:
         v: ${{ fromJSON(needs.plan.outputs.config).variants }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       # core/weights is stored encrypted.
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}

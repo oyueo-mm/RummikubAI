@@ -21,6 +21,7 @@ jobs:
       tag: ${{ steps.read.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - id: read
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +46,7 @@ jobs:
       WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - run: sh scripts/harness/weights.sh # core/weights is stored encrypted
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release
       - if: fromJSON(needs.plan.outputs.config).weights_run
@@ -72,6 +74,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
@@ -98,6 +101,7 @@ jobs:
         against: ['safe:core/weights/value.bin:64:8:8', patient, hoarder, miser]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - env: # core/weights is stored encrypted
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/weights.sh

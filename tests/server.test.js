@@ -2,9 +2,13 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import {execFileSync} from 'node:child_process';
 import {createGame,playerObservation,takeAiTurn} from '../engine.js';
 import {CORE_MODELS,coreJudge,corePlan,encodeQuestion,weightsTag} from '../research/rummi-core.js';
-import {MAX_ASKS,ServerError,createRemote} from '../research/remote.js';
+import {MAX_ASKS,SERVER,ServerError,createRemote} from '../research/remote.js';
 import {createBudget} from '../server/budget.js';
 import {checkAsk,createHandler} from '../server/handler.js';
+import {createKeeper} from '../server/games.js';
+import {visitor} from '../server/visitor.js';
+import {databaseName,rulesFor} from '../scripts/harness/rules.mjs';
+import {closeRecord,recordTurn,startRecord} from '../ui/record.js';
 import {playMatch,takeTurn} from '../ui/turn.js';
 import {useWeights} from '../server/weights.mjs';
 await useWeights();
@@ -61,6 +65,36 @@ test('the allowances of a visitor, a day and 30 days end the answers',async()=>{
   date='2027-03-01T01:00:00Z';assert.ok(await server.remote.plan(obs,'value-net'));
   const long=[];clock=130500;await budget({day:1e9,month:1e9,send:async(url,o)=>{if(!o.method)return Response.json(null);long.push(JSON.parse(o.body)['.sv'].increment);return Response.json(1);}}).settle();assert.deepEqual(long,[60000,60000,10500]);
   await assert.rejects(connect({budget:budget({send:async()=>{throw Error('down');}})}).remote.plan(obs,'value-net'),e=>e.code==='resting','without a counter it rests');
+});
+test('when little is left every visitor gets a quarter, and refused requests are counted now and then',async()=>{
+  const obs=positions(3,['greedy','greedy'])[1];let low=false,late=0,due=false,used=0;
+  const {remote,handler}=connect({daily:8,whoIs:async()=>'a',spend:async(who,n)=>used+=n,budget:{open:()=>true,scarce:()=>low,due:()=>due,settle:async()=>{late++;return true;}}});
+  for(let i=0;i<3;i++)await remote.plan(obs,'value-net');low=true;await assert.rejects(remote.plan(obs,'value-net'),e=>e.code==='too-many');
+  late=0;await post(handler,'x');await handler(new Request('https://ai.test/'));assert.equal(late,0);due=true;await post(handler,'x');assert.equal(late,1);
+  let clock=0;const b=createBudget({database:'db',id:'x',cpu:()=>clock,day:1000,month:9000,send:async(url,o)=>Response.json(o.method?clock:null)});
+  clock=500;await b.settle();assert.equal(b.scarce(),false);clock=1400;assert.equal(b.due(),false);clock=1500;assert.equal(b.due(),true);clock=600;await b.settle();assert.equal(b.scarce(),true);assert.equal(b.open(),true);
+});
+test('finished games are checked before they are stored, and only with the secret name',async()=>{
+  const game=createGame(21),record=startRecord(game,{mode:'ai',ai:'greedy',id:'0f8fad5b-d9cb-469f-a165-70867728950e',at:1.79e12});
+  while(!game.finished){const p=game.active;recordTurn(record,p,takeAiTurn(game,p,'greedy').action,game);}closeRecord(record,game);
+  const kept=[],{handler}=connect({games:3,whoIs:async()=>'a',spend:(()=>{const n={};return async(who,k)=>n[who]=(n[who]||0)+k;})(),keep:async r=>{kept.push(r);return true;}});
+  const sent=await post(handler,{v:1,game:record});assert.equal(sent.status,200);assert.deepEqual(kept,[record]);assert.equal(sent.headers.get('x-content-type-options'),'nosniff');
+  assert.equal((await post(handler,{v:1,game:{...record,left:[1,1]}})).status,422);assert.equal((await post(handler,{v:1,game:null})).status,422);assert.equal((await post(handler,{v:1,game:record})).status,429);assert.equal(kept.length,1);
+  assert.equal((await post(connect().handler,{v:1,game:record})).status,503);assert.equal((await post(handler,{v:1,game:record},{origin:'https://other.test'})).status,403);
+  const calls=[],keeper=replies=>createKeeper({database:'db',id:'k',send:async(url,o)=>{calls.push([url,JSON.parse(JSON.parse(o.body)).id]);return new Response('',{status:replies.shift()});}});
+  assert.equal(await keeper([200])(record),true);assert.equal(await keeper([401,200])(record),true);assert.equal(await keeper([401,401])(record),false);await assert.rejects(keeper([500])(record));
+  assert.deepEqual(calls.slice(0,3).map(c=>c[0].replace(record.id,'ID')),['db/inbox/k/ID.json?print=silent','db/inbox/k/ID.json?print=silent','db/games/ID.json?print=silent']);
+  const name=databaseName({WEIGHTS_KEY:'x'});assert.match(name,/^[0-9a-f]{40}$/);assert.throws(()=>databaseName({DATABASE_NAME:'short'}));
+  const rules=JSON.parse(rulesFor(name)).rules;assert.deepEqual(Object.keys(rules),['.read','.write','inbox','cpu']);assert.deepEqual([Object.keys(rules.inbox),Object.keys(rules.cpu)],[[name],[name]]);
+});
+test('an address counts once however it is written',()=>{
+  assert.equal(visitor('203.0.113.9'),'203.0.113.9');assert.equal(visitor('::ffff:203.0.113.9'),'203.0.113.9');assert.equal(visitor(null),'');
+  assert.equal(visitor('2001:db8:1:2:3:4:5:6'),visitor('2001:0DB8:1:2::9'));assert.notEqual(visitor('2001:db8:1:2::1'),visitor('2001:db8:1:3::1'));assert.equal(visitor('2001:db8::1'),'2001:db8:0:0::/64');
+});
+test('the page only runs and reaches what it needs',()=>{
+  const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),policy=/Content-Security-Policy" content="([^"]+)"/.exec(page)[1];
+  assert.ok(policy.includes("default-src 'none'")&&policy.includes("script-src 'self' 'wasm-unsafe-eval';")&&policy.includes("connect-src 'self' "+new URL(SERVER).origin+';'));
+  assert.ok(!/<script(?![^>]*\ssrc="\.\/)|\son\w+=/.test(page),'no inline scripts');
 });
 test('a lost answer is asked again, a heavy request in halves, and a dead server is reported',async()=>{
   const obs=positions(3,['greedy','greedy'])[1],{handler}=connect();let calls=[];

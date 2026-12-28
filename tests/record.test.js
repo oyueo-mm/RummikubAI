@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createGame,takeAiTurn,validateMeld} from '../engine.js';
 import {turnSteps,thinkingTime,turnSpeed} from '../ui/steps.js';
-import {closeRecord,recordTurn,replayRecord,startRecord} from '../ui/record.js';
+import {cleanRecord,closeRecord,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {createCollector} from '../ui/collect.js';
 import {useWeights} from '../server/weights.mjs';
 await useWeights();
@@ -52,23 +52,31 @@ test('forged or damaged records are refused',()=>{
   bad(r=>{r.turns[meld].b=r.turns[meld].b.slice(2);});bad(r=>{r.turns[meld].b+='.zz';});bad(r=>{r.turns[0].p=1;});bad(r=>{r.rules='other';});
   for(const junk of [null,{},[],'x'])assert.throws(()=>replayRecord(junk));
 });
+test('a record from a stranger keeps nothing but the known fields',()=>{
+  const id='0f8fad5b-d9cb-469f-a165-70867728950e',base={...structuredClone(games[0].record),id},clean=cleanRecord(base);
+  assert.deepEqual(clean,base);assert.ok(JSON.stringify(clean).startsWith('{"v":1,"id":"'+id+'"'));
+  const noisy=structuredClone(base);noisy.junk='x'.repeat(9000);noisy.turns[0].junk=1;noisy.engine={weights:'r1',options:{keep:8,deep:true},junk:1};
+  assert.deepEqual(cleanRecord(noisy),{...base,engine:{weights:'r1',options:{keep:8,deep:true}}});
+  for(const change of [r=>{r.id='../cpu';},r=>{r.at='<b>';},r=>{r.ai='<img src=x>';},r=>{r.app='<b>';},r=>{r.daily='1';},r=>{r.turns[0].ms=-1;},r=>{r.engine={weights:{}};},r=>{r.engine={weights:null,options:{a:'long text'}};},r=>{r.left[0]++;}]){const r=structuredClone(base);change(r);assert.throws(()=>cleanRecord(r),undefined,String(change));}
+});
 test('finished games wait offline, are sent once and respect the switch',async()=>{
   let list=null,on=true,status=0;const sent=[];
-  const c=createCollector({database:'https://db.test',read:()=>list,write:next=>{list=next;},enabled:()=>on,send:async(url,options)=>{if(!status)throw Error('offline');sent.push([url,options]);return{ok:status<300,status};}});
+  const c=createCollector({server:'https://ai.test',read:()=>list,write:next=>{list=next;},enabled:()=>on,send:async(url,options)=>{if(!status)throw Error('offline');sent.push([url,options]);return{ok:status<300,status};}});
   await c.add({id:'a'});await c.add({id:'b'});await c.add({id:'b'});assert.equal(list.length,2);
   status=503;await c.flush();assert.equal(list.length,2,'a server problem keeps the games');sent.length=0;
   status=204;assert.equal(await c.flush(),2);assert.deepEqual(list,[]);
-  assert.deepEqual(sent.map(([url,o])=>[url,o.method,o.credentials,JSON.parse(JSON.parse(o.body)).id]),['a','b'].map(id=>['https://db.test/games/'+id+'.json?print=silent','PUT','omit',id]));
-  status=401;assert.equal(await c.add({id:'a'}),0);assert.deepEqual(list,[],'a refused record is not sent forever');
+  assert.deepEqual(sent.map(([url,o])=>[url,o.method,o.credentials,JSON.parse(o.body).game.id]),['a','b'].map(id=>['https://ai.test','POST','omit',id]));
+  for(status of [400,429])await c.add({id:'a'});assert.equal(list.length,1,'only 422 is final');
+  status=422;assert.equal(await c.flush(),0);assert.deepEqual(list,[],'a refused record is not sent forever');
   on=false;await c.add({id:'c'});assert.deepEqual(list,[]);
-  const none=createCollector({database:'',read:()=>null,write:()=>assert.fail(),send:()=>assert.fail()});await none.add({id:'z'});assert.equal(none.available,false);
+  const none=createCollector({server:'',read:()=>null,write:()=>assert.fail(),send:()=>assert.fail()});await none.add({id:'z'});assert.equal(none.available,false);
 });
 test('collected exports are checked record by record',async()=>{
   const {execFileSync}=await import('node:child_process'),fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'games-')),good=games[0].record,forged={...games[1].record,left:[1,2]},quote=r=>'"'+JSON.stringify(r).replaceAll('"','""')+'"';
   fs.writeFileSync(path.join(dir,'in.csv'),['time,record',...[good,good,forged].map(r=>'2026-12-24 1:00,'+quote(r)),'2026-12-24 1:00,hello'].join('\n'));
   const text=execFileSync('node',['scripts/harness/games.mjs',path.join(dir,'in.csv'),path.join(dir,'out.jsonl')],{encoding:'utf8'});
-  fs.writeFileSync(path.join(dir,'db.json'),JSON.stringify({games:{a:JSON.stringify(good),b:JSON.stringify(forged)}}));
+  fs.writeFileSync(path.join(dir,'db.json'),JSON.stringify({games:{b:JSON.stringify(forged)},inbox:{x:{a:JSON.stringify(good)}}}));
   assert.match(execFileSync('node',['scripts/harness/games.mjs',path.join(dir,'db.json')],{encoding:'utf8'}),/valid 1, repeated 0/);
   assert.match(text,/valid 1, repeated 1/);assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir,'out.jsonl'),'utf8')),good);fs.rmSync(dir,{recursive:true});
 });

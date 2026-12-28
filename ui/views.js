@@ -165,7 +165,7 @@ export function privacyView({share,erasing}){
     '<h3>AI 학습에 보내는 것</h3><p>끝낸 판과 6턴 이상 두고 그만둔 판의 패, 둔 수, 걸린 시간, 상대, 둔 날짜와 시각, 오늘의 판 번호, 결과예요. 사람과 둔 판도 들어가요.</p>'+
     '<label class="toggle"><input type="checkbox" data-setting="share"'+(share?' checked':'')+'><span>둔 판을 이름 없이 AI 학습에 보내기</span></label>'+
     '<h3>모으지 않는 것</h3><p>이름, 연락처, 계정, 위치, 실력 점수. 광고와 방문 분석 도구도 쓰지 않아요.</p>'+
-    '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub, 기록을 받는 구글, AI를 계산하는 Vercel에 전달돼요.</p>'+
+    '<h3>보관하는 곳</h3><p>구글 Firebase의 싱가포르 서버에 기한 없이 보관해요. 누구의 판인지 적혀 있지 않아서, 보낸 뒤에는 한 사람의 판만 골라 지울 수 없어요. 기록은 Vercel 서버가 규칙에 맞는지 확인한 뒤 옮겨 담아요. 접속할 때 IP 주소는 사이트를 띄우는 GitHub, 기록을 받고 AI를 계산하는 Vercel에 전달돼요.</p>'+
     '<h3>링크로 보낼 때</h3><p>판이나 결과가 링크 안에 들어 있어요. 링크를 받은 사람은 누구나 볼 수 있어요.</p>'+
     '<h3>매우 어려움 AI와 둘 때</h3><p>그 AI와 대국 리뷰는 서버에서 계산해요. 두는 쪽이 볼 수 있는 타일만 서울의 Vercel 서버로 보내고, 답을 준 뒤 저장하지 않아요. 하루 횟수를 세는 동안에만 IP 주소를 기억하고, 우리가 따로 보관하지 않아요.</p>'+
     '<p><a href="https://github.com/oyueo-mm/RummikubAI/issues" target="_blank" rel="noopener noreferrer">궁금한 점 남기기</a></p>',

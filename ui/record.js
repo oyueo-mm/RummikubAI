@@ -14,7 +14,7 @@
  *   quit     seat that left an unfinished game; it stopped after turns.length turns
  *   engine   tag of the network weights (null when the AI has none) and the options in rummi-core.js that it played with
  */
-import {buildTiles,drawFor,endTurn,rackPenalty,verifyHumanMove} from '../engine.js';
+import {buildTiles,drawFor,endTurn,isAiModel,rackPenalty,verifyHumanMove} from '../engine.js';
 export const RULES='2p-open30-joker0';
 const TILES=new Map(buildTiles().map(t=>[t.id,t]));
 const code=t=>Number(t.id.slice(1)).toString(36).padStart(2,'0');
@@ -53,7 +53,7 @@ const copy=g=>({...g,bag:g.bag.slice(),racks:g.racks.map(r=>r.slice()),board:g.b
 
 /** Play the turns of a record under the rules. Throws when any tile or move is not what the rules allow. */
 function play(record){
-  if(record?.v!==1||record.rules!==RULES||!['ai','local'].includes(record.mode)||typeof record.id!=='string'||!Array.isArray(record.deal)||record.deal.length!==3||!Array.isArray(record.turns)||record.turns.length>400)throw Error('기보 파일이 아니거나 지원하지 않는 형식입니다.');
+  if(record?.v!==1||record.rules!==RULES||!['ai','local'].includes(record.mode)||typeof record.id!=='string'||!Array.isArray(record.deal)||record.deal.length!==3||!Array.isArray(record.turns)||record.turns.length>400||record.mode==='ai'&&!isAiModel(record.ai)||!Number.isSafeInteger(record.at)||Math.abs(record.at)>8.64e15)throw Error('기보 파일이 아니거나 지원하지 않는 형식입니다.');
   const [first,second,bag]=record.deal.map(unpackRow),all=[...first,...second,...bag];
   if(first.length!==14||second.length!==14||all.length!==106||new Set(all.map(t=>t.id)).size!==106)throw Error('시작 타일이 올바르지 않습니다.');
   const game={seed:null,bag,racks:[first,second],board:[],opened:[false,false],active:0,turn:1,passes:0,finished:false,winner:null,history:[],log:[]};
@@ -75,6 +75,21 @@ function play(record){
     endTurn(game);records.push(entry);frames.push(copy(game));
   }
   return{game,frames,records};
+}
+/** A copy that holds nothing but the known fields, for records from strangers. Throws unless the game is legal and finished as stated. */
+export function cleanRecord(record){
+  replayRecord(record);
+  const demand=ok=>{if(!ok)throw Error('기보 파일이 아니거나 지원하지 않는 형식입니다.');},whole=(n,most)=>{demand(Number.isInteger(n)&&n>=0&&n<=most);return n;};
+  const word=text=>{demand(typeof text==='string'&&/^[\w.:+-]{1,64}$/.test(text));return text;},own=(key,most)=>record[key]===undefined?{}:{[key]:whole(record[key],most)};
+  demand(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(record.id)&&record.app!=='link');
+  let engine=null;
+  if(record.mode==='ai'&&record.engine!=null){
+    const {weights,options}=record.engine,known=Object.entries(options??{});demand(known.length<=20);
+    engine={weights:weights==null?null:word(weights),options:options==null?null:Object.fromEntries(known.map(([k,x])=>{demand(typeof x==='boolean'||Number.isFinite(x)||x===null);return[word(k),x];}))};
+  }
+  const turns=record.turns.map(({p,a,b,ms,h})=>{const turn={p,a};if(a==='m'){demand(typeof b==='string');turn.b=b;}if(ms!==undefined)turn.ms=whole(ms,600000);if(h)turn.h=1;return turn;});
+  return{v:1,id:record.id,at:whole(record.at,4102444800000),rules:RULES,app:word(record.app),mode:record.mode,ai:record.mode==='ai'?record.ai:null,engine,deal:record.deal.map(String),turns,
+    result:record.result,left:record.left.map(Number),...own('daily',99999),...own('again',1),...own('swap',1000),...own('quit',1)};
 }
 /** Fill in how a record without a result ended. */
 export const completeRecord=record=>closeRecord(record,play(record).game);
