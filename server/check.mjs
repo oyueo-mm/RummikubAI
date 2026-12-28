@@ -1,6 +1,6 @@
 /** Checks a running AI server against the AI on this machine: node server/check.mjs <address>. Needs the weights. */
 import {createGame,playerObservation,takeAiTurn} from '../engine.js';
-import {CORE_MODELS,corePlan,weightsTag} from '../research/rummi-core.js';
+import {CORE_MODELS,coreJudge,corePlan,weightsTag} from '../research/rummi-core.js';
 import {createRemote} from '../research/remote.js';
 import {useWeights} from './weights.mjs';
 await useWeights();
@@ -22,6 +22,13 @@ for(const seed of [81,82,83]){
     takeAiTurn(game,game.active,game.active?'value-net':'exact-max');
   }
 }
+// Review grades: of a draw in an ordinary game, and of a pass once the bag is empty.
+let grades=0;
+for(const [seed,empty] of [[91,false],[92,false],[701,true]]){
+  const g=createGame(seed);while(!g.finished&&(empty?g.bag.length:g.turn<24))takeAiTurn(g,g.active,'value-net');if(g.finished)throw Error('no position to grade, seed '+seed);
+  const obs=playerObservation(g),far=await remote.judge(obs,[]),own=coreJudge(obs,[]);grades++;
+  if(JSON.stringify(far.plan)!==JSON.stringify(own.plan)||!(Math.abs(far.value-own.value)<1e-3&&Math.abs(far.mine-own.mine)<1e-3)){wrong++;console.log('wrong grade, seed',seed);}
+}
 const heavy=await Promise.all(Array.from({length:24},(_,i)=>{const g=createGame(900+i);while(g.turn<60&&!g.finished)takeAiTurn(g,g.active,'value-net');return g.finished?null:remote.plan(playerObservation(g),'value-net');}));
 // The longest thinking: the bag has just run out in a game of two strong players. The page gives up after 8 seconds.
 const late=[];
@@ -35,5 +42,5 @@ const stranger=(await fetch(server,{method:'POST',body:'{}',headers:{origin:'htt
 const files={};for(const name of ['/','/server/weights-data.js','/api/move.func/server/weights-data.js','/api/move/server/weights-data.js','/api/server/weights-data.js','/_src'])files[name]=(await fetch(new URL(name,server),{redirect:'manual'})).status;
 const region=(await fetch(server)).headers.get('x-vercel-id');
 times.sort((a,b)=>a-b);const at=q=>Math.round(times[Math.min(times.length-1,Math.floor(q*times.length))]);
-console.log(JSON.stringify({turns,wrong,heavy:heavy.filter(Boolean).length,stranger,files,region,late,ms:{median:at(.5),p90:at(.9),worst:at(1)}}));
+console.log(JSON.stringify({turns,grades,wrong,heavy:heavy.filter(Boolean).length,stranger,files,region,late,ms:{median:at(.5),p90:at(.9),worst:at(1)}}));
 if(wrong||Math.max(...late)>7000||stranger!==403||Object.values(files).includes(200))process.exit(1);
