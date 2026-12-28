@@ -2,12 +2,13 @@
 
 이 문서만 읽고 이어 갈 수 있게 썼다. 수치와 시드의 원본은 [실험 기록](../docs/research/EXPERIMENTS.md)이고, 필요한 구간만 찾아 읽는다. 그 전의 인수인계는 [HISTORY.md](HISTORY.md)에 있다.
 
-## 지금 웹 AI ("매우 어려움", 12월 28일 배포)
+## 지금 웹 AI ("매우 어려움", 12월 29일 배포)
 
 - 더미가 빌 때까지: r6pool, r10fleet, r14fleet의 평균으로 채점하고 상위 8수에 상대가 끝낼 확률을 곱한다(`Agent::choose_safe`).
 - 더미가 빈 뒤: 전용 신경망 r19b로 내 5수와 상대 응수 2개씩을 따라간 뒤 내 가장 좋은 수를 평가한다(`endgame::play_out`).
-- 네 신경망이 `core/weights/value.bin` 하나에 있다. **대국기에서 웹과 똑같이 두는 설정은 `deep:weights/value.bin:5-2:300000`이다.** `safe:weights/value.bin:64:8:8`은 얕게 봐서 더 약하다.
-- 직전 웹 AI는 `safe:pool/ship3.bin:64:8:8`. 새 AI가 54.4% [53.1, 55.7]로 이겼다(확정 2,400판). Miser에게는 84.6%.
+- **그 전에 증명기(`core/src/proof.rs`)가 묻는다.** 더미가 비고 둘 다 등록했으면 필승을 두고, 지는 것이 증명된 수를 피하고, 못 푼 것만 신경망이 둔다(`endgame::proven`). 직전 웹 AI에게 확정 2,400판 57.1% [55.8, 58.3].
+- 네 신경망이 `core/weights/value.bin` 하나에 있다. **대국기에서 웹과 똑같이 두는 설정은 `prove:weights/value.bin:5-2:300000:3000000`이다.** 증명기가 없는 직전 웹 AI는 `web19:weights/value.bin:5-2:300000`(= `deep:`). `safe:weights/value.bin:64:8:8`은 얕게 봐서 더 약하다.
+- 그 전 웹 AI는 `safe:pool/ship3.bin:64:8:8`. 신경망 넷을 묶은 AI가 54.4% [53.1, 55.7]로 이겼다(확정 2,400판). Miser에게는 84.6%.
 
 ## 최근 결과
 
@@ -20,8 +21,7 @@
 
 ## 다음에 할 일
 
-1. **20차를 평균에 넣어 재기.** 더미가 남은 구간의 신경망만 바꾼다. 예: `deep:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000`, `deep:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000`. 상대는 지금 웹 AI, 선별 시드 36700000~.
-2. **21차: 종반 전용 신경망을 깊은 내다보기로 다시 가르치기.** 코드(`DEEP`, `Agent::exact`)와 설정은 준비됐고 짧은 시험까지 했다. 설정은 프로젝트 파일 `private-weights/next-fleet21.json`이고, `core/experiments/fleet.json`에 넣어 올리면 시작한다. 표본이 19차보다 약 3배 느리게 쌓이므로(로컬 측정) 서버 16대를 권한다. 기준: 웹 설정에서 종반 신경망만 바꿔 지금 웹 AI를 이기는가.
+0. **진행 중 (2026-12-29 새벽, 브랜치 `claude/project-thread-5qeya4`):** 22차. 더미가 남은 구간의 신경망을, 더미가 빈 뒤를 r19b와 종반 증명기가 두는 대국으로 가르친다(`train.rs`의 `END`, `PROVE`). r16fleet에서 시작한 것은 GitHub 12대(`fleet.json`), r18fleet에서 시작한 것은 Modal. 21차 r21은 47.8%로 실패했다. 20차를 평균에 넣는 일은 51.8%로 접었다. 대국기의 `web19:`는 12월 28일 웹 AI와 같고, `prove:`는 거기에 증명기를 더한 것이다.
 3. **GPT의 답.** 호호가 프로젝트 파일 `gpt/question-round21.md`를 GPT에 물어 답을 가져올 수 있다. 수치와 증명은 직접 확인한 뒤에 쓴다.
 4. 그 뒤 후보: 더미가 5~15장 남은 구간을 종반 탐색의 값으로 가르치기, 6장·7장·임의 장수 조건을 후보 만들기와 타일 보유에 쓰기(아직 연구하지 않음), 17차가 약해진 까닭을 가이드만 바꿔 확인하기(지금은 추정).
 

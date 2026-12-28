@@ -10,7 +10,6 @@
 //!                                      every move and score, so that a new agent only costs what is new. FILE#I/N does only
 //!                                      every N-th position from I on: put the caches of all parts together, then run without #.
 //!                                      With judge:NET as PLAYER nothing is played out: `review::judge` says what each move is worth
-//!   bench luck A B PAIRS SEED JUDGE    arena whose result is corrected for the luck of every drawn tile, as the network JUDGE sees it
 use rummi::{game::*, net::Net, player::Player, policy::*, proof::*, rng::Rng, search::{record, Draw}, solver::{Counts, NT}};
 use std::collections::{BTreeMap, HashMap};
 use std::io::Write;
@@ -207,40 +206,7 @@ fn mid(a: &[String]) {
     }
 }
 
-fn luck(a: &[String]) {
-    let ps = [Player::parse(&a[0]), Player::parse(&a[1])];
-    let (pairs, seed, judge) = (a[2].parse::<usize>().unwrap(), a[3].parse::<u64>().unwrap(), Net::load(&a[4]));
-    let r = each(pairs, |ag, k| {
-        let s = seed + k as u64;
-        let (mut raw, mut luck) = (0.0, 0.0);
-        for seat in 0..2 {
-            let mut g = Game::new(s);
-            let mut ev: [Vec<Draw>; 2] = Default::default();
-            let mut r = Rng::new(s * 2 + seat as u64 + 77);
-            while !g.finished && g.turn <= 250 {
-                let (p, o) = (g.active, g.obs());
-                let mv = ps[p ^ seat].choose(ag, &o, &ev[1 - p], &g.hand[1 - p], &mut r);
-                if mv.is_none() && !g.bag.is_empty() {
-                    // The next tile is any of those in the bag, whatever has happened so far, so the difference has mean 0 for every judge.
-                    ag.draw_value(&judge, &o);
-                    let all = g.bag.iter().map(|&t| ag.drawn[t as usize] as f64).sum::<f64>() / g.bag.len() as f64;
-                    let x = ag.drawn[*g.bag.last().unwrap() as usize] as f64 - all;
-                    luck += if p ^ seat == 0 { x } else { -x };
-                }
-                record(&mut ev[p], &g, mv.as_ref());
-                g.play(mv.as_ref());
-            }
-            raw += if g.finished { g.score(seat) as f64 } else { 0.5 };
-        }
-        (raw / 2.0, luck / 2.0)
-    });
-    let (x, l): (Vec<f64>, Vec<f64>) = r.into_iter().unzip();
-    let y: Vec<f64> = x.iter().zip(&l).map(|(x, l)| x - l).collect();
-    let ((m, e), (c, f)) = (mean(&x), mean(&y));
-    println!("{} vs {}: games {} score {:.2}% ±{:.2} without luck {:.2}% ±{:.2} (worth {:.2} times the games) mean luck {:+.2}", a[0], a[1], 2 * pairs, 100.0 * m, 100.0 * e, 100.0 * c, 100.0 * f, (e / f).powi(2), 100.0 * mean(&l).0);
-}
-
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    match a[0].as_str() { "sets" => sets(&a[1..]), "end" => end(&a[1..]), "convert" => convert(&a[1..]), "mid" => mid(&a[1..]), "luck" => luck(&a[1..]), x => panic!("unknown task {x}") }
+    match a[0].as_str() { "sets" => sets(&a[1..]), "end" => end(&a[1..]), "convert" => convert(&a[1..]), "mid" => mid(&a[1..]), x => panic!("unknown task {x}") }
 }

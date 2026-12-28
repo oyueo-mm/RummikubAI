@@ -8,19 +8,12 @@ use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR
 pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>>,
     /// Off only to measure what `look_ahead` gains by searching all moves for a defence.
     pub rescue: bool,
-    /// Off only to measure what it gains: with an empty bag, `endgame::sheds` among the moves, the last pass always judged
-    /// exactly, and moves found by `rescue` among the `followed`.
-    pub plus: bool,
-    /// Set by `look_ahead`: `evaluate_best` adds the moves of `endgame::sheds`.
-    pub sheds: bool,
     /// Solver work after which `look_ahead` follows no further move (two always are).
     pub work: usize,
     /// What the last `look_ahead` found for the moves that it followed with a reply.
     pub followed: Vec<(Option<Counts>, f32)>,
     /// Gives every followed move its full value, also those that cannot be the best. Slower; for training.
-    pub exact: bool,
-    /// What the last `draw_value` with tiles in the bag found for each unseen tile.
-    pub drawn: [f32; NT] }
+    pub exact: bool }
 impl Default for Agent { fn default() -> Self { Self::new() } }
 
 pub fn after_play(o: &Obs, m: &Counts) -> Obs {
@@ -34,7 +27,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, plus: true, sheds: false, work: crate::endgame::WORK, followed: vec![], exact: false, drawn: [0.0; NT] } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK, followed: vec![], exact: false } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))
@@ -124,15 +117,12 @@ impl Agent {
                     (_, q) => { new.push(*q.unwrap()); j += 1; }
                 }
             }
-            let mut y = 0.0;
             for (m, x) in net.members().zip(&acc) {
                 let mut x = *x;
                 for &i in &gone { m.shift(&mut x, i, -1.0); }
                 for &i in &new { m.shift(&mut x, i, 1.0); }
-                y += m.finish(x).y / acc.len() as f32;
+                s += u[t] as f32 * m.finish(x).y / acc.len() as f32;
             }
-            self.drawn[t] = y;
-            s += u[t] as f32 * y;
             n += u[t] as f32;
             a.hand[t] -= 1;
         }
@@ -146,7 +136,6 @@ impl Agent {
     pub fn evaluate_best(&mut self, net: &Net, o: &Obs, exact: usize) -> Vec<f32> {
         let mut c = std::mem::take(&mut self.cands);
         candidates(&mut self.solver, o, &mut c);
-        if self.sheds && o.bag_n == 0 && o.opened && o.opp_opened && c.first().map_or(false, |m| total(m) < total(&o.hand)) { crate::endgame::sheds(&mut self.solver, o, &mut c); }
         let (hand, most) = (total(&o.hand), c.first().map_or(0, |m| total(m)));
         // Tiles left after the largest play that contains each candidate.
         let mut left = vec![usize::MAX; c.len()];
