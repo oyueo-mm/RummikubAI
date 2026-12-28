@@ -1,42 +1,102 @@
 {
-  "note": "Screening: the shipped AI with exact proofs once the bag is empty (endgame::proven), against the shipped AI. Nothing is trained. Rule, written before the run: 52% or more goes to a confirmation on new seeds.",
+  "note": "Confirmation on new seeds, rules written before the run. endgame::proven against the shipped AI: 2,400 games, the lower end of the 95% interval must be above 50%. Against miser on the same 1,000 games: no more than 2 points below the shipped AI.",
   "parallel": 6,
   "matches": [
     {
       "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36750000
+      "seed": 58750000
     },
     {
       "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36751000
+      "seed": 58751000
     },
     {
       "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36752000
+      "seed": 58752000
     },
     {
       "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36753000
+      "seed": 58753000
     },
     {
       "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36754000
+      "seed": 58754000
     },
     {
       "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36755000
+      "seed": 58755000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 58756000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 58757000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 58758000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 58759000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 58760000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 58761000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "miser",
+      "pairs": 250,
+      "seed": 58770000
+    },
+    {
+      "a": "web19:weights/value.bin:5-2:300000",
+      "b": "miser",
+      "pairs": 250,
+      "seed": 58770000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
+      "b": "miser",
+      "pairs": 250,
+      "seed": 58771000
+    },
+    {
+      "a": "web19:weights/value.bin:5-2:300000",
+      "b": "miser",
+      "pairs": 250,
+      "seed": 58771000
     }
   ]
 }

@@ -197,6 +197,7 @@ fn main() {
                     clock("whole move", &mut |ag| ag.choose_safe(&net, o, 64, 8, &mut Rng::new(1)).1);
                 } else {
                     clock("whole move", &mut |ag| play_out(ag, &net, o, 8).1);
+                    clock("with proofs", &mut |ag| { ag.work = DEEP_WORK; let v = proven(ag, &net, o, &[5, 2], 3_000_000).1; ag.work = WORK; v });
                 }
             }
             for ((a, b), mut x) in t { x.sort_by(f64::total_cmp); println!("{a}, {b}: {} turns, mean {:.1} ms, median {:.1}, longest {:.0}", x.len(), x.iter().sum::<f64>() / x.len() as f64, x[x.len() / 2], x[x.len() - 1]); }
