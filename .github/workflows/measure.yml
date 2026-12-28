@@ -57,7 +57,7 @@ jobs:
           cd core && mkdir -p out && set -f
           echo "$ARGS" | tr '|' '\n' | while read -r line; do ./target/release/$line < /dev/null; done | tee "out/log-${{ matrix.j.name }}.txt"
       - if: always()
-        run: cd core && { [ "${{ matrix.j.name }}" != end0 ] || cp in/end.txt in/mid.txt out/; } && echo PACKED && tar cJ out | base64 -w 1000 && echo END
+        run: cd core && echo PACKED && tar cJ out | base64 -w 1000 && echo END
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

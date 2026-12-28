@@ -25,6 +25,7 @@
 | 작업 | 먼저 읽을 것 |
 | --- | --- |
 | AI·솔버·학습·평가 | `.context/AI_RESEARCH.md`의 해당 구간, `core/src/`의 해당 파일 |
+| 새 AI의 실력 재기 | `docs/research/STRENGTH.md` |
 | 화면·조작 | `.context/UI_UX.md` |
 | 우선순위 판단 | `.context/BACKLOG.md`, `.context/ROADMAP_2P_SOTA.md` |
 | 과거 결정 확인 | `.context/DECISIONS.md`, `.context/HISTORY.md` (검색해서 필요한 구간만) |

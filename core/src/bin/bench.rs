@@ -1,8 +1,8 @@
-//! Measures how well an AI plays, by other means than counting wins. Agents are named as in arena.rs.
+//! Measures how well an AI plays, by other means than counting wins. Agents are named as in arena.rs. What each number is worth
+//! and the report card made of them: docs/research/STRENGTH.md, scripts/harness/scorecard.mjs. The sets are in core/bench.
 //!   bench sets END MID GAMES SEED BUDGET AGENT...   collects positions from games between random pairs of the agents: into END
 //!                                      one position a game with an empty bag that is proven to be won, but not by going out at
 //!                                      once; into MID one decision a game with the number of decisions it stands for
-//!   bench end FILE BUDGET AGENT...     how often the agent's move keeps the proven win
 //!   bench convert FILE DEFENDER AGENT...   score of the agent when it plays the proven wins on against DEFENDER; FILE#I/N as below
 //!   bench mid FILE CACHE ROLLS PLAYER REFERENCE AGENT...   score that the agent's moves gain on those of REFERENCE, in % points a
 //!                                      game: every move is played out ROLLS times by two copies of PLAYER from the real deal
@@ -14,7 +14,6 @@ use rummi::{game::*, net::Net, player::Player, policy::*, proof::*, rng::Rng, se
 use std::collections::{BTreeMap, HashMap};
 use std::io::Write;
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
-use std::time::Instant;
 
 /// Runs `f` for 0..n on all cores; results in order.
 fn each<R: Send>(n: usize, f: impl Fn(&mut Agent, usize) -> R + Sync) -> Vec<R> {
@@ -62,7 +61,6 @@ fn mean(v: &[f64]) -> (f64, f64) {
     let (n, m) = (v.len() as f64, v.iter().sum::<f64>() / v.len() as f64);
     (m, 1.96 * (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt())
 }
-fn left(o: &Obs, m: Option<&Counts>) -> Counts { m.map_or(o.hand, |m| std::array::from_fn(|t| o.hand[t] - m[t])) }
 
 fn sets(a: &[String]) {
     let n = |i: usize| a[i].parse::<usize>().unwrap();
@@ -99,26 +97,6 @@ fn sets(a: &[String]) {
     println!("{} proven ends, {} decisions, {:.1} decisions a game", end.len(), mid.len(), mid.iter().map(|p| p.weight).sum::<u32>() as f64 / games as f64);
     std::fs::write(&a[0], text(end)).unwrap();
     std::fs::write(&a[1], text(mid)).unwrap();
-}
-
-fn end(a: &[String]) {
-    let (set, budget) = (Pos::read(&a[0]), a[1].parse::<usize>().unwrap());
-    for name in &a[2..] {
-        let p = Player::parse(name);
-        // 1 kept, 0 given away, 2 not settled within the budget; and the seconds it took to move.
-        let r = each(set.len(), |ag, k| {
-            let (x, t) = (&set[k], Instant::now());
-            let m = p.choose(ag, &x.o, &[], &x.foe, &mut Rng::new(k as u64));
-            let t = t.elapsed().as_secs_f64();
-            if m.is_none() && x.o.passes > 0 { return ((penalty(&x.o.hand) < penalty(&x.foe)) as u8, t); }
-            let kept = match Prover::new(budget).force(&x.foe, &left(&x.o, m.as_ref()), m.is_none(), Goal::Draw) { Some(None) => 1, Some(_) => 0, None => 2 };
-            (kept, t)
-        });
-        let known: Vec<f64> = r.iter().filter(|x| x.0 < 2).map(|x| x.0 as f64).collect();
-        let (m, e) = mean(&known);
-        println!("{name}: {:.1}% [{:.1}, {:.1}] of {} ({} not settled) {:.0} ms/move", 100.0 * m, 100.0 * (m - e), 100.0 * (m + e), known.len(), r.len() - known.len(), 1e3 * r.iter().map(|x| x.1).sum::<f64>() / r.len() as f64);
-        println!("  {}", r.iter().map(|x| x.0.to_string()).collect::<String>());
-    }
 }
 
 /// `FILE#I/N` stands for every N-th position from I on: their numbers and the whole set.
@@ -191,7 +169,7 @@ fn mid(a: &[String]) {
         }).sum::<f64>() / rolls as f64
     });
     for (x, v) in open.into_iter().zip(new) { writeln!(f, "{} {} {v} {}", x.0, x.1, a[3]).unwrap(); score.insert(x, v); }
-    let parts: [(&str, fn(&Pos) -> bool); 5] = [("all", |_| true), ("before own opening", |p| !p.o.opened), ("bag over 30", |p| p.o.opened && p.o.bag_n > 30),
+    let parts: [(&str, fn(&Pos) -> bool); 5] = [("tiles in the bag", |p| p.o.bag_n > 0), ("before own opening", |p| !p.o.opened), ("bag over 30", |p| p.o.opened && p.o.bag_n > 30),
         ("bag 1-30", |p| p.o.opened && p.o.bag_n > 0 && p.o.bag_n <= 30), ("bag empty", |p| p.o.opened && p.o.bag_n == 0)];
     for (name, v) in a[4..].iter().zip(&moves) {
         let same = v.iter().zip(&moves[0]).filter(|x| x.0 == x.1).count();
@@ -208,5 +186,5 @@ fn mid(a: &[String]) {
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    match a[0].as_str() { "sets" => sets(&a[1..]), "end" => end(&a[1..]), "convert" => convert(&a[1..]), "mid" => mid(&a[1..]), x => panic!("unknown task {x}") }
+    match a[0].as_str() { "sets" => sets(&a[1..]), "convert" => convert(&a[1..]), "mid" => mid(&a[1..]), x => panic!("unknown task {x}") }
 }

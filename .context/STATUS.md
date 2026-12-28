@@ -12,6 +12,11 @@
 - 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 - **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
 
+## 2026-12-29 성적표와 새 Elo
+
+- 실력을 재는 방법을 정했다(`docs/research/STRENGTH.md`). 지금 웹 AI는 2,124점이고 실력 점수(`ui/rating.js`)도 이 값을 쓴다.
+- 대국기의 AI 이름 해석은 `core/src/player.rs`로 옮겨 `arena`와 `bench`가 함께 쓴다.
+
 ## 2026-12-29 종반 증명기를 웹 AI에 넣음
 
 - 더미가 비고 둘 다 등록한 뒤에는 `endgame::play_out`이 `proof::Prover`에 먼저 묻는다. 리뷰의 `weigh`도 같다. 확정 57.1% [55.8, 58.3](2,400판), 표와 방법은 `docs/research/EXPERIMENTS.md`의 "종반 정리의 검증과 증명기".

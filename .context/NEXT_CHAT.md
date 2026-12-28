@@ -34,5 +34,6 @@
 - 결과: `node scripts/harness/runs.mjs <run id>`. 학습한 신경망은 실행마다 생기는 프리릴리스 `fleet-<run id>`에 서버별로 암호화돼 있다. 받아서 `seal.sh open`, `average`, `weights.sh close`를 거쳐 `core/pool`에 넣는다.
 - 가중치를 열려면 `WEIGHTS_KEY`가 있어야 한다(AGENTS.md의 "가중치"). `core/pool`과 백업 `private-weights/`에 모든 차수가 있다.
 - **다음에 쓸 시드:** 선별 36700000~, 확정 58700000~, 웹 엔진 69001000~, 로컬 49340000~, 학습 75000000000~(21차 설정은 74000000000).
+- **새 AI의 성적표:** `node scripts/harness/scorecard.mjs plan "AGENT" 88300000`으로 `measure.json`을 쓰고 `research/measure-이름` 브랜치에 올린다. 결과는 `scorecard.mjs read <run id>`. 읽는 법은 `docs/research/STRENGTH.md`. 다음 성적표 시드는 88300000부터 5,000개씩.
 - 웹 AI를 바꿀 때: 새 시드로 확정(기준을 먼저 적기) → 따로 맡긴 검증 → `bundle`로 `value.bin`을 만들고 `weights.sh close` → 엔진을 바꿨으면 `core/build.sh` → `npm test`, `npm run test:browser` → `main`. 그러면 서버 배포와 `server/check.mjs`의 대조가 저절로 돈다. `value.bin`에 종반 신경망이 들어 있으면 `bundle`에는 묶기 전의 파일들을 준다(`ship3.bin`과 `r19b.bin`).
 - 더미가 빈 뒤 실제 서버의 가장 긴 응답은 4.8초였다. 페이지는 8초에 포기하므로 더 느리게 만들지 않는다.
