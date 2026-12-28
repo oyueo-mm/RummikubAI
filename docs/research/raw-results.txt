@@ -623,3 +623,12 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 46.90% 95% CI [44.76,49.04] (pairs) ms/move 51.750 / 47.459 turns 133.3 A-holds/game 40.94
   safe:value.bin:64:8:8 vs patient: games 1500 score 97.27% 95% CI [96.43,98.10] (pairs) ms/move 19.799 / 0.123 turns 84.3 A-holds/game 35.45
   safe:value.bin:64:8:8 vs hoarder: games 1500 score 97.27% 95% CI [96.43,98.10] (pairs) ms/move 12.306 / 0.121 turns 84.0 A-holds/game 34.56
+
+# 막으면서 줄이는 수(sheds) 선별, run 52293300435, 시드 36704000·36701000·36702000·36705000·36703000·36700000 순
+
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 55.25% 95% CI [51.42,59.08] (pairs) ms/move 216.850 / 175.811 turns 130.3 A-holds/game 41.59
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 50.00% 95% CI [45.88,54.12] (pairs) ms/move 279.259 / 220.255 turns 130.4 A-holds/game 41.58
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.50% 95% CI [44.00,53.00] (pairs) ms/move 268.284 / 210.014 turns 132.2 A-holds/game 41.00
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.50% 95% CI [43.89,53.11] (pairs) ms/move 272.693 / 217.903 turns 132.1 A-holds/game 41.09
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 46.50% 95% CI [41.83,51.17] (pairs) ms/move 276.337 / 215.416 turns 131.7 A-holds/game 41.12
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 55.50% 95% CI [50.75,60.25] (pairs) ms/move 296.218 / 237.363 turns 135.0 A-holds/game 42.57
