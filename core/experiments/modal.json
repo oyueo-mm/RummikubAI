@@ -1,30 +1,28 @@
 {
-  "note": "Round 8 on Modal: r7safe with more compute, and how much the later result should count. Waiting for 40 turns may need a larger lambda than 0.6.",
-  "weights_run": 51619751973,
-  "minutes": 200,
-  "games": 1000,
-  "cores": 32,
-  "max_usd": 11.2,
+  "note": "Round 22a: the part before the empty bag, learned from games whose end is played by round 19b and the endgame prover, from round 18. Its twin 22b (from round 16) trains on GitHub, run 52360811839.",
+  "minutes": 295,
+  "games": 500,
+  "cores": 64,
+  "max_usd": 16.2,
   "variants": [
     {
-      "name": "r8l60",
-      "init": "core/weights/value.bin",
+      "name": "r22a",
+      "init": "core/pool/r18fleet.bin",
+      "games": 500,
+      "seed": 76000000000,
+      "guides": "core/pool/ship3.bin+core/pool/r18fleet.bin",
+      "end": "core/weights/value.bin",
+      "prove": 3000000,
+      "look": 4,
+      "deep": 2,
+      "lambda": 0.75,
       "lr": 0.001,
-      "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
-      "mix": 0.5,
+      "lr_end": 0.03,
+      "replay": 24,
+      "branch": 0.15,
+      "mix": 0.4,
       "safe": 32,
-      "lambda": 0.6,
-      "seed": 41000000000
-    },
-    {
-      "name": "r8l85",
-      "init": "core/weights/value.bin",
-      "lr": 0.001,
-      "opp": "core/weights/value.bin,core/trained/value-r6teach/value.bin,hoarder,patient",
-      "mix": 0.5,
-      "safe": 32,
-      "lambda": 0.85,
-      "seed": 42000000000
+      "opp": "core/weights/value.bin,core/weights/value.bin,miser"
     }
   ]
 }
