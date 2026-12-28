@@ -2,6 +2,7 @@
 //! open cards: look a few turns ahead and let the value network judge the positions reached.
 use crate::game::*;
 use crate::net::Net;
+use crate::proof::{Goal, Prover, Way};
 use crate::policy::{after_play, argmax, ends_by_passing, Agent};
 use crate::rng::Rng;
 use crate::solver::{Counts, Solver, JOKER, NT};
@@ -44,6 +45,44 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
 
 /// Our afterstate of a pass, which is the first in a row.
 pub fn passed(o: &Obs) -> Obs { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }
+
+/// `look_ahead` that leaves to `proof` what it can settle with at most `budget` work per question: a proven win is played,
+/// a move that proves to lose is given up for the next best one, and a proven draw is taken when the network expects less.
+pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize) -> (Option<Counts>, f32) {
+    if o.bag_n > 0 || !o.opened || !o.opp_opened { return look_ahead(ag, net, o, keep); }
+    let (foe, passed) = (o.unseen(), o.passes > 0);
+    let mut p = Prover::new(budget);
+    let laid = |r: Counts| std::array::from_fn(|t| o.hand[t] - r[t]);
+    match p.force(&o.hand, &foe, passed, Goal::Win) {
+        Some(Some(Way::Keep(r))) => return (Some(laid(r)), 1.0),
+        Some(Some(Way::Pass)) => return (None, 1.0),
+        _ => {}
+    }
+    let (m, v) = look_ahead(ag, net, o, keep);
+    if m.map_or(false, |m| total(&m) == total(&o.hand)) { return (m, v); }
+    p.budget = budget;
+    let draw = match p.force(&o.hand, &foe, passed, Goal::Draw) {
+        Some(Some(Way::Keep(r))) => Some(Some(laid(r))),
+        Some(Some(Way::Pass)) => Some(None),
+        Some(None) => return (m, 0.0), // lost against best play: the network's move asks the most of the opponent
+        _ => None,
+    };
+    let mut others = ag.followed.clone();
+    others.retain(|x| x.0 != m);
+    others.sort_by(|a, b| b.1.total_cmp(&a.1));
+    others.insert(0, (m, v));
+    for (m, v) in others {
+        if v < 0.5 { if let Some(d) = draw { return (d, 0.5); } }
+        // Passing twice is an exact count, which the look ahead has made.
+        let lost = if m.is_none() && passed { v <= 0.0 } else {
+            p.budget = budget;
+            let left = m.map_or(o.hand, |m| laid(m));
+            matches!(p.force(&foe, &left, m.is_none(), Goal::Win), Some(Some(_)))
+        };
+        if !lost { return (m, v); }
+    }
+    draw.map_or((m, v), |d| (d, 0.5))
+}
 
 /// `other`: what the player before has already found elsewhere. Stops at the first move that leaves them less than that:
 /// they would not let it come to this, so how much less does not matter.

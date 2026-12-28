@@ -3,8 +3,13 @@
 //!   probe blocks NET IN EVERY          empty bag: who has fewer points with a hand that still blocks, by `candidates` and by `sheds`
 //!   probe wide NET IN EVERY K1 K2      empty bag: 4 moves with K1 against K2 replies
 //!   probe race NET IN EVERY            empty bag: points, fewest blocking points of both and the network's value, to fit against the result
+//!   probe proof NET IN EVERY BUDGET [LIST [LOW HIGH]]  empty bag: what `proof` settles within BUDGET solver calls, and what its rules cut;
+//!                                      LOW and HIGH bound the tiles in the smaller hand
+//!   probe small NET IN TILES LIST      the same against playing everything out, where both hands have at most TILES
+//!   probe errors NET IN TILES LIST     exact values of all positions where both hands have at most TILES, to find moves that gave some away
+//!   probe time NET IN EVERY            how long the shipped AI takes; the check is the sum of its values
 //!   probe gaps NET IN                  moves that `candidates` leaves out: which stop an exit nothing else stops
-use rummi::{endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, NT}};
+use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, NT}};
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
 const REC: usize = 4 + 3 * NT + 8;
 
@@ -60,6 +65,14 @@ fn all_plays(ag: &mut Agent, o: &Obs) -> Vec<Counts> {
         let all: Counts = std::array::from_fn(|t| o.table[t] + m[t]);
         if ag.solver.solve(&all, &[0; NT], &[1; NT], false).is_some() { out.push(m); }
     }
+}
+/// The hands in a list of lists of tiles, whatever they are grouped by.
+fn read(file: &str) -> Vec<Counts> {
+    std::fs::read_to_string(file).unwrap().split('[').filter_map(|r| {
+        let mut x = [0u8; NT];
+        for t in r.split(']').next().unwrap().split(',').filter_map(|t| t.parse::<usize>().ok()) { x[t] += 1; }
+        (total(&x) > 0).then_some(x)
+    }).collect()
 }
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -133,6 +146,111 @@ fn main() {
             println!("{} positions with a choice of {}; other move {}, of these the wide look sees >.02 lost in {}, mean loss over all {:.4}", r.len(), r.iter().filter(|x| x.3 > 1).count(), r.iter().filter(|x| x.0).count(),
                 r.iter().filter(|x| x.1.map_or(false, |l| l > 0.02)).count(), r.iter().filter_map(|x| x.1).sum::<f32>() / r.len() as f32);
             println!("moves {}: value falls by {:.4} on average, by more than .02 in {}, more than .1 in {}", d.len(), d.iter().sum::<f32>() / d.len() as f32, d.iter().filter(|x| **x > 0.02).count(), d.iter().filter(|x| **x > 0.1).count());
+        }
+        "small" => {
+            let most = num(4);
+            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened && total(&p.o.hand).max(total(&p.foe)) <= most).collect();
+            let list = std::sync::Arc::new(Blockers::new(&read(&a[5])));
+            for l in each(&e, |_, _, p| {
+                let mut out = format!("S {} {} {}", p.game, total(&p.o.hand), total(&p.foe));
+                let mut x = 0;
+                for cut in [1, 2] {
+                    let mut f = Full::new(cut);
+                    let y = f.value(&p.o.hand, &p.foe, p.o.passes > 0);
+                    assert!(cut == 1 || x == y);
+                    x = y;
+                    out += &format!(" {} {}", f.states.len(), f.checks);
+                }
+                let mut q = Prover::new(20_000_000);
+                q.list = Some(list.clone());
+                let t = std::time::Instant::now();
+                let (w, d) = (q.force(&p.o.hand, &p.foe, p.o.passes > 0, Goal::Win), q.force(&p.o.hand, &p.foe, p.o.passes > 0, Goal::Draw));
+                if let Some(w) = w { assert_eq!(w.is_some(), x == 1); }
+                if let Some(d) = d { assert_eq!(d.is_some(), x >= 0); }
+                out + &format!(" {x} {} {} {}", w.is_some(), d.is_some(), t.elapsed().as_micros())
+            }) { println!("{l}"); }
+        }
+        "errors" => {
+            // Consecutive turns with the exact value of each for the player to move.
+            let most = num(4);
+            let e: Vec<(usize, Pos)> = v.into_iter().enumerate().filter(|(_, p)| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened && total(&p.o.hand).max(total(&p.foe)) <= most).collect();
+            let list = std::sync::Arc::new(Blockers::new(&read(&a[5])));
+            for l in each(&e, |_, _, (i, p)| {
+                let t = std::time::Instant::now();
+                let mut f = Full::new(2);
+                f.p.list = Some(list.clone());
+                let x = f.value(&p.o.hand, &p.foe, p.o.passes > 0);
+                format!("E {i} {} {} {} {x} {} {} {}", p.game, total(&p.o.hand), total(&p.foe), p.score, f.states.len(), t.elapsed().as_millis())
+            }) { println!("{l}"); }
+        }
+        "time" => {
+            // One thread, so that nothing else disturbs the clock.
+            let mut ag = Agent::new();
+            let mut t = std::collections::BTreeMap::<(&str, &str), Vec<f64>>::new();
+            let mut sum = 0.0;
+            for p in v.iter().step_by(num(4)) {
+                let o = &p.o;
+                let part = if o.bag_n == 0 { "empty bag" } else if o.opened && o.opp_opened { "both opened" } else { "before" };
+                let mut clock = |name, f: &mut dyn FnMut(&mut Agent) -> f32| { let c = std::time::Instant::now(); sum += f(&mut ag) as f64; t.entry((part, name)).or_default().push(c.elapsed().as_secs_f64() * 1e3); };
+                if o.bag_n > 0 {
+                    clock("evaluate", &mut |ag| ag.evaluate(&net, o)[0]);
+                    clock("whole move", &mut |ag| ag.choose_safe(&net, o, 64, 8, &mut Rng::new(1)).1);
+                } else {
+                    clock("whole move", &mut |ag| play_out(ag, &net, o, 8).1);
+                    clock("with proofs", &mut |ag| { ag.work = DEEP_WORK; let v = proven(ag, &net, o, &[5, 2], 3_000_000).1; ag.work = WORK; v });
+                }
+            }
+            for ((a, b), mut x) in t { x.sort_by(f64::total_cmp); println!("{a}, {b}: {} turns, mean {:.1} ms, median {:.1}, longest {:.0}", x.len(), x.iter().sum::<f64>() / x.len() as f64, x[x.len() / 2], x[x.len() - 1]); }
+            println!("check {sum:.6}");
+        }
+        "proof" => {
+            // The move that was made: what the mover's hand lost until the next turn.
+            let e: Vec<(Pos, Counts)> = v.windows(2).filter(|w| w[0].game == w[1].game).map(|w| (w[0].clone(), w[1].foe))
+                .filter(|(p, _)| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened)
+                .filter(|(p, _)| a.len() < 9 || (num(7)..=num(8)).contains(&total(&p.o.hand).min(total(&p.foe)))).step_by(num(4)).collect();
+            let list = a.get(6).filter(|f| f.len() > 1).map(|f| std::sync::Arc::new(Blockers::new(&read(f))));
+            let r = each(&e, |ag, _, (p, next)| {
+                let (o, foe) = (&p.o, &p.foe);
+                let mut q = Prover::new(0);
+                q.list = list.clone();
+                let out = !q.blocks(foe);
+                let mut cut = [0usize; 6]; // moves: all, lose at once, block but not below, left; hands kept of up to 9 tiles, up to 16 points
+                if !out {
+                    let mut c = vec![];
+                    candidates(&mut ag.solver, o, &mut c);
+                    sheds(&mut ag.solver, o, &mut c);
+                    for m in &c {
+                        let k = after_play(o, m).hand;
+                        cut[0] += 1;
+                        cut[if !q.blocks(&k) { 1 } else if penalty(&k) > penalty(foe) { 2 } else { 3 }] += 1;
+                        cut[4] += (total(&k) <= 9) as usize;
+                        cut[5] += (penalty(&k) <= 16) as usize;
+                    }
+                }
+                let t = std::time::Instant::now();
+                q.budget = num(5);
+                let win = q.force(&o.hand, foe, o.passes > 0, Goal::Win);
+                let a = num(5) - q.budget;
+                q.budget = num(5);
+                let draw = if matches!(win, Some(Some(_))) { win } else { q.force(&o.hand, foe, o.passes > 0, Goal::Draw) };
+                let time = t.elapsed().as_micros() as usize;
+                // -1 lost, 0 draw, 1 won, 2 at least a draw, -2 at most a draw, 9 open
+                let f = |w: Option<Option<Way>>, d: Option<Option<Way>>| match (w, d) { (Some(Some(_)), _) => 1, (_, Some(None)) => -1, (Some(None), Some(Some(_))) => 0, (None, Some(Some(_))) => 2, (Some(None), None) => -2, _ => 9 };
+                let x = f(win, draw);
+                // What the move that was made left, for the opponent.
+                let y = if out || x == 9 { 9 } else {
+                    q.budget = num(5);
+                    let pass = *next == o.hand;
+                    let w = q.force(foe, next, pass, Goal::Win);
+                    q.budget = num(5);
+                    let d = q.force(foe, next, pass, Goal::Draw);
+                    f(w, d)
+                };
+                format!("P {} {} {} {} {} {} {x} {y} {} {a} {time} {}", p.game, total(&o.hand), total(foe), penalty(&o.hand), penalty(foe), out as u8, p.score, cut.map(|x| x.to_string()).join(" "))
+            });
+            for l in r { println!("{l}"); }
+            let near = v.iter().filter(|p| p.o.bag_n > 0 && p.o.opp_opened && total(&p.o.hand) + p.o.bag_n as usize <= 9).count();
+            println!("turns with tiles in the bag where our hand and the bag have at most 9: {near} of {}", v.iter().filter(|p| p.o.bag_n > 0).count());
         }
         "gaps" => {
             for (name, lo, hi) in [("bag 0", 0, 0), ("bag 1-15", 1, 15), ("bag 16+", 16, 99)] {

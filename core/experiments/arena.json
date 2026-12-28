@@ -1,42 +1,78 @@
 {
-  "note": "Second screening of the three shipped networks with both of round 20 on new seeds. Rule, written before the run: it goes to a confirmation only if these 1,200 games alone give 52% or more.",
-  "parallel": 6,
+  "note": "Screening of round 21, only the network for the empty bag exchanged, 1,200 games each on the same seeds: as the shipped AI plays, and with the endgame prover on both sides. Rule, written before the run: a setting goes to a confirmation on new seeds if it gives 52% or more.",
+  "parallel": 12,
   "matches": [
     {
-      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "web19:weights/value.bin@pool/r21.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36720000
+      "seed": 36830000
     },
     {
-      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
-      "b": "web19:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000",
+      "b": "prove:weights/value.bin:5-2:300000:3000000",
       "pairs": 100,
-      "seed": 36721000
+      "seed": 36830000
     },
     {
-      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "web19:weights/value.bin@pool/r21.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36722000
+      "seed": 36831000
     },
     {
-      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
-      "b": "web19:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000",
+      "b": "prove:weights/value.bin:5-2:300000:3000000",
       "pairs": 100,
-      "seed": 36723000
+      "seed": 36831000
     },
     {
-      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "web19:weights/value.bin@pool/r21.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36724000
+      "seed": 36832000
     },
     {
-      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000",
+      "b": "prove:weights/value.bin:5-2:300000:3000000",
+      "pairs": 100,
+      "seed": 36832000
+    },
+    {
+      "a": "web19:weights/value.bin@pool/r21.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36725000
+      "seed": 36833000
+    },
+    {
+      "a": "prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000",
+      "b": "prove:weights/value.bin:5-2:300000:3000000",
+      "pairs": 100,
+      "seed": 36833000
+    },
+    {
+      "a": "web19:weights/value.bin@pool/r21.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36834000
+    },
+    {
+      "a": "prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000",
+      "b": "prove:weights/value.bin:5-2:300000:3000000",
+      "pairs": 100,
+      "seed": 36834000
+    },
+    {
+      "a": "web19:weights/value.bin@pool/r21.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36835000
+    },
+    {
+      "a": "prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000",
+      "b": "prove:weights/value.bin:5-2:300000:3000000",
+      "pairs": 100,
+      "seed": 36835000
     }
   ]
 }

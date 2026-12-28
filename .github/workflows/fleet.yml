@@ -94,7 +94,7 @@ jobs:
     needs: [plan, mean]
     if: ${{ !cancelled() && needs.mean.result == 'success' }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 120
+    timeout-minutes: 350 # 1,500 games between two deep players take about 5 hours
     strategy:
       fail-fast: false
       matrix:

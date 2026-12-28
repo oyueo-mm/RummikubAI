@@ -1,7 +1,9 @@
+pub mod cover;
 pub mod endgame;
 pub mod game;
 pub mod net;
 pub mod policy;
+pub mod proof;
 pub mod review;
 pub mod rng;
 pub mod search;
