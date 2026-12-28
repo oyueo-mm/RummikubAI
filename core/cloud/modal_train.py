@@ -11,12 +11,12 @@ import modal
 
 CORE_SECOND, GIB_SECOND = 0.0000131, 0.00000222  # USD, list price of December 2026
 MEMORY_GIB = 8
-SPARE_MINUTES = 6  # building, and the iteration that is running when the time is up
+SPARE_MINUTES = 15  # building, and the iteration that is running when the time is up
 
 # The settings of core/src/bin/train.rs with the defaults of fleet.yml: a variant takes the same keys as fleet.json.
 DEFAULTS = {
     "lambda": 0.6, "lr": 0.001, "opp": "-", "guides": "-", "mix": 0, "teach": 0, "safe": 0, "look": 0, "replay": 6, "lr_end": 0.1,
-    "branch": 0, "mid": "-", "times": 4, "strap": 0, "deep": 0, "eps": 0.06,
+    "branch": 0, "mid": "-", "times": 4, "strap": 0, "deep": 0, "end": "-", "prove": 0, "eps": 0.06,
 }
 # What a variant may also hold. The rest belongs to a fleet of runners and changes nothing here.
 OTHER = {"name", "init", "seed", "games"}
