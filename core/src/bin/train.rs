@@ -14,7 +14,7 @@
 //! MID weight file: trains a network for the part after the bag has run out only. MID plays up to there, then each such position is
 //! played on TIMES times by the learner. The inputs about the opponent's hand are left out of one sample in five, because moves
 //! are sorted roughly without them.
-//! STRAP share of the moves followed by `look_ahead` that become samples too, each with the value that the opponent's reply gave it.
+//! STRAP share of the moves followed but not chosen by `look_ahead` that become samples too, each with the value that the opponent's reply gave it.
 //! DEEP follows that many replies to each move of LOOK, for the learner's own moves.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
@@ -23,6 +23,8 @@ use rummi::{endgame::look_ahead, game::*, net::*, policy::*, rng::Rng, solver::C
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
+/// Samples of moves that were followed but not chosen.
+static STRAPPED: AtomicU64 = AtomicU64::new(0);
 type Sample = (Vec<u16>, f32);
 /// One own move: the features after it, its value if look-ahead gave one, and for a random move the value of the move the policy wanted.
 struct Step { f: Vec<u16>, looked: Option<f32>, wanted: Option<f32>, foe_random: bool }
@@ -134,7 +136,9 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                     (ag.exact, ag.work) = (false, rummi::endgame::WORK);
                     looked = Some(v);
                     if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {
-                        if r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }
+                        // The chosen move is a sample anyway.
+                        if m == mv || r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }
+                        STRAPPED.fetch_add(1, Relaxed);
                         let a = match m { Some(m) => after_play(&o, &m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
                         let f = feats(&a, ag, n.sees_foe);
                         out.push((f, v));
@@ -269,7 +273,7 @@ fn main() {
             net.save(out);
             println!("sync ok={ok} with {} others", all.len() - 1);
         }
-        println!("it {it} fresh {fresh} buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
-            buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
+        println!("it {it} fresh {fresh} (not chosen {}) buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
+            STRAPPED.swap(0, Relaxed), buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
     }
 }

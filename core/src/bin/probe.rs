@@ -1,9 +1,10 @@
 //! Checks on positions from games of the shipped AI with itself. Usage:
 //!   probe play NET GAMES SEED OUT      stores every turn (both hands, so for analysis only)
 //!   probe blocks NET IN EVERY          empty bag: who has fewer points with a hand that still blocks, by `candidates` and by `sheds`
-//!   probe wide NET IN GAMES K1 K2      empty bag: 4 moves with K1 against K2 replies, one position per game
-//!   probe gaps NET IN GAMES            moves that `candidates` leaves out: which stop an exit nothing else stops
-use rummi::{endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, JOKER, NT}};
+//!   probe wide NET IN EVERY K1 K2      empty bag: 4 moves with K1 against K2 replies
+//!   probe race NET IN EVERY            empty bag: points, fewest blocking points of both and the network's value, to fit against the result
+//!   probe gaps NET IN                  moves that `candidates` leaves out: which stop an exit nothing else stops
+use rummi::{endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, NT}};
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
 const REC: usize = 4 + 3 * NT + 8;
 
@@ -26,12 +27,6 @@ fn each<T: Sync, R: Send>(v: &[T], f: impl Fn(&mut Agent, usize, &T) -> R + Sync
         loop { let k = next.fetch_add(1, Relaxed); if k >= v.len() { break; } let r = f(&mut ag, k, &v[k]); out.lock().unwrap().push(r); }
     }); });
     out.into_inner().unwrap()
-}
-/// One random position of every game among those that `ok` accepts.
-fn one_per_game(v: &[Pos], games: usize, ok: impl Fn(&Pos) -> bool) -> Vec<Pos> {
-    let mut by = std::collections::BTreeMap::<u32, Vec<&Pos>>::new();
-    for p in v.iter().filter(|p| ok(p)) { by.entry(p.game).or_default().push(p); }
-    by.into_iter().take(games).map(|(g, l)| l[Rng::new(g as u64 + 5).below(l.len())].clone()).collect()
 }
 fn play(net: &Net, games: usize, seed: u64, out: &str) {
     let ids: Vec<u64> = (0..games as u64).collect();
@@ -107,12 +102,26 @@ fn main() {
             println!("fewest blocking points: shed lower in {}, candidate lower in {}, mean {:.0} against {:.0}", both.iter().filter(|x| x.3 < x.2).count(), both.iter().filter(|x| x.2 < x.3).count(),
                 both.iter().map(|x| x.3 as f32).sum::<f32>() / both.len() as f32, both.iter().map(|x| x.2 as f32).sum::<f32>() / both.len() as f32);
         }
+        "race" => {
+            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
+            for l in each(&e, |ag, i, p| {
+                let mut low = |o: &Obs| {
+                    let mut c = vec![];
+                    sheds(&mut ag.solver, o, &mut c);
+                    let stay = if goes_out(&mut ag.solver, o, &o.unseen()) { 999 } else { penalty(&o.hand) };
+                    c.iter().map(|m| penalty(&o.hand) - penalty(m)).min().unwrap_or(999).min(stay)
+                };
+                let (a, b) = (low(&p.o), low(&turned(&p.o, p.foe)));
+                let x = look_ahead(ag, &net, &p.o, &[]).1;
+                format!("R {} {} {} {} {} {} {} {x:.3} {}", i, p.game, penalty(&p.o.hand), penalty(&p.foe), a, b, p.o.passes, p.score)
+            }) { println!("{l}"); }
+        }
         "wide" => {
-            let e = one_per_game(&v, num(4), |p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened);
+            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
             let (k1, k2) = (num(5), num(6));
             let r = each(&e, |ag, _, p| {
                 ag.exact = true; ag.work = usize::MAX;
-                let mut go = |k: usize| { let (m, x) = look_ahead(ag, net_end(&net), &p.o, &[4, k]); (m, x, std::mem::take(&mut ag.followed)) };
+                let mut go = |k: usize| { let (m, x) = look_ahead(ag, &net, &p.o, &[4, k]); (m, x, std::mem::take(&mut ag.followed)) };
                 let (a, b) = (go(k1), go(k2));
                 let val = |f: &Vec<(Option<Counts>, f32)>, m: &Option<Counts>| f.iter().find(|x| x.0 == *m).map(|x| x.1);
                 // What the wide look says about the narrow one's choice.
@@ -127,7 +136,7 @@ fn main() {
         }
         "gaps" => {
             for (name, lo, hi) in [("bag 0", 0, 0), ("bag 1-15", 1, 15), ("bag 16+", 16, 99)] {
-                let e = one_per_game(&v, num(4), |p| p.o.bag_n >= lo && p.o.bag_n <= hi && p.o.opened && p.o.opp_opened && total(&p.foe) > 0);
+                let e: Vec<Pos> = v.iter().filter(|p| p.o.bag_n >= lo && p.o.bag_n <= hi && p.o.opened && p.o.opp_opened).cloned().collect();
                 let r = each(&e, |ag, _, p| {
                     candidates(&mut ag.solver, &p.o, &mut ag.cands);
                     let c = ag.cands.clone();
@@ -142,11 +151,9 @@ fn main() {
                     (if all.iter().any(|m| stops(ag, m)) { 5 } else { 4 }, all.len(), c.len())
                 });
                 let n = |k: i32| r.iter().filter(|x| x.0 == k).count();
-                println!("{name}: {} positions; we go out {}, foe cannot {}, a candidate stops it {}, nothing stops it {}, hand too big to tell {}, ONLY A MISSING MOVE STOPS IT {}", r.len(), n(0), n(1), n(2), n(4), n(3), n(5));
+                println!("{name}: {} turns; we go out {}, foe cannot {}, a candidate stops it {}, nothing stops it {}, hand too big to tell {}, ONLY A MISSING MOVE STOPS IT {}", r.len(), n(0), n(1), n(2), n(4), n(3), n(5));
             }
         }
         _ => panic!("unknown"),
     }
-    let _ = JOKER;
 }
-fn net_end(n: &Net) -> &Net { n }
