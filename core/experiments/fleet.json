@@ -1,9 +1,9 @@
 {
-  "note": "Round 20a: guided by the shipped average together with round 18, which alone is as strong as that average. Two nets from different roots (r18fleet and r16fleet), to be averaged. As round 18, and a part of the moves that the empty-bag look-ahead follows are samples too.",
-  "name": "r20a",
+  "note": "Round 20b: guided by the shipped average together with round 18, which alone is as strong as that average. Two nets from different roots (r18fleet and r16fleet), to be averaged. As round 18, and a part of the moves that the empty-bag look-ahead follows are samples too.",
+  "name": "r20b",
   "workers": 8,
   "encrypted": true,
-  "init": "core/pool/r18fleet.bin",
+  "init": "core/pool/r16fleet.bin",
   "guides": "core/weights/value.bin+core/pool/r18fleet.bin",
   "minutes": 150,
   "sync_minutes": 6,
@@ -17,6 +17,6 @@
   "safe": 32,
   "look": 4,
   "opp": "core/weights/value.bin,core/weights/value.bin,miser,miser,hoarder",
-  "seed": 72000000000,
+  "seed": 73000000000,
   "strap": 0.3
 }
