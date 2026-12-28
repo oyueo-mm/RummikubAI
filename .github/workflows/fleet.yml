@@ -62,7 +62,7 @@ jobs:
           sh scripts/harness/seal.sh open core/trained/*/value.bin
           get() { jq -r ".$1 // \"$2\"" core/experiments/fleet.json; }
           export NAME=$(get name) WORKERS=$(get workers) LAMBDA=$(get lambda 0.6) LR=$(get lr 0.001) OPP=$(get opp -) GUIDES=$(get guides -) \
-            MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) LR_END=$(get lr_end 0.1) BRANCH=$(get branch 0) MID=$(get mid -) TIMES=$(get times 4) STRAP=$(get strap 0) EPS=$(get eps 0.06) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
+            MIX=$(get mix 0) SAFE=$(get safe 0) LOOK=$(get look 0) REPLAY=$(get replay 6) LR_END=$(get lr_end 0.1) BRANCH=$(get branch 0) MID=$(get mid -) TIMES=$(get times 4) STRAP=$(get strap 0) DEEP=$(get deep 0) EPS=$(get eps 0.06) SYNC="sh scripts/harness/fleet-sync.sh" SYNC_MIN=$(get sync_minutes 6)
           ./core/target/release/train value.bin "$(get minutes)" "$(get games 500)" "$(get init -)" $(( $(get seed) + WORKER * 100000000 ))
           sh scripts/harness/fleet-sync.sh
   mean:
@@ -95,7 +95,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        against: ['safe:core/weights/value.bin:64:8:8', patient, hoarder, miser]
+        against: ['deep:core/weights/value.bin:5-2:300000', patient, hoarder, miser]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - env: # core/weights is stored encrypted
