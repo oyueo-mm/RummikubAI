@@ -290,6 +290,6 @@
 
 - **호호의 요청:** GitHub 서버 16대에 다른 무료 서버를 더해 학습을 빠르게.
 - **GitHub:** 동시 작업은 무료 20개, Pro 40개([문서](https://docs.github.com/en/actions/reference/limits)). 학생 인증을 받으면 Pro가 무료다([학생 혜택](https://education.github.com/pack)). Pro가 되면 32대까지 쓰고 8자리는 CI와 Pages에 남긴다. 약관에 과도한 사용은 제한될 수 있다고 되어 있어([약관](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features)) 한도를 다 채우지 않는다.
-- **CircleCI(준비함, 가입 전이라 실제로는 미실행):** 공개 저장소에 월 40만 크레딧, 4코어 ARM이 분당 20 크레딧이라 계산값으로 월 333시간. 작업 하나는 1시간까지. 학습이 아니라 우리 AI끼리의 대국(시험)만 옮겨 GitHub 16대를 모두 학습에 쓴다. `core/experiments/circle.json`을 `circle/이름` 브랜치에 올린다. 약관은 계정을 하나만 허용한다.
+- **CircleCI(준비함, 가입 전이라 실제로는 미실행):** 공개 저장소에 월 40만 크레딧, 4코어 ARM이 분당 20 크레딧이라 계산값으로 월 333시간. 작업 하나는 1시간까지. 학습이 아니라 우리 AI끼리의 대국(시험)만 옮겨 GitHub 16대를 모두 학습에 쓴다. `core/experiments/circle.json`을 `circle/이름` 브랜치에 올린다. 약관은 계정을 하나만 허용한다. `WEIGHTS_KEY`는 넣지 않는다(AI 파일 전부를 열고 기보 저장소 이름도 여기서 나온다. CircleCI는 2023년 1월에 고객 비밀값이 유출됐다). 따로 만든 `CIRCLE_KEY`로 그 대국의 신경망만 잠가 올리고(`scripts/harness/circle.sh`) 끝나면 브랜치를 지운다. 이 키가 새면 그때까지 올린 신경망이 열릴 수 있다. 그래서 Pro가 먼저이고, Pro가 되면 CircleCI는 쓰지 않는다.
 - **Modal:** 월 28달러는 64코어 약 9시간으로, GitHub 서버 10대로 4시간 하는 학습 한 번쯤이다(실측 속도로 계산). `modal.json`의 variants가 `fleet.json`과 같은 설정을 받게 고쳤다. 모르는 설정이 있으면 시작하지 않는다. 결과 암호화는 이미 들어 있었다. 새 저장소에서는 비밀값이 없어 미실행.
 - **쓰지 않음:** 코랩 무료(약관이 금지), Azure Pipelines(공개 프로젝트가 없어지고 월 30시간), Oracle(2코어로 줄어듦). Google Cloud 체험(300달러, 90일, 동시에 8코어)과 Azure 학생(100달러)은 한 번뿐이라 뒤로 미룬다. Kaggle은 약관 본문을 확인하지 못해 보류.

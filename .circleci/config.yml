@@ -1,6 +1,8 @@
 # Matches between our agents on the free open source credits of CircleCI, so that the free GitHub runners can all train.
 # Runs only on branches named circle/*, and plays core/experiments/circle.json (as arena.json, without weights_run).
-# Needs WEIGHTS_KEY as a project variable. Keep "pass secrets to builds from forked pull requests" off.
+# Needs CIRCLE_KEY as a project variable. Never put WEIGHTS_KEY here: it opens every AI file and names the game database.
+# The branch carries only the networks of its matches, locked with CIRCLE_KEY by scripts/harness/circle.sh; delete it afterwards.
+# Keep both settings for forked pull requests (build them, pass secrets to them) off.
 version: 2.1
 jobs:
   play:
@@ -13,8 +15,8 @@ jobs:
       - run: |
           export PATH="$HOME/.cargo/bin:$PATH"
           (cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin arena)
-          sh scripts/harness/weights.sh
-      - run: { command: node scripts/harness/circle.mjs play, no_output_timeout: 50m }
+          WEIGHTS_KEY="$CIRCLE_KEY" sh scripts/harness/seal.sh open core/circle/*.bin
+      - run: { command: env -u CIRCLE_KEY node scripts/harness/circle.mjs play, no_output_timeout: 50m }
       - persist_to_workspace: { root: ., paths: [circle-out] }
   total:
     docker: [{ image: cimg/node:22.12 }]
