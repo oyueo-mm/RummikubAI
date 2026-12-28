@@ -1,54 +1,42 @@
 {
-  "note": "Deeper look-ahead with round 19b, for a research setting. First four: confirmation of 8-3 with the shipped nets and 19b averaged; rule, written before the run: it counts as stronger only if the 95% interval over these 2,400 games lies above 50%. The other four screen 19b alone, 8-3 and 5-2.",
-  "parallel": 8,
+  "note": "Confirmation of the setting for the web: the three shipped networks until the bag is empty, then round 19b with 5 moves, the replies and our 2 best answers. Rule, written before the run: it ships only if the 95% interval over all 2,400 games against the shipped AI lies above 50% and its score against miser is not more than 1 point below the shipped AI's on the same seeds.",
+  "parallel": 6,
   "matches": [
     {
-      "a": "deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
+      "a": "deep:pool/web19.bin:5-2:300000",
+      "b": "safe:pool/ship3.bin:64:8:8",
       "pairs": 300,
-      "seed": 58400000
+      "seed": 58500000
     },
     {
-      "a": "deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
+      "a": "deep:pool/web19.bin:5-2:300000",
+      "b": "safe:pool/ship3.bin:64:8:8",
       "pairs": 300,
-      "seed": 58401000
+      "seed": 58501000
     },
     {
-      "a": "deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
+      "a": "deep:pool/web19.bin:5-2:300000",
+      "b": "safe:pool/ship3.bin:64:8:8",
       "pairs": 300,
-      "seed": 58402000
+      "seed": 58502000
     },
     {
-      "a": "deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
+      "a": "deep:pool/web19.bin:5-2:300000",
+      "b": "safe:pool/ship3.bin:64:8:8",
       "pairs": 300,
-      "seed": 58403000
+      "seed": 58503000
     },
     {
-      "a": "deep:weights/value.bin@pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36600000
+      "a": "deep:pool/web19.bin:5-2:300000",
+      "b": "miser",
+      "pairs": 400,
+      "seed": 58600000
     },
     {
-      "a": "deep:weights/value.bin@pool/r19b.bin:8-3:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36601000
-    },
-    {
-      "a": "deep:weights/value.bin@pool/r19b.bin:5-2:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36600000
-    },
-    {
-      "a": "deep:weights/value.bin@pool/r19b.bin:5-2:1200000",
-      "b": "safe:weights/value.bin:64:8:8",
-      "pairs": 300,
-      "seed": 36601000
+      "a": "safe:pool/ship3.bin:64:8:8",
+      "b": "miser",
+      "pairs": 400,
+      "seed": 58600000
     }
   ]
 }

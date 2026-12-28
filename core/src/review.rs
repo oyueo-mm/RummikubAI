@@ -1,7 +1,7 @@
 //! Judges a turn that was already played: the default AI weighs it on the same scale as its own choice.
 //! Only what the player could see is used. Must pick the move of the default AI in `wasm::decide`
 //! (tests/review.test.js compares the two turn by turn).
-use crate::endgame::{look_ahead, turned};
+use crate::endgame::{play_out, weigh};
 use crate::game::{penalty, total, Obs};
 use crate::net::Net;
 use crate::policy::{after_play, argmax, ends_by_passing, Agent};
@@ -32,11 +32,11 @@ fn after(o: &Obs, m: &Option<Counts>) -> Obs {
 pub fn judge(ag: &mut Agent, net: &Net, o: &Obs, mine: Option<Counts>, worlds: usize, keep: usize, r: &mut Rng) -> Judged {
     let out = |m: &Option<Counts>| m.map_or(false, |m| total(&m) == total(&o.hand));
     if o.bag_n == 0 {
-        let (best, value) = look_ahead(ag, net, o, &[keep]);
+        let (best, value) = play_out(ag, net, o, keep);
         let options = ag_options(ag, o);
         let own = if best == mine { value } else if out(&mine) { 1.0 }
             else if mine.is_none() && ends_by_passing(o) { ag.draw_value(net, o) }
-            else { 1.0 - look_ahead(ag, net, &turned(&after(o, &mine), o.unseen()), &[]).1 };
+            else { weigh(ag, net, &after(o, &mine), o.unseen()) };
         let best = if own > value { mine } else { best };
         return Judged { best, value: value.max(own), mine: own, second: -1.0, risk: -1.0, mine_risk: -1.0, options };
     }
@@ -106,7 +106,7 @@ mod tests {
             if seed % 2 == 1 { g.bag.truncate(14); } // the bag runs empty early
             while !g.finished && g.turn < 160 {
                 let o = g.obs();
-                let (pick, value) = if o.bag_n == 0 { look_ahead(&mut ag, &net, &o, &[8]) } else { ag.choose_safe(&net, &o, 64, 8, &mut Rng::new(g.turn as u64)) };
+                let (pick, value) = if o.bag_n == 0 { play_out(&mut ag, &net, &o, 8) } else { ag.choose_safe(&net, &o, 64, 8, &mut Rng::new(g.turn as u64)) };
                 let j = judge(&mut ag, &net, &o, pick, 64, 8, &mut Rng::new(g.turn as u64));
                 assert!(j.best == pick && j.mine == j.value, "seed {seed} turn {}", g.turn);
                 if j.options > 1 { assert!((j.value - value).abs() < 1e-6); own += 1; }

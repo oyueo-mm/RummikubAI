@@ -201,12 +201,13 @@ impl Net {
             const ALL: [[usize; 4]; 24] = [[0,1,2,3],[1,0,3,2],[2,3,0,1],[3,2,1,0],[0,2,3,1],[1,3,2,0],[2,0,1,3],[3,1,0,2],[0,3,1,2],[1,2,0,3],[2,1,3,0],[3,0,2,1],
                 [0,1,3,2],[1,0,2,3],[2,3,1,0],[3,2,0,1],[0,2,1,3],[1,3,0,2],[2,0,3,1],[3,1,2,0],[0,3,2,1],[1,2,3,0],[2,1,0,3],[3,0,1,2]];
             let net = Net::load(file);
+            assert!(net.end.is_none(), "{p}: a file with its own network for the end cannot be averaged");
             let mut all: Vec<Net> = ALL[..k.parse().unwrap()].iter().flat_map(|c| net.members().map(|m| m.recoloured(c)).collect::<Vec<_>>()).collect();
             let first = all.remove(0);
             return Net::new(first.w, all);
         }
         if p.contains('+') {
-            let mut all: Vec<Net> = p.split('+').map(Net::load).flat_map(|mut n| { let more = std::mem::take(&mut n.more); std::iter::once(n).chain(more) }).collect();
+            let mut all: Vec<Net> = p.split('+').map(Net::load).flat_map(|mut n| { assert!(n.end.is_none(), "{p}: a file with its own network for the end cannot be averaged"); let more = std::mem::take(&mut n.more); std::iter::once(n).chain(more) }).collect();
             let net = all.remove(0);
             return Net::new(net.w, all);
         }

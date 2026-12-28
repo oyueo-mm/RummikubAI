@@ -26,17 +26,25 @@ pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Coun
     ag.work = before;
     r
 }
+/// What a move that led to the afterstate `a` is worth to `play_out`, which need not have followed it.
+pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
+    let before = std::mem::replace(&mut ag.work, DEEP_WORK);
+    let v = 1.0 - look_ahead(ag, net, &turned(a, foe), if net.end.is_some() { &[2] } else { &[] }).1;
+    ag.work = before;
+    v
+}
 /// `WORK` for the deeper search.
-pub const DEEP_WORK: usize = 600_000;
+pub const DEEP_WORK: usize = 300_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
 pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option<Counts>, f32) {
-    follow(ag, net.end.as_deref().unwrap_or(net), o, keep, f32::INFINITY)
+    follow(ag, net.end.as_deref().unwrap_or(net), o, keep, f32::NEG_INFINITY)
 }
 
-/// Stops at the first move worth more than `enough`: the player before would not let it come to this, so how much more does not matter.
-fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], enough: f32) -> (Option<Counts>, f32) {
+/// `other`: what the player before has already found elsewhere. Stops at the first move that leaves them less than that:
+/// they would not let it come to this, so how much less does not matter.
+fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], other: f32) -> (Option<Counts>, f32) {
     ag.followed.clear();
     let mut v = if keep.is_empty() { ag.evaluate_best(net, o, EXACT) } else { ag.evaluate_best(net, o, 4 * EXACT) };
     let cands = ag.cands.clone();
@@ -54,12 +62,11 @@ fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], enough: f32) -> (O
             None if ends_by_passing(o) => continue, // already exact
             None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }
         };
-        v[i] = 1.0 - follow(ag, net, &turned(&a, o.unseen()), &keep[1..], 1.0 - best).1;
-        if v[i] > enough { return (cands.get(i).copied(), v[i]); }
+        v[i] = 1.0 - follow(ag, net, &turned(&a, o.unseen()), &keep[1..], best).1;
+        if 1.0 - v[i] < other { return (cands.get(i).copied(), v[i]); }
         best = best.max(v[i]);
         followed.push((cands.get(i).copied(), v[i]));
     }
-    ag.followed = followed;
     // Every move followed so far lets the opponent go out at once: look through the others for one that does not.
     if ag.rescue && v[argmax(&v)] <= 0.0 {
         let hand = o.unseen();
@@ -70,9 +77,10 @@ fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], enough: f32) -> (O
             let a = match cands.get(i) { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
             if goes_out(&mut ag.solver, &a, &hand) { continue; }
             saved += 1;
-            v[i] = 1.0 - follow(ag, net, &turned(&a, hand), &keep[1..], f32::INFINITY).1;
+            v[i] = 1.0 - follow(ag, net, &turned(&a, hand), &keep[1..], f32::NEG_INFINITY).1;
         }
     }
+    ag.followed = followed;
     let b = argmax(&v);
     (cands.get(b).copied(), v[b])
 }
