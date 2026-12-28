@@ -428,3 +428,57 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin:64:8:8 vs miser: games 1000 score 84.60% 95% CI [82.66,86.54] (pairs) ms/move 67.181 / 12.890 turns 127.9 A-holds/game 43.96
   safe:pool/r14fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin:64:8:8 vs miser: games 1000 score 83.60% 95% CI [81.62,85.58] (pairs) ms/move 78.008 / 19.272 turns 127.0 A-holds/game 44.88
   safe:pool/r14fleet.bin+pool/r18fleet.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 49.25% 95% CI [46.54,51.96] (pairs) ms/move 64.177 / 59.093 turns 134.0 A-holds/game 40.26
+
+# 19차 r19a 최종, run 52052271510
+
+  safe:core/weights/value.bin@value.bin:64:8:8 vs hoarder: games 1500 score 98.67% 95% CI [98.09,99.24] (pairs) ms/move 21.250 / 0.084 turns 81.9 A-holds/game 35.92
+  safe:core/weights/value.bin@value.bin:64:8:8 vs patient: games 1500 score 98.63% 95% CI [98.05,99.21] (pairs) ms/move 17.424 / 0.093 turns 83.2 A-holds/game 36.83
+  safe:core/weights/value.bin@value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 48.53% 95% CI [46.82,50.24] (pairs) ms/move 103.965 / 57.212 turns 131.8 A-holds/game 40.16
+  safe:core/weights/value.bin@value.bin:64:8:8 vs miser: games 1500 score 85.03% 95% CI [83.40,86.66] (pairs) ms/move 92.296 / 17.381 turns 128.9 A-holds/game 44.80
+
+# 19차 r19b 최종, run 52055034933
+
+  safe:core/weights/value.bin@value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 51.40% 95% CI [49.70,53.10] (pairs) ms/move 102.512 / 58.657 turns 132.7 A-holds/game 39.82
+  safe:core/weights/value.bin@value.bin:64:8:8 vs hoarder: games 1500 score 98.67% 95% CI [98.09,99.24] (pairs) ms/move 21.323 / 0.084 turns 81.9 A-holds/game 35.92
+  safe:core/weights/value.bin@value.bin:64:8:8 vs patient: games 1500 score 98.50% 95% CI [97.91,99.09] (pairs) ms/move 17.349 / 0.093 turns 83.6 A-holds/game 36.83
+  safe:core/weights/value.bin@value.bin:64:8:8 vs miser: games 1500 score 86.47% 95% CI [84.99,87.94] (pairs) ms/move 103.994 / 16.116 turns 128.0 A-holds/game 44.51
+
+# r19a 추가 대국, run 52066125075
+
+  safe:weights/value.bin@pool/r19a.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 50.80% 95% CI [48.75,52.85] (pairs) ms/move 103.760 / 55.749 turns 131.4 A-holds/game 40.45
+  safe:weights/value.bin@pool/r19a.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 50.95% 95% CI [48.73,53.17] (pairs) ms/move 104.842 / 57.185 turns 132.2 A-holds/game 40.31
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 84.45% 95% CI [82.51,86.39] (pairs) ms/move 64.264 / 12.051 turns 127.5 A-holds/game 43.87
+  safe:weights/value.bin@pool/r19a.bin:64:8:8 vs miser: games 1000 score 84.30% 95% CI [82.23,86.37] (pairs) ms/move 113.472 / 21.915 turns 127.8 A-holds/game 44.76
+
+# r19b, 섞은 것, 더 깊은 내다보기, run 52228509612
+
+  deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 57.50% 95% CI [54.58,60.42] (pairs) ms/move 362.128 / 47.913 turns 134.1 A-holds/game 40.01
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 50.40% 95% CI [48.36,52.44] (pairs) ms/move 106.587 / 60.503 turns 133.0 A-holds/game 39.95
+  safe:weights/value.bin@weights/value.bin+pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 48.35% 95% CI [46.32,50.38] (pairs) ms/move 107.882 / 62.055 turns 132.6 A-holds/game 39.21
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 52.05% 95% CI [50.01,54.09] (pairs) ms/move 104.058 / 58.802 turns 133.2 A-holds/game 40.24
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs miser: games 1000 score 85.55% 95% CI [83.67,87.43] (pairs) ms/move 109.526 / 17.765 turns 128.2 A-holds/game 44.72
+  safe:weights/value.bin@pool/r19a.bin+pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 51.10% 95% CI [49.05,53.15] (pairs) ms/move 109.930 / 60.753 turns 133.1 A-holds/game 40.45
+  safe:weights/value.bin@pool/r19a.bin+pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 49.15% 95% CI [47.02,51.28] (pairs) ms/move 106.177 / 58.473 turns 132.7 A-holds/game 40.34
+  safe:weights/value.bin@weights/value.bin+pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 1000 score 49.65% 95% CI [47.60,51.70] (pairs) ms/move 105.081 / 60.144 turns 133.0 A-holds/game 39.62
+  deep:weights/value.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 48.50% 95% CI [45.87,51.13] (pairs) ms/move 219.881 / 59.923 turns 131.7 A-holds/game 39.14
+  deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 53.08% 95% CI [50.48,55.68] (pairs) ms/move 443.050 / 60.099 turns 131.7 A-holds/game 39.23
+  deep:weights/value.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 50.67% 95% CI [47.96,53.37] (pairs) ms/move 215.137 / 58.685 turns 134.1 A-holds/game 39.88
+  safe:weights/value.bin@weights/value.bin+pool/r19b.bin:64:8:8 vs miser: games 1000 score 84.65% 95% CI [82.69,86.61] (pairs) ms/move 104.199 / 14.782 turns 128.7 A-holds/game 44.62
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 84.95% 95% CI [83.04,86.86] (pairs) ms/move 70.089 / 13.976 turns 128.8 A-holds/game 44.27
+
+# r19b 확정, run 52237458392
+
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.00% 95% CI [47.21,52.79] (pairs) ms/move 105.923 / 60.423 turns 133.5 A-holds/game 39.87
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs miser: games 1000 score 85.35% 95% CI [83.33,87.37] (pairs) ms/move 105.409 / 16.456 turns 127.5 A-holds/game 44.52
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.70% 95% CI [47.86,53.54] (pairs) ms/move 105.341 / 59.042 turns 134.3 A-holds/game 40.06
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 54.70% 95% CI [51.88,57.52] (pairs) ms/move 104.644 / 58.797 turns 134.3 A-holds/game 40.27
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.60% 95% CI [47.65,53.55] (pairs) ms/move 86.717 / 48.424 turns 133.2 A-holds/game 39.80
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.40% 95% CI [47.46,53.34] (pairs) ms/move 107.042 / 60.435 turns 134.2 A-holds/game 40.19
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 51.20% 95% CI [48.16,54.24] (pairs) ms/move 104.380 / 58.464 turns 132.8 A-holds/game 40.19
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 53.50% 95% CI [50.44,56.56] (pairs) ms/move 104.515 / 58.917 turns 134.0 A-holds/game 40.61
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 52.40% 95% CI [49.21,55.59] (pairs) ms/move 104.749 / 58.989 turns 131.9 A-holds/game 40.03
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 49.00% 95% CI [46.23,51.77] (pairs) ms/move 91.385 / 50.743 turns 134.2 A-holds/game 40.00
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.30% 95% CI [47.25,53.35] (pairs) ms/move 106.826 / 59.934 turns 133.2 A-holds/game 40.06
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.30% 95% CI [47.21,53.39] (pairs) ms/move 105.965 / 59.003 turns 133.0 A-holds/game 40.13
+  safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 51.70% 95% CI [49.04,54.36] (pairs) ms/move 102.640 / 58.109 turns 133.4 A-holds/game 39.91
+  safe:weights/value.bin:64:8:8 vs miser: games 1000 score 85.25% 95% CI [83.32,87.18] (pairs) ms/move 68.131 / 13.601 turns 127.5 A-holds/game 44.04
