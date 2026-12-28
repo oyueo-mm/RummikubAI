@@ -5,6 +5,7 @@
 //! Tile types: color*13 + (value-1) for 0..52, joker = 52. A set of tiles is a count vector.
 //! At most two simultaneous runs per colour are modelled (more would need a joker overlapping
 //! two natural copies of the same value).
+use crate::cover::{Cover, DENSE};
 use std::sync::OnceLock;
 
 pub const NT: usize = 53;
@@ -328,6 +329,7 @@ pub struct Solver {
     pub work: usize,
     avail: Counts,
     mand: Counts,
+    cover: Cover,
 }
 
 impl Default for Solver {
@@ -361,7 +363,13 @@ impl Solver {
             work: 0,
             avail: [0; NT],
             mand: [0; NT],
+            cover: Cover::default(),
         }
+    }
+    /// Whether exactly these tiles can be split into melds.
+    pub fn fits(&mut self, all: &Counts) -> bool {
+        let off = std::array::from_fn(|t| 2 - all[t]);
+        if crate::game::total(&off) <= DENSE { self.cover.without(&off) } else { self.solve(all, &[0; NT], &[1; NT], false).is_some() }
     }
 
     /// Maximise the summed weights of placed hand tiles, keeping every table tile on the table.
