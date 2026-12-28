@@ -589,3 +589,30 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   went out 864 counted 1136 unfinished 0; our share when counted 2.0; we opened in 99.2% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 16.9
   few-rest-open:weights/value.bin at a table with greedy,hoarder,miser: games 2000 wins 17.25% 95% CI [15.61,18.89] (deals; equal strength 25%) ms/move 10.04 turns 57.7
   went out 1984 counted 16 unfinished 0; our share when counted 0.0; we opened in 98.9% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 17.1
+
+# 더 깊은 내다보기 확정(앞 네 줄의 배포판 + r19b)과 선별, run 52242944018
+
+  deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 55.33% 95% CI [52.83,57.84] (pairs) ms/move 418.134 / 57.311 turns 132.6 A-holds/game 39.86
+  deep:weights/value.bin@pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 53.42% 95% CI [50.58,56.26] (pairs) ms/move 426.044 / 57.380 turns 131.6 A-holds/game 39.69
+  deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 55.75% 95% CI [53.24,58.26] (pairs) ms/move 408.384 / 56.105 turns 132.1 A-holds/game 39.80
+  deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 55.33% 95% CI [52.70,57.96] (pairs) ms/move 404.481 / 56.263 turns 132.5 A-holds/game 39.67
+  deep:weights/value.bin@weights/value.bin+pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 53.33% 95% CI [50.96,55.71] (pairs) ms/move 416.245 / 56.879 turns 133.0 A-holds/game 39.94
+  deep:weights/value.bin@pool/r19b.bin:5-2:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 56.67% 95% CI [53.81,59.52] (pairs) ms/move 248.467 / 57.487 turns 131.3 A-holds/game 39.79
+  deep:weights/value.bin@pool/r19b.bin:5-2:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 52.00% 95% CI [49.30,54.70] (pairs) ms/move 255.314 / 58.242 turns 132.1 A-holds/game 39.56
+  deep:weights/value.bin@pool/r19b.bin:8-3:1200000 vs safe:weights/value.bin:64:8:8: games 600 score 57.17% 95% CI [54.36,59.97] (pairs) ms/move 415.416 / 55.938 turns 131.2 A-holds/game 40.05
+
+# 20차 r20a 최종, run 52242943840
+
+  safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 48.17% 95% CI [46.04,50.30] (pairs) ms/move 61.096 / 57.392 turns 133.1 A-holds/game 40.15
+  safe:value.bin:64:8:8 vs miser: games 1500 score 81.83% 95% CI [80.11,83.55] (pairs) ms/move 74.621 / 18.078 turns 131.9 A-holds/game 46.25
+  safe:value.bin:64:8:8 vs patient: games 1500 score 98.17% 95% CI [97.47,98.86] (pairs) ms/move 25.599 / 0.132 turns 84.0 A-holds/game 35.82
+  safe:value.bin:64:8:8 vs hoarder: games 1500 score 98.20% 95% CI [97.51,98.89] (pairs) ms/move 17.809 / 0.130 turns 83.7 A-holds/game 34.94
+
+# 웹 설정 확정, run 52269644814
+
+  deep:pool/web19.bin:5-2:300000 vs safe:pool/ship3.bin:64:8:8: games 600 score 55.25% 95% CI [52.71,57.79] (pairs) ms/move 208.612 / 60.638 turns 132.6 A-holds/game 39.66
+  deep:pool/web19.bin:5-2:300000 vs safe:pool/ship3.bin:64:8:8: games 600 score 54.67% 95% CI [51.98,57.35] (pairs) ms/move 189.013 / 55.714 turns 130.3 A-holds/game 39.52
+  deep:pool/web19.bin:5-2:300000 vs safe:pool/ship3.bin:64:8:8: games 600 score 53.75% 95% CI [50.98,56.52] (pairs) ms/move 191.678 / 55.940 turns 130.7 A-holds/game 39.70
+  deep:pool/web19.bin:5-2:300000 vs safe:pool/ship3.bin:64:8:8: games 600 score 53.92% 95% CI [51.33,56.50] (pairs) ms/move 196.417 / 57.507 turns 132.9 A-holds/game 40.13
+  safe:pool/ship3.bin:64:8:8 vs miser: games 800 score 83.88% 95% CI [81.70,86.05] (pairs) ms/move 68.365 / 14.130 turns 129.5 A-holds/game 44.71
+  deep:pool/web19.bin:5-2:300000 vs miser: games 800 score 84.56% 95% CI [82.32,86.81] (pairs) ms/move 197.894 / 17.279 turns 129.8 A-holds/game 45.23

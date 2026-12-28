@@ -17,8 +17,8 @@ const EXACT: usize = 3;
 /// Solver work after which no further move is followed (two always are). Two jokers in a large hand cost the most.
 pub const WORK: usize = 120_000;
 
-/// What the shipped AI does once the bag is empty: with a network for this part (`Net::end`) it follows our 5 best moves
-/// and our 2 best answers to each reply, without one the `keep` best moves and the replies.
+/// What the shipped AI does once the bag is empty: with a network for this part (`Net::end`) it follows our 5 best moves,
+/// the 2 best replies to each and then our best answer, without one the `keep` best moves and the best reply.
 pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Counts>, f32) {
     if net.end.is_none() { return look_ahead(ag, net, o, &[keep]); }
     let before = std::mem::replace(&mut ag.work, DEEP_WORK);
