@@ -116,7 +116,7 @@ mod tests {
                 if simple.map_or(false, |m| total(&m) == total(&o.hand)) {
                     assert_eq!(j.mine, 1.0);
                     let missed = judge(&mut ag, &net, &o, None, 64, 8, &mut Rng::new(1));
-                    assert!(missed.best == simple && missed.value == 1.0 && missed.mine > 0.0 && missed.mine < 1.0);
+                    assert!(missed.best == simple && missed.value == 1.0 && missed.mine <= 1.0 && (o.bag_n == 0 || missed.mine > 0.0 && missed.mine < 1.0));
                     wins += 1;
                 }
                 if simple != pick { other += 1; }

@@ -3,6 +3,7 @@
 use crate::game::*;
 use crate::net::Net;
 use crate::policy::{after_play, argmax, ends_by_passing, Agent};
+use crate::proof::{Goal, Prover, Way};
 use crate::rng::Rng;
 use crate::solver::{Counts, Solver, JOKER, NT};
 
@@ -18,16 +19,23 @@ const EXACT: usize = 3;
 pub const WORK: usize = 120_000;
 
 /// What the shipped AI does once the bag is empty: with a network for this part (`Net::end`) it follows our 5 best moves,
-/// the 2 best replies to each and then our best answer, without one the `keep` best moves and the best reply.
+/// the 2 best replies to each and then our best answer, but plays what `proof` can settle; without one the `keep` best moves and the best reply.
 pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Counts>, f32) {
     if net.end.is_none() { return look_ahead(ag, net, o, &[keep]); }
     let before = std::mem::replace(&mut ag.work, DEEP_WORK);
-    let r = look_ahead(ag, net, o, &[5, 2]);
+    let r = proven(ag, net, o, &[5, 2], PROOF);
     ag.work = before;
     r
 }
 /// What a move that led to the afterstate `a` is worth to `play_out`, which need not have followed it.
 pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
+    if net.end.is_some() && a.bag_n == 0 && a.opened && a.opp_opened {
+        let mut p = Prover::new(PROOF);
+        let win = p.force(&foe, &a.hand, a.passes > 0, Goal::Win);
+        if let Some(Some(_)) = win { return 0.0; }
+        p.budget = PROOF;
+        match p.force(&foe, &a.hand, a.passes > 0, Goal::Draw) { Some(None) => return 1.0, Some(Some(_)) if win.is_some() => return 0.5, _ => {} }
+    }
     let before = std::mem::replace(&mut ag.work, DEEP_WORK);
     let v = 1.0 - look_ahead(ag, net, &turned(a, foe), if net.end.is_some() { &[2] } else { &[] }).1;
     ag.work = before;
@@ -35,11 +43,60 @@ pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
 }
 /// `WORK` for the deeper search.
 pub const DEEP_WORK: usize = 300_000;
+/// Work of `proof` on one question.
+pub const PROOF: usize = 3_000_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
 pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option<Counts>, f32) {
     follow(ag, net.end.as_deref().unwrap_or(net), o, keep, f32::NEG_INFINITY)
+}
+
+/// Most parts of a hand that `proven` goes through for a defence.
+const PARTS: usize = 1 << 17;
+/// `look_ahead` that leaves to `proof` what it can settle with at most `budget` work per question: a proven win is played,
+/// a move that proves to lose is given up for the next best one, and a proven draw is taken when the network expects less.
+pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize) -> (Option<Counts>, f32) {
+    if o.bag_n > 0 || !o.opened || !o.opp_opened { return look_ahead(ag, net, o, keep); }
+    let (foe, passed) = (o.unseen(), o.passes > 0);
+    let mut p = Prover::new(budget);
+    let laid = |r: Counts| std::array::from_fn(|t| o.hand[t] - r[t]);
+    match p.force(&o.hand, &foe, passed, Goal::Win) {
+        Some(Some(Way::Keep(r))) => return (Some(laid(r)), 1.0),
+        Some(Some(Way::Pass)) => return (None, 1.0),
+        _ => {}
+    }
+    let (m, v) = look_ahead(ag, net, o, keep);
+    if m.map_or(false, |m| total(&m) == total(&o.hand)) { return (m, v); }
+    p.budget = budget;
+    let draw = match p.force(&o.hand, &foe, passed, Goal::Draw) {
+        Some(Some(Way::Keep(r))) => Some(Some(laid(r))),
+        Some(Some(Way::Pass)) => Some(None),
+        Some(None) => return (m, 0.0), // lost against best play: the network's move asks the most of the opponent
+        _ => None,
+    };
+    // Every move looked at lets the opponent go out at once: ask about all that there are.
+    if v <= 0.0 { if let Some(r) = p.defence(&o.hand, &foe, PARTS) {
+        let m = laid(r);
+        let v = weigh(ag, net, &after_play(o, &m), foe);
+        // The defence with the fewest points may still lose where another move draws.
+        return match draw { Some(d) if v <= 0.5 => (d, 0.5), _ => (Some(m), v) };
+    } }
+    let mut others = ag.followed.clone();
+    others.retain(|x| x.0 != m);
+    others.sort_by(|a, b| b.1.total_cmp(&a.1));
+    others.insert(0, (m, v));
+    for (m, v) in others {
+        if v < 0.5 { if let Some(d) = draw { return (d, 0.5); } }
+        // Passing twice is an exact count, which the look ahead has made.
+        let lost = if m.is_none() && passed { v <= 0.0 } else {
+            p.budget = budget;
+            let left = m.map_or(o.hand, |m| laid(m));
+            matches!(p.force(&foe, &left, m.is_none(), Goal::Win), Some(Some(_)))
+        };
+        if !lost { return (m, v); }
+    }
+    draw.map_or((m, v), |d| (d, 0.5))
 }
 
 /// `other`: what the player before has already found elsewhere. Stops at the first move that leaves them less than that:
@@ -168,5 +225,39 @@ mod tests {
             if surely_goes_out(&hand, bag) { sure += 1; assert!(can, "{missing:?}"); } else if !can { open += 1; }
         }
         assert!(sure > 100 && open > 100, "{sure} {open}");
+    }
+
+    /// Both have opened, the bag is empty and all tiles but the two hands are on the table.
+    fn last_tiles(hand: &str, foe: &str, passes: u8) -> Obs {
+        let t = |x: &str| x.split_whitespace().fold([0u8; NT], |mut c, t| { c[if t == "J" { JOKER } else { "ABCD".find(&t[..1]).unwrap() * 13 + t[1..].parse::<usize>().unwrap() - 1 }] += 1; c });
+        let (hand, foe) = (t(hand), t(foe));
+        Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: total(&foe) as u8, bag_n: 0, opened: true, opp_opened: true, passes, streak: 0, opp_streak: passes }
+    }
+    /// Two positions that GPT made for 호호 (2026-12-28), each with a win that `proof` finds.
+    #[test]
+    fn proven_wins_are_played_and_weighed_as_wins() {
+        let (net, mut ag) = (Net::load("weights/value.bin"), Agent::new());
+        // Seven tiles must stay; all the others together bring the points from 154 below the opponent's 40.
+        let o = last_tiles("A1 A1 B1 B1 C2 C2 J A6 B7 C8 D9 A10 B11 C12 D13 B6 C7 D8 A9 B10", "C1 C1 D1 D1 A3 A3 J", 0);
+        let (m, v) = play_out(&mut ag, &net, &o, 8);
+        let a = after_play(&o, &m.unwrap());
+        assert!(v == 1.0 && penalty(&a.hand) < 40 && !goes_out(&mut ag.solver, &a, &o.unseen()));
+        assert_eq!(weigh(&mut ag, &net, &a, o.unseen()), 1.0);
+        let mut one = [0; NT];
+        one[1 + 2 * 13] = 1; // C2 is one of the seven
+        assert_eq!(weigh(&mut ag, &net, &after_play(&o, &one), o.unseen()), 0.0);
+        // Each of the 71,470 placements lets the opponent go out: only passing wins.
+        let o = last_tiles("A2 A2 A3 A4 A6 A6 A7 A7 A9 B3 B3 B7 B7 B8 B8 C4 C8 D3 D5 D6", "A5 A8 A8 A10 A10 A11 A12 A12 B2 B4 B6 B9 B10 B12 B13 C3 C13 D4 D9 D13 D13", 0);
+        assert_eq!(play_out(&mut ag, &net, &o, 8), (None, 1.0));
+        // From a game of this AI with itself, which it lost: only one placement does not lose at once, and it wins, but it is not
+        // among the candidates and too deep for a proof within `PROOF`.
+        let o = last_tiles("A1 A2 B2 B2 B3 B3 B6 C1 C2 C3 C4 C4 C6 D4 D5 D8 D8 J", "A4 A4 A5 A5 A6 B1 B4 C2 C5 D1 D2 D2 D3 D4 D6 D6 J", 1);
+        let mut twos = [0; NT];
+        for c in 0..3 { twos[c * 13 + 1] = 1; }
+        assert_eq!(play_out(&mut ag, &net, &o, 8).0, Some(twos));
+        // The verifier's position: the defence that sheds the most points loses, another placement draws. With no hope from the network.
+        let o = last_tiles("A7 A12 A12 B13 B13 C12 D9 D13 D13 J", "A13 A13 B12 C11 C13 C13 D12 D12 J", 1);
+        let (m, v) = play_out(&mut ag, &net, &o, 8);
+        assert!(v >= 0.5 && weigh(&mut ag, &net, &after_play(&o, &m.unwrap()), o.unseen()) >= 0.5);
     }
 }
