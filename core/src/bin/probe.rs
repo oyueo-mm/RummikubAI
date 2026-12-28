@@ -1,6 +1,6 @@
 //! Checks on positions from games of the shipped AI with itself. Usage:
 //!   probe play NET GAMES SEED OUT      stores every turn (both hands, so for analysis only)
-//!   probe proof NET IN                 empty bag: how often the sitting proofs decide, and what the network said there
+//!   probe blocks NET IN EVERY          empty bag: who has fewer points with a hand that still blocks, by `candidates` and by `sheds`
 //!   probe wide NET IN GAMES K1 K2      empty bag: 4 moves with K1 against K2 replies, one position per game
 //!   probe gaps NET IN GAMES            moves that `candidates` leaves out: which stop an exit nothing else stops
 use rummi::{endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, JOKER, NT}};
@@ -84,25 +84,28 @@ fn main() {
             let f: Vec<&Pos> = v.iter().filter(|p| p.o.bag_n > 0 && p.o.opened && p.o.opp_opened).collect();
             println!("both opened, bag left {}, hand {:?} foe {:?}", f.len(), q(f.iter().map(|p| total(&p.o.hand)).collect()), q(f.iter().map(|p| total(&p.foe)).collect()));
         }
-        "proof" => {
-            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).collect();
+        "blocks" => {
+            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
             let r = each(&e, |ag, _, p| {
-                let out = ag.solver.solve(&p.o.table, &p.o.hand, &[1; NT], false).map_or(0, |s| s.value as usize) == total(&p.o.hand);
-                let l = least_left(&mut ag.solver, &p.o.table, &p.o.hand);
-                let me = turned(&p.o, p.foe); // the foe's view, if we passed
-                let foe_out = goes_out(&mut ag.solver, &p.o, &p.foe);
-                let fl = least_left(&mut ag.solver, &me.table, &p.foe);
-                let lose = !out && l > penalty(&p.foe);
-                let win = !out && !foe_out && fl > penalty(&p.o.hand);
-                (out, lose, win, total(&p.foe) <= 7, play_out(ag, &net, &p.o, 8).1, p.score)
+                let o = &p.o;
+                candidates(&mut ag.solver, o, &mut ag.cands);
+                let c = ag.cands.clone();
+                let s = &mut ag.solver;
+                let low = |s: &mut rummi::solver::Solver, m: &Counts| { let a = after_play(o, m); if goes_out(s, &a, &p.foe) { u32::MAX } else { penalty(&a.hand) } };
+                let old = c.iter().map(|m| low(s, m)).min().unwrap_or(u32::MAX);
+                let stay = low(s, &[0; NT]);
+                let mut n = vec![];
+                sheds(s, o, &mut n);
+                let new = n.iter().map(|m| low(s, m)).min().unwrap_or(u32::MAX);
+                (penalty(&p.foe), stay, old, new, p.score)
             });
-            let n = r.len();
-            for (name, f) in [("goes out", 0), ("proven lost", 1), ("proven won by sitting", 2), ("foe has 7 or fewer", 3), ("open", 4)] {
-                let s: Vec<_> = r.iter().filter(|x| match f { 0 => x.0, 1 => x.1, 2 => x.2, 3 => x.3 && !x.0, _ => !x.0 && !x.1 && !x.2 }).collect();
-                let k = s.len().max(1) as f32;
-                println!("{name}: {} of {n}; search said {:.3}, real score {:.3}, said more than .1 off the score {}", s.len(), s.iter().map(|x| x.4).sum::<f32>() / k, s.iter().map(|x| x.5).sum::<f32>() / k,
-                    s.iter().filter(|x| (x.4 - x.5).abs() > 0.1).count());
+            for (name, f) in [("ahead and blocking", 0), ("else, a candidate gets below", 1), ("else, only a shed gets below", 2), ("else, a shed still blocks", 3), ("else, a candidate blocks", 4), ("no block found", 5)] {
+                let s: Vec<_> = r.iter().filter(|x| f == if x.1 < x.0 { 0 } else if x.2 < x.0 { 1 } else if x.3 < x.0 { 2 } else if x.3 < u32::MAX { 3 } else if x.2.min(x.1) < u32::MAX { 4 } else { 5 }).collect();
+                println!("{name}: {} of {}, score {:.3}", s.len(), r.len(), s.iter().map(|x| x.4).sum::<f32>() / s.len().max(1) as f32);
             }
+            let both: Vec<_> = r.iter().filter(|x| x.2 < u32::MAX && x.3 < u32::MAX).collect();
+            println!("fewest blocking points: shed lower in {}, candidate lower in {}, mean {:.0} against {:.0}", both.iter().filter(|x| x.3 < x.2).count(), both.iter().filter(|x| x.2 < x.3).count(),
+                both.iter().map(|x| x.3 as f32).sum::<f32>() / both.len() as f32, both.iter().map(|x| x.2 as f32).sum::<f32>() / both.len() as f32);
         }
         "wide" => {
             let e = one_per_game(&v, num(4), |p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened);

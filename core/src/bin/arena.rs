@@ -1,14 +1,14 @@
 //! Paired-seat native arena. Usage: arena A B PAIRS SEED   (agent = greedy | hoarder | patient | net:PATH |
 //! safe:PATH:WORLDS:KEEP[:K1-K2..] (moves looked at per turn ahead once the bag is empty) | search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR:MARGIN |
 //! think:PATH:QUICK:WORLDS:KEEP:HORIZON:PRIOR:MARGIN (imagined games between copies of the network QUICK, horizon even; deep:PATH:K1-K2..:WORK is
-//! safe:PATH:64:8:K1-K2.. with another limit of solver work; old:PATH is safe:PATH:64:8:8 without the search
+//! safe:PATH:64:8:K1-K2.. with another limit of solver work; web19:… is the same without what `Agent::plus` adds; old:PATH is safe:PATH:64:8:8 without the search
 //! for a defence among all moves; peek:… is the same but sees the
 //! opponent's tiles, to measure what that is worth))
 use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-enum P { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize) }
+enum P { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize, bool) }
 fn parse(s: &str) -> P {
     let x: Vec<&str> = s.split(':').collect();
     match x[0] {
@@ -19,7 +19,7 @@ fn parse(s: &str) -> P {
             horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap(), margin: x[7].parse().unwrap() }),
         "think" | "peek" => { let n = |i: usize| x[i].parse::<f32>().unwrap(); P::Think(Net::load(x[1]), Net::load(x[2]), Cfg { worlds: n(3) as usize, keep: n(4) as usize,
             horizon: n(5) as u32, belief: false, prior: n(6), margin: n(7) }, x[0] == "peek") }
-        "deep" => P::Deep(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap()),
+        "deep" | "web19" => P::Deep(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap(), x[0] == "deep"),
         "old" => P::Old(Net::load(x[1])),
         "greedy" => P::Greedy,
         "hoarder" => P::Hoarder,
@@ -53,7 +53,7 @@ fn main() {
                         let t0 = Instant::now();
                         let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Miser => miser(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, if e.len() == 4 { &e[..1] } else { e }).0,
                             P::Safe(n, _, _, e) if e.len() == 4 && o.bag_n > 0 && o.bag_n as usize <= e[1] => rummi::endgame::sampled(&mut ag, n, &o, e[2], e[3], &mut r).0,
-                            P::Deep(n, k, w) if o.bag_n == 0 => { ag.work = *w; let m = rummi::endgame::look_ahead(&mut ag, n, &o, k).0; ag.work = rummi::endgame::WORK; m }
+                            P::Deep(n, k, w, plus) if o.bag_n == 0 => { (ag.work, ag.plus) = (*w, *plus); let m = rummi::endgame::look_ahead(&mut ag, n, &o, k).0; (ag.work, ag.plus) = (rummi::endgame::WORK, true); m }
                             P::Deep(n, ..) => ag.choose_safe(n, &o, 64, 8, &mut r).0,
                             P::Old(n) if o.bag_n == 0 => { ag.rescue = false; let m = rummi::endgame::look_ahead(&mut ag, n, &o, &[8]).0; ag.rescue = true; m }
                             P::Old(n) => ag.choose_safe(n, &o, 64, 8, &mut r).0,

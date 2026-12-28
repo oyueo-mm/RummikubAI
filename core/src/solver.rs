@@ -292,6 +292,11 @@ struct Node {
     dead: bool,
 }
 
+impl Node {
+    /// No run is left with fewer than three tiles.
+    fn closed(&self) -> bool { !self.st.iter().any(|&s| { let p = PAIRS[s as usize]; (p.0 != 0 && p.0 != 3) || (p.1 != 0 && p.1 != 3) }) }
+}
+
 #[derive(Clone, Debug)]
 pub struct Solution {
     pub value: i32,
@@ -368,10 +373,30 @@ impl Solver {
     /// `None` when the table itself cannot be covered. With `opening`, the table is ignored and
     /// the melds must be worth at least 30 points.
     pub fn solve(&mut self, table: &Counts, hand: &Counts, w: &[i32; NT], opening: bool) -> Option<Solution> {
+        self.solve_for(table, hand, w, opening, if opening { 30 } else { 0 })
+    }
+    /// For after the opening: the best placement for every block from 3 to `most` that must stay in the hand, without repeats.
+    /// A joker counts one, and so does every tile of a number beyond the second (`endgame::surely_goes_out`: less than 3 never blocks).
+    pub fn sheds(&mut self, table: &Counts, hand: &Counts, w: &[i32; NT], most: u8) -> Vec<Counts> {
+        let mut out: Vec<Counts> = vec![];
+        if self.solve_for(table, hand, w, false, most).is_none() && self.start[14] == usize::MAX { return out; }
+        let jokers = self.avail[JOKER];
+        for block in 3..=most {
+            let best = (self.start[13]..self.start[14]).filter(|&i| {
+                let n = &self.nodes[i];
+                n.j >= self.mand[JOKER] && n.pts + jokers - n.j >= block && n.closed()
+            }).max_by_key(|&i| (self.nodes[i].val + w[JOKER] * (self.nodes[i].j - self.mand[JOKER]) as i32, std::cmp::Reverse(i)));
+            let Some(i) = best else { break };
+            let m = self.trace(i).0;
+            if !out.contains(&m) { out.push(m); }
+        }
+        out
+    }
+    /// `need`: points when `opening`, else the block that must stay in the hand.
+    fn solve_for(&mut self, table: &Counts, hand: &Counts, w: &[i32; NT], opening: bool, need: u8) -> Option<Solution> {
         let t = tables();
-        let need: u8 = if opening { 30 } else { 0 };
         let dim = need as usize + 1;
-        if opening && self.open_index.is_empty() {
+        if need > 0 && self.open_index.is_empty() {
             self.open_index = vec![u32::MAX; 30_000 * 31];
         }
         self.mand = if opening { [0; NT] } else { *table };
@@ -379,7 +404,7 @@ impl Solver {
             self.avail[i] = self.mand[i] + hand[i];
         }
         let jmax = self.avail[JOKER];
-        let index = if opening { &mut self.open_index } else { &mut self.index };
+        let index = if need > 0 { &mut self.open_index } else { &mut self.index };
         // Upper bound on what the layers after v can still add.
         let mut more = [w[JOKER].max(0) * hand[JOKER] as i32; 13];
         for v in (0..12).rev() {
@@ -390,10 +415,12 @@ impl Solver {
         self.nodes.push(Node { st: [0; 4], j: 0, pts: 0, val: 0, parent: 0, opt: [0; 4], gj: 0, dead: false });
         self.start[0] = 0;
         self.start[1] = 1;
+        self.start[14] = usize::MAX; // until the last value is done
         for v in 0..13usize {
             let (lo, hi) = (self.start[v], self.start[v + 1]);
             for k in 0..=jmax { self.lay[k as usize].fill(v, &self.avail, &self.mand, k, 0); }
             let mut base = 0i32;
+            let here: u8 = (0..4).map(|c| self.avail[c * 13 + v]).sum();
             for c in 0..4 {
                 let k = c * 13 + v;
                 base -= w[k] * self.mand[k] as i32;
@@ -412,6 +439,8 @@ impl Solver {
                     let pts = if opening {
                         let cnt = o0.used + o1.used + o2.used + o3.used + j - n.j;
                         (n.pts as usize + cnt as usize * (v + 1)).min(30) as u8
+                    } else if need > 0 {
+                        (n.pts + (here - o0.used - o1.used - o2.used - o3.used).saturating_sub(2)).min(need)
                     } else { 0 };
                     let st = [o0.ns, o1.ns, o2.ns, o3.ns];
                     let key = state_key(&st, j) * dim + pts as usize;
@@ -442,10 +471,8 @@ impl Solver {
         let mut best: Option<(i32, usize)> = None;
         for i in self.start[13]..self.start[14] {
             let n = &self.nodes[i];
-            if n.j < self.mand[JOKER] || n.pts < need { continue; }
-            if n.st.iter().any(|&s| { let p = PAIRS[s as usize]; (p.0 != 0 && p.0 != 3) || (p.1 != 0 && p.1 != 3) }) {
-                continue;
-            }
+            if n.j < self.mand[JOKER] || n.pts + if opening { 0 } else { jmax - n.j } < need { continue; }
+            if !n.closed() { continue; }
             let val = n.val + w[JOKER] * (n.j - self.mand[JOKER]) as i32;
             if best.map_or(true, |b| val > b.0) {
                 best = Some((val, i));
@@ -453,6 +480,12 @@ impl Solver {
         }
         let (value, bi) = best?;
         self.best = bi as u32;
+        let (placed, points) = self.trace(bi);
+        Some(Solution { value, placed, points })
+    }
+    /// Hand tiles placed on the way to the state `bi` of the last value, and the points of all melds.
+    fn trace(&self, bi: usize) -> (Counts, u32) {
+        let t = tables();
         let mut placed = [0u8; NT];
         let mut points = 0u32;
         placed[JOKER] = self.nodes[bi].j - self.mand[JOKER];
@@ -469,7 +502,7 @@ impl Solver {
             }
             i = n.parent as usize;
         }
-        Some(Solution { value, placed, points })
+        (placed, points)
     }
 
     /// Bitmask of natural tile types that could be added to this table on their own (with free

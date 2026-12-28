@@ -1,42 +1,42 @@
 {
-  "note": "Confirmation of the setting for the web: the three shipped networks until the bag is empty, then round 19b with 5 moves, the replies and our 2 best answers. Rule, written before the run: it ships only if the 95% interval over all 2,400 games against the shipped AI lies above 50% and its score against miser is not more than 1 point below the shipped AI's on the same seeds.",
+  "note": "Screening: the shipped networks and look, with the moves of endgame::sheds added once the bag is empty, against the shipped AI. Nothing is trained.",
   "parallel": 6,
   "matches": [
     {
-      "a": "deep:pool/web19.bin:5-2:300000",
-      "b": "safe:pool/ship3.bin:64:8:8",
-      "pairs": 300,
-      "seed": 58500000
+      "a": "deep:weights/value.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36700000
     },
     {
-      "a": "deep:pool/web19.bin:5-2:300000",
-      "b": "safe:pool/ship3.bin:64:8:8",
-      "pairs": 300,
-      "seed": 58501000
+      "a": "deep:weights/value.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36701000
     },
     {
-      "a": "deep:pool/web19.bin:5-2:300000",
-      "b": "safe:pool/ship3.bin:64:8:8",
-      "pairs": 300,
-      "seed": 58502000
+      "a": "deep:weights/value.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36702000
     },
     {
-      "a": "deep:pool/web19.bin:5-2:300000",
-      "b": "safe:pool/ship3.bin:64:8:8",
-      "pairs": 300,
-      "seed": 58503000
+      "a": "deep:weights/value.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36703000
     },
     {
-      "a": "deep:pool/web19.bin:5-2:300000",
-      "b": "miser",
-      "pairs": 400,
-      "seed": 58600000
+      "a": "deep:weights/value.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36704000
     },
     {
-      "a": "safe:pool/ship3.bin:64:8:8",
-      "b": "miser",
-      "pairs": 400,
-      "seed": 58600000
+      "a": "deep:weights/value.bin:5-2:300000",
+      "b": "web19:weights/value.bin:5-2:300000",
+      "pairs": 100,
+      "seed": 36705000
     }
   ]
 }

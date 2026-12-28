@@ -8,8 +8,11 @@ use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR
 pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>>,
     /// Off only to measure what `look_ahead` gains by searching all moves for a defence.
     pub rescue: bool,
-    /// Off only to measure what the proofs of `endgame::outsat` and the exact last pass gain.
-    pub prove: bool,
+    /// Off only to measure what it gains: with an empty bag, `endgame::sheds` among the moves, the last pass always judged
+    /// exactly, and moves found by `rescue` among the `followed`.
+    pub plus: bool,
+    /// Set by `look_ahead`: `evaluate_best` adds the moves of `endgame::sheds`.
+    pub sheds: bool,
     /// Solver work after which `look_ahead` follows no further move (two always are).
     pub work: usize,
     /// What the last `look_ahead` found for the moves that it followed with a reply.
@@ -29,7 +32,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, prove: true, work: crate::endgame::WORK, followed: vec![], exact: false } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, plus: true, sheds: false, work: crate::endgame::WORK, followed: vec![], exact: false } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))
@@ -138,6 +141,7 @@ impl Agent {
     pub fn evaluate_best(&mut self, net: &Net, o: &Obs, exact: usize) -> Vec<f32> {
         let mut c = std::mem::take(&mut self.cands);
         candidates(&mut self.solver, o, &mut c);
+        if self.sheds && o.bag_n == 0 && o.opened && o.opp_opened && c.first().map_or(false, |m| total(m) < total(&o.hand)) { crate::endgame::sheds(&mut self.solver, o, &mut c); }
         let (hand, most) = (total(&o.hand), c.first().map_or(0, |m| total(m)));
         // Tiles left after the largest play that contains each candidate.
         let mut left = vec![usize::MAX; c.len()];

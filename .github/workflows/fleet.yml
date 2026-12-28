@@ -4,7 +4,7 @@ name: Train on many runners
 # Runs only when the experiment file is edited on a research branch, or by hand. Never scheduled.
 on:
   push:
-    branches: ['claude/project-thread-ow4sqk', 'research/**']
+    branches: ['claude/project-thread-5qeya4', 'research/**']
     paths: ['core/experiments/fleet.json']
   workflow_dispatch:
 permissions:
