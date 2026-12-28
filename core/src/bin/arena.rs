@@ -5,35 +5,13 @@
 //! prove:PATH:K1-K2..:WORK:BUDGET is web19 with `endgame::proven`;
 //! for a defence among all moves; peek:… is the same but sees the
 //! opponent's tiles, to measure what that is worth))
-use rummi::{game::*, net::*, policy::*, rng::Rng, search::*};
+use rummi::{game::*, player::Player, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-enum P { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize, bool), Prove(Net, Vec<usize>, usize, usize) }
-fn parse(s: &str) -> P {
-    let x: Vec<&str> = s.split(':').collect();
-    match x[0] {
-        "net" => P::Net(Net::load(x[1])),
-        "safe" => P::Safe(Net::load(x[1]), x[2].parse().unwrap(), x[3].parse().unwrap(),
-            x.get(4).map_or(vec![], |s| s.split('-').map(|k| k.parse().unwrap()).collect())),
-        "search" => P::Search(Net::load(x[1]), Cfg { worlds: x[2].parse().unwrap(), keep: x[3].parse().unwrap(),
-            horizon: x[4].parse().unwrap(), belief: x[5] == "1", prior: x[6].parse().unwrap(), margin: x[7].parse().unwrap() }),
-        "think" | "peek" => { let n = |i: usize| x[i].parse::<f32>().unwrap(); P::Think(Net::load(x[1]), Net::load(x[2]), Cfg { worlds: n(3) as usize, keep: n(4) as usize,
-            horizon: n(5) as u32, belief: false, prior: n(6), margin: n(7) }, x[0] == "peek") }
-        "deep" | "web19" => P::Deep(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap(), x[0] == "deep"),
-        "prove" => P::Prove(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap(), x[4].parse().unwrap()),
-        "old" => P::Old(Net::load(x[1])),
-        "greedy" => P::Greedy,
-        "hoarder" => P::Hoarder,
-        "patient" => P::Patient,
-        "miser" => P::Miser,
-        _ => panic!("unknown agent {s}"),
-    }
-}
-
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let ps = [parse(&a[1]), parse(&a[2])];
+    let ps = [Player::parse(&a[1]), Player::parse(&a[2])];
     let (pairs, seed): (u64, u64) = (a[3].parse().unwrap(), a[4].parse().unwrap());
     let next = AtomicU64::new(0);
     let threads = std::thread::available_parallelism().unwrap().get();
@@ -53,19 +31,9 @@ fn main() {
                         let who = g.active ^ seat;
                         let o = g.obs();
                         let t0 = Instant::now();
-                        let mv = match &ps[who] { P::Greedy => greedy(&mut ag.solver, &o), P::Hoarder => hoarder(&mut ag.solver, &o), P::Patient => patient(&mut ag.solver, &o), P::Miser => miser(&mut ag.solver, &o), P::Net(n) => ag.choose(n, &o), P::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, if e.len() == 4 { &e[..1] } else { e }).0,
-                            P::Safe(n, _, _, e) if e.len() == 4 && o.bag_n > 0 && o.bag_n as usize <= e[1] => rummi::endgame::sampled(&mut ag, n, &o, e[2], e[3], &mut r).0,
-                            P::Deep(n, k, w, plus) if o.bag_n == 0 => { (ag.work, ag.plus) = (*w, *plus); let m = rummi::endgame::look_ahead(&mut ag, n, &o, k).0; (ag.work, ag.plus) = (rummi::endgame::WORK, true); m }
-                            P::Prove(n, k, w, b) if o.bag_n == 0 => { (ag.work, ag.plus) = (*w, false); let m = rummi::endgame::proven(&mut ag, n, &o, k, *b).0; (ag.work, ag.plus) = (rummi::endgame::WORK, true); m }
-                            P::Deep(n, ..) | P::Prove(n, ..) => ag.choose_safe(n, &o, 64, 8, &mut r).0,
-                            P::Old(n) if o.bag_n == 0 => { ag.rescue = false; let m = rummi::endgame::look_ahead(&mut ag, n, &o, &[8]).0; ag.rescue = true; m }
-                            P::Old(n) => ag.choose_safe(n, &o, 64, 8, &mut r).0,
-                            P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
-                            P::Search(n, c) => ag.search(n, &o, &ev[1 - g.active], c, &mut r).0,
-                            P::Think(n, ..) if o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, &[8]).0,
-                            P::Think(n, q, c, peek) => ag.think(n, q, &o, c, if *peek { Some(&g.hand[1 - g.active]) } else { None }, &mut r).0 };
+                        let mv = ps[who].choose(&mut ag, &o, &ev[1 - g.active], &g.hand[1 - g.active], &mut r);
                         t[who] += t0.elapsed().as_secs_f64(); d[who] += 1;
-                        if who == 0 && mv.is_none() && !matches!(ps[0], P::Greedy | P::Hoarder | P::Patient | P::Miser) && !ag.cands.is_empty() { hold += 1; }
+                        if who == 0 && mv.is_none() && !ps[0].is_bot() && !ag.cands.is_empty() { hold += 1; }
                         record(&mut ev[g.active], &g, mv.as_ref());
                         g.play(mv.as_ref());
                     }

@@ -18,7 +18,9 @@ pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, foun
     /// What the last `look_ahead` found for the moves that it followed with a reply.
     pub followed: Vec<(Option<Counts>, f32)>,
     /// Gives every followed move its full value, also those that cannot be the best. Slower; for training.
-    pub exact: bool }
+    pub exact: bool,
+    /// What the last `draw_value` with tiles in the bag found for each unseen tile.
+    pub drawn: [f32; NT] }
 impl Default for Agent { fn default() -> Self { Self::new() } }
 
 pub fn after_play(o: &Obs, m: &Counts) -> Obs {
@@ -32,7 +34,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, plus: true, sheds: false, work: crate::endgame::WORK, followed: vec![], exact: false } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, plus: true, sheds: false, work: crate::endgame::WORK, followed: vec![], exact: false, drawn: [0.0; NT] } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))
@@ -122,12 +124,15 @@ impl Agent {
                     (_, q) => { new.push(*q.unwrap()); j += 1; }
                 }
             }
+            let mut y = 0.0;
             for (m, x) in net.members().zip(&acc) {
                 let mut x = *x;
                 for &i in &gone { m.shift(&mut x, i, -1.0); }
                 for &i in &new { m.shift(&mut x, i, 1.0); }
-                s += u[t] as f32 * m.finish(x).y / acc.len() as f32;
+                y += m.finish(x).y / acc.len() as f32;
             }
+            self.drawn[t] = y;
+            s += u[t] as f32 * y;
             n += u[t] as f32;
             a.hand[t] -= 1;
         }

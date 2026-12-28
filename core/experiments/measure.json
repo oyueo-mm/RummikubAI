@@ -1,0 +1,46 @@
+{
+  "note": "Stage 1 of the search for ways to measure strength: positions for the two problem sets, and what correcting for drawn tiles is worth.",
+  "parallel": 8,
+  "jobs": [
+    {
+      "name": "sets0",
+      "args": "sets out/end0.txt out/mid0.txt 2000 88000000 3000000 net:weights/r5half.bin net:weights/r6pool.bin net:pool/r9fleet.bin net:pool/r14fleet.bin net:pool/r18fleet.bin net:pool/r20a.bin miser greedy"
+    },
+    {
+      "name": "sets1",
+      "args": "sets out/end1.txt out/mid1.txt 2000 88010000 3000000 net:weights/r5half.bin net:weights/r6pool.bin net:pool/r9fleet.bin net:pool/r14fleet.bin net:pool/r18fleet.bin net:pool/r20a.bin miser greedy"
+    },
+    {
+      "name": "sets2",
+      "args": "sets out/end2.txt out/mid2.txt 2000 88020000 3000000 net:weights/r5half.bin net:weights/r6pool.bin net:pool/r9fleet.bin net:pool/r14fleet.bin net:pool/r18fleet.bin net:pool/r20a.bin miser greedy"
+    },
+    {
+      "name": "sets3",
+      "args": "sets out/end3.txt out/mid3.txt 2000 88030000 3000000 net:weights/r5half.bin net:weights/r6pool.bin net:pool/r9fleet.bin net:pool/r14fleet.bin net:pool/r18fleet.bin net:pool/r20a.bin miser greedy"
+    },
+    {
+      "name": "sets4",
+      "args": "sets out/end4.txt out/mid4.txt 2000 88040000 3000000 net:weights/r5half.bin net:weights/r6pool.bin net:pool/r9fleet.bin net:pool/r14fleet.bin net:pool/r18fleet.bin net:pool/r20a.bin miser greedy"
+    },
+    {
+      "name": "sets5",
+      "args": "sets out/end5.txt out/mid5.txt 2000 88050000 3000000 net:weights/r5half.bin net:weights/r6pool.bin net:pool/r9fleet.bin net:pool/r14fleet.bin net:pool/r18fleet.bin net:pool/r20a.bin miser greedy"
+    },
+    {
+      "name": "luck0",
+      "args": "luck old:pool/r14fleet.bin old:weights/r6pool.bin 250 88100000 pool/r14fleet.bin"
+    },
+    {
+      "name": "luck1",
+      "args": "luck old:pool/r14fleet.bin old:weights/r6pool.bin 250 88100000 pool/ship3.bin"
+    },
+    {
+      "name": "luck2",
+      "args": "luck deep:weights/value.bin:5-2:300000 old:pool/ship3.bin 250 88102000 pool/ship3.bin"
+    },
+    {
+      "name": "luck3",
+      "args": "luck old:pool/r14fleet.bin miser 250 88103000 pool/ship3.bin"
+    }
+  ]
+}
