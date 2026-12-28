@@ -1,11 +1,14 @@
 name: Measure strength
-# Runs core/src/bin/bench.rs with the arguments in core/experiments/measure.json, one job each. What a job writes to core/out is its artifact.
+# Runs core/src/bin/bench.rs with the arguments in core/experiments/measure.json, one job each. What a job writes to core/out is its artifact,
+# and also stands packed at the end of its log (scripts/harness/unpack.sh reads it).
+# `sets_run`: positions that an earlier run has collected, put together as core/in/end.txt and core/in/mid.txt.
 on:
   push:
     branches: ['claude/project-thread-t1svsv', 'research/measure-**']
     paths: ['core/experiments/measure.json']
 permissions:
   contents: read
+  actions: read # the sets of an earlier run
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -13,6 +16,7 @@ jobs:
     outputs:
       jobs: ${{ steps.read.outputs.jobs }}
       parallel: ${{ steps.read.outputs.parallel }}
+      sets: ${{ steps.read.outputs.sets }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -20,6 +24,7 @@ jobs:
         run: |
           echo "jobs=$(jq -c .jobs core/experiments/measure.json)" >> "$GITHUB_OUTPUT"
           echo "parallel=$(jq -r '.parallel // 1' core/experiments/measure.json)" >> "$GITHUB_OUTPUT"
+          echo "sets=$(jq -r '.sets_run // ""' core/experiments/measure.json)" >> "$GITHUB_OUTPUT"
   bench:
     needs: plan
     name: ${{ matrix.j.name }}
@@ -37,9 +42,22 @@ jobs:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
         run: sh scripts/harness/weights.sh
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin bench
+      - if: needs.plan.outputs.sets != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: measure-sets*
+          path: core/in
+          run-id: ${{ needs.plan.outputs.sets }}
+          github-token: ${{ github.token }}
+      - if: needs.plan.outputs.sets != ''
+        run: cd core/in && cat measure-sets*/end*.txt > end.txt && for f in measure-sets*/mid*.txt; do head -667 "$f"; done > mid.txt && wc -l end.txt mid.txt
       - env:
-          ARGS: ${{ matrix.j.args }}
-        run: cd core && mkdir -p out && set -f && ./target/release/bench $ARGS | tee "out/log-${{ matrix.j.name }}.txt"
+          ARGS: ${{ join(matrix.j.args, '|') }}
+        run: |
+          cd core && mkdir -p out && set -f
+          echo "$ARGS" | tr '|' '\n' | while read -r line; do ./target/release/bench $line < /dev/null; done | tee "out/log-${{ matrix.j.name }}.txt"
+      - if: always()
+        run: cd core && { [ "${{ matrix.j.name }}" != end0 ] || cp in/end.txt in/mid.txt out/; } && echo PACKED && tar cJ out | base64 -w 1000 && echo END
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

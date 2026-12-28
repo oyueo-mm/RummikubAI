@@ -129,12 +129,12 @@ fn mid(a: &[String]) {
     let judge = a[3].strip_prefix("judge:").map(Net::load);
     let roller = if judge.is_some() { Player::Greedy } else { Player::parse(&a[3]) };
     let word = |m: &Option<Counts>| m.map_or("-".into(), |m| m.iter().map(|n| n.to_string()).collect::<String>());
-    // Lines "position move score" and "position =agent move".
+    // Lines "position move score player" and "position =agent move".
     let (mut score, mut chosen): (HashMap<(usize, String), f64>, HashMap<(usize, String), String>) = Default::default();
     for l in std::fs::read_to_string(&a[1]).unwrap_or_default().lines() {
         let x: Vec<&str> = l.split(' ').collect();
         let k = x[0].parse().unwrap();
-        if let Some(name) = x[1].strip_prefix('=') { chosen.insert((k, name.into()), x[2].into()); } else { score.insert((k, x[1].into()), x[2].parse().unwrap()); }
+        if let Some(name) = x[1].strip_prefix('=') { chosen.insert((k, name.into()), x[2].into()); } else if x[3] == a[3] { score.insert((k, x[1].into()), x[2].parse().unwrap()); }
     }
     let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&a[1]).unwrap();
     let mut moves: Vec<Vec<String>> = vec![];
@@ -166,7 +166,7 @@ fn mid(a: &[String]) {
             if g.finished { g.score(0) as f64 } else { 0.5 }
         }).sum::<f64>() / rolls as f64
     });
-    for (x, v) in open.into_iter().zip(new) { writeln!(f, "{} {} {v}", x.0, x.1).unwrap(); score.insert(x, v); }
+    for (x, v) in open.into_iter().zip(new) { writeln!(f, "{} {} {v} {}", x.0, x.1, a[3]).unwrap(); score.insert(x, v); }
     let parts: [(&str, fn(&Pos) -> bool); 5] = [("all", |_| true), ("before own opening", |p| !p.o.opened), ("bag over 30", |p| p.o.opened && p.o.bag_n > 30),
         ("bag 1-30", |p| p.o.opened && p.o.bag_n > 0 && p.o.bag_n <= 30), ("bag empty", |p| p.o.opened && p.o.bag_n == 0)];
     for (name, v) in a[4..].iter().zip(&moves) {
