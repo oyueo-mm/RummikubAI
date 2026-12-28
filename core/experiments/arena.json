@@ -1,42 +1,42 @@
 {
-  "note": "Screening: the shipped networks and look, with the moves of endgame::sheds added once the bag is empty, against the shipped AI. Nothing is trained.",
+  "note": "Screening: the shipped AI with exact proofs once the bag is empty (endgame::proven), against the shipped AI. Nothing is trained. Rule, written before the run: 52% or more goes to a confirmation on new seeds.",
   "parallel": 6,
   "matches": [
     {
-      "a": "deep:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36700000
+      "seed": 36750000
     },
     {
-      "a": "deep:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36701000
+      "seed": 36751000
     },
     {
-      "a": "deep:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36702000
+      "seed": 36752000
     },
     {
-      "a": "deep:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36703000
+      "seed": 36753000
     },
     {
-      "a": "deep:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36704000
+      "seed": 36754000
     },
     {
-      "a": "deep:weights/value.bin:5-2:300000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36705000
+      "seed": 36755000
     }
   ]
 }
