@@ -482,3 +482,110 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 50.30% 95% CI [47.21,53.39] (pairs) ms/move 105.965 / 59.003 turns 133.0 A-holds/game 40.13
   safe:weights/value.bin@pool/r19b.bin:64:8:8 vs safe:weights/value.bin:64:8:8: games 500 score 51.70% 95% CI [49.04,54.36] (pairs) ms/move 102.640 / 58.109 turns 133.4 A-holds/game 39.91
   safe:weights/value.bin:64:8:8 vs miser: games 1000 score 85.25% 95% CI [83.32,87.18] (pairs) ms/move 68.131 / 13.601 turns 127.5 A-holds/game 44.04
+
+# 2인전 AI의 4인전 (core/src/bin/multi.rs), 선별 85000000~
+
+  [next-real] next-real:weights/value.bin at a table with greedy,greedy,greedy: games 500 wins 60.00% 95% CI [55.51,64.49] (deals; equal strength 25%) ms/move 13.34 turns 42.4
+  [next-real]   games someone went out: 499, games ended by the count: 1, unfinished: 0, our share when counted: 0.0
+  [next-rest] next-rest:weights/value.bin at a table with greedy,greedy,greedy: games 500 wins 59.60% 95% CI [55.26,63.94] (deals; equal strength 25%) ms/move 12.99 turns 42.8
+  [next-rest]   games someone went out: 498, games ended by the count: 2, unfinished: 0, our share when counted: 0.0
+  [few-real] few-real:weights/value.bin at a table with greedy,greedy,greedy: games 500 wins 60.00% 95% CI [55.76,64.24] (deals; equal strength 25%) ms/move 11.14 turns 42.1
+  [few-real]   games someone went out: 498, games ended by the count: 2, unfinished: 0, our share when counted: 0.0
+  [few-rest] few-rest:weights/value.bin at a table with greedy,greedy,greedy: games 500 wins 62.80% 95% CI [58.58,67.02] (deals; equal strength 25%) ms/move 11.79 turns 42.5
+  [few-rest]   games someone went out: 499, games ended by the count: 1, unfinished: 0, our share when counted: 0.0
+  [all-real] all-real:weights/value.bin at a table with greedy,greedy,greedy: games 500 wins 59.60% 95% CI [55.37,63.83] (deals; equal strength 25%) ms/move 31.36 turns 42.3
+  [all-real]   games someone went out: 499, games ended by the count: 1, unfinished: 0, our share when counted: 0.0
+  [all-rest] all-rest:weights/value.bin at a table with greedy,greedy,greedy: games 500 wins 59.60% 95% CI [55.19,64.01] (deals; equal strength 25%) ms/move 28.67 turns 42.9
+  [all-rest]   games someone went out: 498, games ended by the count: 2, unfinished: 0, our share when counted: 0.0
+  [next-real] next-real:weights/value.bin at a table with hoarder,hoarder,hoarder: games 500 wins 10.00% 95% CI [7.57,12.43] (deals; equal strength 25%) ms/move 15.91 turns 57.6
+  [next-real]   games someone went out: 496, games ended by the count: 4, unfinished: 0, our share when counted: 0.0
+  [next-rest] next-rest:weights/value.bin at a table with hoarder,hoarder,hoarder: games 500 wins 13.80% 95% CI [10.68,16.92] (deals; equal strength 25%) ms/move 13.77 turns 57.5
+  [next-rest]   games someone went out: 493, games ended by the count: 7, unfinished: 0, our share when counted: 0.0
+  [few-real] few-real:weights/value.bin at a table with hoarder,hoarder,hoarder: games 500 wins 12.20% 95% CI [9.61,14.79] (deals; equal strength 25%) ms/move 11.10 turns 57.8
+  [few-real]   games someone went out: 494, games ended by the count: 6, unfinished: 0, our share when counted: 0.0
+  [few-rest] few-rest:weights/value.bin at a table with hoarder,hoarder,hoarder: games 500 wins 14.80% 95% CI [11.85,17.75] (deals; equal strength 25%) ms/move 11.28 turns 57.8
+  [few-rest]   games someone went out: 493, games ended by the count: 7, unfinished: 0, our share when counted: 0.0
+  [all-real] all-real:weights/value.bin at a table with hoarder,hoarder,hoarder: games 500 wins 9.20% 95% CI [6.94,11.46] (deals; equal strength 25%) ms/move 43.10 turns 57.7
+  [all-real]   games someone went out: 493, games ended by the count: 7, unfinished: 0, our share when counted: 0.0
+  [all-rest] all-rest:weights/value.bin at a table with hoarder,hoarder,hoarder: games 500 wins 13.00% 95% CI [9.87,16.13] (deals; equal strength 25%) ms/move 30.22 turns 57.5
+  [all-rest]   games someone went out: 492, games ended by the count: 8, unfinished: 0, our share when counted: 0.0
+  [next-real] next-real:weights/value.bin at a table with miser,miser,miser: games 500 wins 11.60% 95% CI [8.73,14.47] (deals; equal strength 25%) ms/move 9.93 turns 88.1
+  [next-real]   games someone went out: 170, games ended by the count: 330, unfinished: 0, our share when counted: 0.0
+  [next-rest] next-rest:weights/value.bin at a table with miser,miser,miser: games 500 wins 13.40% 95% CI [10.53,16.27] (deals; equal strength 25%) ms/move 9.70 turns 89.0
+  [next-rest]   games someone went out: 159, games ended by the count: 341, unfinished: 0, our share when counted: 0.0
+  [few-real] few-real:weights/value.bin at a table with miser,miser,miser: games 500 wins 12.60% 95% CI [9.57,15.63] (deals; equal strength 25%) ms/move 8.79 turns 88.4
+  [few-real]   games someone went out: 188, games ended by the count: 312, unfinished: 0, our share when counted: 0.0
+  [few-rest] few-rest:weights/value.bin at a table with miser,miser,miser: games 500 wins 12.20% 95% CI [9.50,14.90] (deals; equal strength 25%) ms/move 9.29 turns 89.4
+  [few-rest]   games someone went out: 159, games ended by the count: 341, unfinished: 0, our share when counted: 0.0
+  [all-real] all-real:weights/value.bin at a table with miser,miser,miser: games 500 wins 10.60% 95% CI [7.64,13.56] (deals; equal strength 25%) ms/move 29.90 turns 87.5
+  [all-real]   games someone went out: 164, games ended by the count: 336, unfinished: 0, our share when counted: 0.0
+  [all-rest] all-rest:weights/value.bin at a table with miser,miser,miser: games 500 wins 12.20% 95% CI [9.07,15.33] (deals; equal strength 25%) ms/move 27.74 turns 88.8
+  [all-rest]   games someone went out: 145, games ended by the count: 355, unfinished: 0, our share when counted: 0.0
+  [next-real] next-real:weights/value.bin at a table with greedy,hoarder,miser: games 500 wins 25.20% 95% CI [21.45,28.95] (deals; equal strength 25%) ms/move 7.12 turns 62.1
+  [next-real]   games someone went out: 495, games ended by the count: 5, unfinished: 0, our share when counted: 0.0
+  [next-rest] next-rest:weights/value.bin at a table with greedy,hoarder,miser: games 500 wins 25.40% 95% CI [21.75,29.05] (deals; equal strength 25%) ms/move 7.83 turns 62.2
+  [next-rest]   games someone went out: 494, games ended by the count: 6, unfinished: 0, our share when counted: 0.0
+  [few-real] few-real:weights/value.bin at a table with greedy,hoarder,miser: games 500 wins 25.20% 95% CI [21.40,29.00] (deals; equal strength 25%) ms/move 7.56 turns 62.1
+  [few-real]   games someone went out: 495, games ended by the count: 5, unfinished: 0, our share when counted: 0.0
+  [few-rest] few-rest:weights/value.bin at a table with greedy,hoarder,miser: games 500 wins 26.40% 95% CI [22.74,30.06] (deals; equal strength 25%) ms/move 7.68 turns 62.2
+  [few-rest]   games someone went out: 496, games ended by the count: 4, unfinished: 0, our share when counted: 0.0
+  [all-real] all-real:weights/value.bin at a table with greedy,hoarder,miser: games 500 wins 23.20% 95% CI [19.76,26.64] (deals; equal strength 25%) ms/move 23.75 turns 62.2
+  [all-real]   games someone went out: 494, games ended by the count: 6, unfinished: 0, our share when counted: 0.0
+  [all-rest] all-rest:weights/value.bin at a table with greedy,hoarder,miser: games 500 wins 29.60% 95% CI [26.02,33.18] (deals; equal strength 25%) ms/move 27.39 turns 62.5
+  [all-rest]   games someone went out: 493, games ended by the count: 7, unfinished: 0, our share when counted: 0.0
+
+# 2인전 AI의 4인전, 확정 86000000~ (+100000씩)
+
+  few-rest:weights/value.bin at a table with greedy,greedy,greedy: games 2000 wins 62.15% 95% CI [60.13,64.17] (deals; equal strength 25%) ms/move 12.51 turns 41.4
+  went out 1993 counted 7 unfinished 0; our share when counted 0.0; we opened in 84.4% of games, on average in our round 8.9, opponents 98.8%, round 3.3; tiles we held when another went out 20.3
+  greedy at a table with greedy,greedy,greedy: games 2000 wins 25.00% 95% CI [25.00,25.00] (deals; equal strength 25%) ms/move 0.06 turns 32.7
+  went out 2000 counted 0 unfinished 0; our share when counted 0.0; we opened in 97.0% of games, on average in our round 3.2, opponents 97.0%, round 3.2; tiles we held when another went out 4.5
+  hoarder at a table with greedy,greedy,greedy: games 2000 wins 59.55% 95% CI [57.53,61.57] (deals; equal strength 25%) ms/move 0.34 turns 36.0
+  went out 1999 counted 1 unfinished 0; our share when counted 0.0; we opened in 97.0% of games, on average in our round 3.2, opponents 98.4%, round 3.2; tiles we held when another went out 15.5
+  miser at a table with greedy,greedy,greedy: games 2000 wins 67.10% 95% CI [65.22,68.98] (deals; equal strength 25%) ms/move 0.54 turns 37.3
+  went out 1999 counted 1 unfinished 0; our share when counted 0.0; we opened in 97.0% of games, on average in our round 3.2, opponents 98.8%, round 3.3; tiles we held when another went out 17.7
+  few-rest:weights/value.bin at a table with hoarder,hoarder,hoarder: games 2000 wins 17.20% 95% CI [15.60,18.80] (deals; equal strength 25%) ms/move 15.37 turns 57.3
+  went out 1978 counted 22 unfinished 0; our share when counted 0.0; we opened in 73.6% of games, on average in our round 12.6, opponents 99.2%, round 3.4; tiles we held when another went out 24.4
+  greedy at a table with hoarder,hoarder,hoarder: games 2000 wins 8.45% 95% CI [7.23,9.67] (deals; equal strength 25%) ms/move 0.04 turns 53.8
+  went out 1999 counted 1 unfinished 0; our share when counted 0.0; we opened in 99.1% of games, on average in our round 3.4, opponents 98.9%, round 3.4; tiles we held when another went out 6.3
+  hoarder at a table with hoarder,hoarder,hoarder: games 2000 wins 25.00% 95% CI [25.00,25.00] (deals; equal strength 25%) ms/move 0.23 turns 55.3
+  went out 2000 counted 0 unfinished 0; our share when counted 0.0; we opened in 99.1% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 10.5
+  miser at a table with hoarder,hoarder,hoarder: games 2000 wins 35.40% 95% CI [33.95,36.85] (deals; equal strength 25%) ms/move 0.55 turns 56.6
+  went out 1999 counted 1 unfinished 0; our share when counted 0.0; we opened in 99.1% of games, on average in our round 3.4, opponents 99.2%, round 3.4; tiles we held when another went out 21.6
+  few-rest:weights/value.bin at a table with patient,patient,patient: games 2000 wins 23.20% 95% CI [21.39,25.01] (deals; equal strength 25%) ms/move 8.72 turns 68.8
+  went out 549 counted 1451 unfinished 0; our share when counted 285.0; we opened in 60.4% of games, on average in our round 12.7, opponents 98.9%, round 3.5; tiles we held when another went out 18.6
+  greedy at a table with patient,patient,patient: games 2000 wins 29.20% 95% CI [27.13,31.27] (deals; equal strength 25%) ms/move 0.04 turns 56.0
+  went out 1453 counted 547 unfinished 0; our share when counted 518.0; we opened in 99.2% of games, on average in our round 3.6, opponents 98.9%, round 3.5; tiles we held when another went out 5.7
+  hoarder at a table with patient,patient,patient: games 2000 wins 53.55% 95% CI [50.71,56.39] (deals; equal strength 25%) ms/move 0.09 turns 57.6
+  went out 968 counted 1032 unfinished 0; our share when counted 1016.0; we opened in 99.2% of games, on average in our round 3.6, opponents 99.1%, round 3.6; tiles we held when another went out 6.9
+  miser at a table with patient,patient,patient: games 2000 wins 45.25% 95% CI [42.55,47.95] (deals; equal strength 25%) ms/move 0.41 turns 68.1
+  went out 371 counted 1629 unfinished 0; our share when counted 824.0; we opened in 99.2% of games, on average in our round 3.6, opponents 99.2%, round 3.6; tiles we held when another went out 18.5
+  few-rest:weights/value.bin at a table with miser,miser,miser: games 2000 wins 13.00% 95% CI [11.50,14.50] (deals; equal strength 25%) ms/move 10.15 turns 88.3
+  went out 687 counted 1313 unfinished 0; our share when counted 1.0; we opened in 63.0% of games, on average in our round 17.6, opponents 99.2%, round 3.5; tiles we held when another went out 19.9
+  greedy at a table with miser,miser,miser: games 2000 wins 4.45% 95% CI [3.57,5.33] (deals; equal strength 25%) ms/move 0.05 turns 79.3
+  went out 1983 counted 17 unfinished 0; our share when counted 3.0; we opened in 99.2% of games, on average in our round 3.4, opponents 99.3%, round 3.5; tiles we held when another went out 4.7
+  hoarder at a table with miser,miser,miser: games 2000 wins 3.90% 95% CI [3.07,4.73] (deals; equal strength 25%) ms/move 0.08 turns 75.2
+  went out 1981 counted 19 unfinished 0; our share when counted 5.0; we opened in 99.2% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 4.8
+  miser at a table with miser,miser,miser: games 2000 wins 25.00% 95% CI [25.00,25.00] (deals; equal strength 25%) ms/move 2.56 turns 103.5
+  went out 1884 counted 116 unfinished 0; our share when counted 29.0; we opened in 99.2% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 11.9
+  few-rest:weights/value.bin at a table with greedy,hoarder,miser: games 2000 wins 29.40% 95% CI [27.40,31.40] (deals; equal strength 25%) ms/move 10.29 turns 61.9
+  went out 1982 counted 18 unfinished 0; our share when counted 0.0; we opened in 80.0% of games, on average in our round 12.6, opponents 99.3%, round 3.5; tiles we held when another went out 23.6
+  greedy at a table with greedy,hoarder,miser: games 2000 wins 4.23% 95% CI [3.38,5.07] (deals; equal strength 25%) ms/move 0.04 turns 47.1
+  went out 1996 counted 4 unfinished 0; our share when counted 2.5; we opened in 98.9% of games, on average in our round 3.4, opponents 98.5%, round 3.4; tiles we held when another went out 5.2
+  hoarder at a table with greedy,hoarder,miser: games 2000 wins 14.87% 95% CI [13.21,16.53] (deals; equal strength 25%) ms/move 0.17 turns 56.3
+  went out 1998 counted 2 unfinished 0; our share when counted 0.3; we opened in 98.9% of games, on average in our round 3.4, opponents 99.2%, round 3.4; tiles we held when another went out 11.7
+  miser at a table with greedy,hoarder,miser: games 2000 wins 26.00% 95% CI [24.05,27.95] (deals; equal strength 25%) ms/move 0.75 turns 59.3
+  went out 1997 counted 3 unfinished 0; our share when counted 0.0; we opened in 98.9% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 22.0
+
+# 2인전 AI의 4인전, 첫 등록을 바로 하게 바꿈, 확정과 같은 패
+
+  few-rest-open:weights/value.bin at a table with greedy,greedy,greedy: games 2000 wins 53.55% 95% CI [51.36,55.74] (deals; equal strength 25%) ms/move 22.05 turns 36.3
+  went out 1995 counted 5 unfinished 0; our share when counted 0.0; we opened in 97.0% of games, on average in our round 3.2, opponents 98.6%, round 3.3; tiles we held when another went out 12.7
+  few-rest-open:weights/value.bin at a table with hoarder,hoarder,hoarder: games 2000 wins 29.20% 95% CI [27.69,30.71] (deals; equal strength 25%) ms/move 7.28 turns 56.2
+  went out 1988 counted 12 unfinished 0; our share when counted 0.0; we opened in 99.1% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 19.1
+  few-rest-open:weights/value.bin at a table with patient,patient,patient: games 2000 wins 24.18% 95% CI [22.52,25.83] (deals; equal strength 25%) ms/move 9.87 turns 62.6
+  went out 963 counted 1037 unfinished 0; our share when counted 268.5; we opened in 99.2% of games, on average in our round 3.6, opponents 99.2%, round 3.6; tiles we held when another went out 16.4
+  few-rest-open:weights/value.bin at a table with miser,miser,miser: games 2000 wins 10.20% 95% CI [8.95,11.45] (deals; equal strength 25%) ms/move 9.89 turns 90.8
+  went out 864 counted 1136 unfinished 0; our share when counted 2.0; we opened in 99.2% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 16.9
+  few-rest-open:weights/value.bin at a table with greedy,hoarder,miser: games 2000 wins 17.25% 95% CI [15.61,18.89] (deals; equal strength 25%) ms/move 10.04 turns 57.7
+  went out 1984 counted 16 unfinished 0; our share when counted 0.0; we opened in 98.9% of games, on average in our round 3.4, opponents 99.1%, round 3.4; tiles we held when another went out 17.1
