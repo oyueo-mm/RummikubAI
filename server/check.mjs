@@ -5,8 +5,13 @@ import {createRemote} from '../research/remote.js';
 import {useWeights} from './weights.mjs';
 await useWeights();
 const server=process.argv[2],origin='https://oyueo-mm.github.io',times=[];
-const health=await fetch(server).then(async r=>({status:r.status,body:await r.text()}));
-if(health.status!==200||JSON.parse(health.body).engine!==weightsTag())throw Error('health: '+health.status+' '+health.body.slice(0,200));
+// For some seconds after a deploy the version before it still answers: wait for ten answers in a row from this one.
+let health;for(let good=0,tries=0;good<10;tries++){
+  health=await fetch(server).then(async r=>({status:r.status,body:await r.text()}));
+  good=health.status===200&&JSON.parse(health.body).engine===weightsTag()?good+1:0;
+  if(tries>=90)throw Error('health: '+health.status+' '+health.body.slice(0,200));
+  await new Promise(done=>setTimeout(done,1000));
+}
 const send=async(url,o)=>{const began=performance.now(),reply=await fetch(url,{...o,headers:{origin}});times.push(performance.now()-began);if(!reply.ok)console.log('status',reply.status,(await reply.clone().text()).slice(0,200));return reply;};
 const remote=createRemote({server,send});let turns=0,wrong=0;
 for(const seed of [81,82,83]){
