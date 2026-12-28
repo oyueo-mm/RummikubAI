@@ -1,96 +1,29 @@
 {
-  "note": "Stage 2: all agents with a known Elo on the two problem sets of stage 1.",
-  "sets_run": 52354936661,
+  "note": "The web AI (with proofs) against the fixed opponents of the report card; web19 and miser are known from the confirmation (58750000~, 58770000~).",
   "parallel": 4,
   "jobs": [
     {
-      "name": "convert0",
+      "name": "r6",
       "args": [
-        "convert in/end.txt#0/3 prove:weights/value.bin:5-2:300000:3000000 deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:pool/r8l60.bin old:pool/r17fleet.bin"
+        "arena prove:weights/value.bin:5-2:300000:3000000 old:weights/r6pool.bin 400 88200000"
       ]
     },
     {
-      "name": "convert1",
+      "name": "r14",
       "args": [
-        "convert in/end.txt#0/3 prove:weights/value.bin:5-2:300000:3000000 old:weights/r6pool.bin old:pool/r14fleet.bin old:pool/ship3.bin@pool/r19b.bin miser"
+        "arena prove:weights/value.bin:5-2:300000:3000000 old:pool/r14fleet.bin 400 88201000"
       ]
     },
     {
-      "name": "convert2",
+      "name": "web26",
       "args": [
-        "convert in/end.txt#0/3 prove:weights/value.bin:5-2:300000:3000000 old:pool/r18fleet.bin old:pool/r20a.bin net:pool/r14fleet.bin prove:weights/value.bin:5-2:300000:3000000"
+        "arena prove:weights/value.bin:5-2:300000:3000000 old:pool/ship3.bin 400 88202000"
       ]
     },
     {
-      "name": "mid0",
+      "name": "quick",
       "args": [
-        "mid in/mid.txt#0/9 out/mid0.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#0/9 out/mid0.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#0/9 out/mid0.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid1",
-      "args": [
-        "mid in/mid.txt#1/9 out/mid1.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#1/9 out/mid1.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#1/9 out/mid1.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid2",
-      "args": [
-        "mid in/mid.txt#2/9 out/mid2.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#2/9 out/mid2.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#2/9 out/mid2.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid3",
-      "args": [
-        "mid in/mid.txt#3/9 out/mid3.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#3/9 out/mid3.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#3/9 out/mid3.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid4",
-      "args": [
-        "mid in/mid.txt#4/9 out/mid4.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#4/9 out/mid4.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#4/9 out/mid4.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid5",
-      "args": [
-        "mid in/mid.txt#5/9 out/mid5.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#5/9 out/mid5.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#5/9 out/mid5.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid6",
-      "args": [
-        "mid in/mid.txt#6/9 out/mid6.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#6/9 out/mid6.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#6/9 out/mid6.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid7",
-      "args": [
-        "mid in/mid.txt#7/9 out/mid7.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#7/9 out/mid7.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#7/9 out/mid7.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
-      ]
-    },
-    {
-      "name": "mid8",
-      "args": [
-        "mid in/mid.txt#8/9 out/mid8.txt 8 judge:weights/value.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#8/9 out/mid8.txt 8 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy",
-        "mid in/mid.txt#8/9 out/mid8.txt 8 net:pool/r14fleet.bin deep:weights/value.bin:5-2:300000 old:weights/r5half.bin old:weights/r6pool.bin old:pool/r8l60.bin old:pool/r9fleet.bin old:pool/r10fleet.bin old:pool/r11fleet.bin old:pool/r12fleet.bin old:pool/r13fleet.bin old:pool/r14fleet.bin old:pool/r15fleet.bin old:pool/r16fleet.bin old:pool/r17fleet.bin old:pool/r18fleet.bin old:pool/ship3.bin@pool/r19b.bin old:pool/r20a.bin old:pool/ship3.bin prove:weights/value.bin:5-2:300000:3000000 net:pool/r14fleet.bin miser hoarder patient greedy"
+        "arena prove:weights/value.bin:5-2:300000:3000000 net:weights/value.bin 400 88203000"
       ]
     }
   ]
