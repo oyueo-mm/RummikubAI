@@ -1,42 +1,42 @@
 {
-  "note": "Screening: round 20 in the average for the part before the bag is empty; the empty bag is played by round 19b as shipped on both sides. Both averages on the same seeds.",
+  "note": "Second screening of the three shipped networks with both of round 20 on new seeds. Rule, written before the run: it goes to a confirmation only if these 1,200 games alone give 52% or more.",
   "parallel": 6,
   "matches": [
     {
       "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36710000
+      "seed": 36720000
     },
     {
       "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36711000
+      "seed": 36721000
     },
     {
       "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36712000
+      "seed": 36722000
     },
     {
-      "a": "web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36710000
+      "seed": 36723000
     },
     {
-      "a": "web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36711000
+      "seed": 36724000
     },
     {
-      "a": "web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
+      "a": "web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000",
       "b": "web19:weights/value.bin:5-2:300000",
       "pairs": 100,
-      "seed": 36712000
+      "seed": 36725000
     }
   ]
 }

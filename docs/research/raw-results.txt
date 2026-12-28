@@ -632,3 +632,12 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.50% 95% CI [43.89,53.11] (pairs) ms/move 272.693 / 217.903 turns 132.1 A-holds/game 41.09
   deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 46.50% 95% CI [41.83,51.17] (pairs) ms/move 276.337 / 215.416 turns 131.7 A-holds/game 41.12
   deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 55.50% 95% CI [50.75,60.25] (pairs) ms/move 296.218 / 237.363 turns 135.0 A-holds/game 42.57
+
+# 20차를 평균에 넣은 선별, run 52301620697, 시드 36710000~36712000 (로그에 나온 순서)
+
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.00% 95% CI [43.05,54.95] (pairs) ms/move 225.446 / 221.431 turns 132.2 A-holds/game 38.86
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.50% 95% CI [43.76,55.24] (pairs) ms/move 174.317 / 172.509 turns 132.4 A-holds/game 39.16
+  web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.00% 95% CI [41.86,54.14] (pairs) ms/move 204.710 / 212.295 turns 132.7 A-holds/game 39.86
+  web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 47.25% 95% CI [40.99,53.51] (pairs) ms/move 179.202 / 182.885 turns 132.2 A-holds/game 39.49
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 56.75% 95% CI [50.93,62.57] (pairs) ms/move 213.163 / 212.033 turns 129.6 A-holds/game 39.63
+  web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.50% 95% CI [43.55,55.45] (pairs) ms/move 208.092 / 215.812 turns 132.3 A-holds/game 39.91
