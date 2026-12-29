@@ -2,7 +2,7 @@
 import {AI_MODELS,PAGE_MODELS,LABELS,rackPenalty,validateMeld} from '../engine.js';
 import {NET_MODELS} from '../research/rummi-core.js';
 import {ICONS} from './icons.js';
-import {NAME} from './brand.js';
+import {NAME,SITE} from './brand.js';
 import {QR} from './qr.js';
 import {star} from './star.js';
 import {HELD} from './showcase.js';
@@ -97,6 +97,8 @@ function boast(hardest){
   const games=hardest.reduce((sum,row)=>sum+row.games,0),wins=Math.floor(hardest[0].score/10),beaten=hardest.filter(row=>row.score===100).length;
   return '인터넷을 뒤져 찾은 루미큐브 AI '+hardest.length+'종과 '+games.toLocaleString('ko-KR')+'판을 붙었어요. '+(wins>5?'제일 센 상대도 10판 중 '+wins+'판을 졌어요. ':'')+(beaten?beaten+'종은 한 판도 못 이겼어요.':'');
 }
+/** Pages made by scripts/pages.mjs; they exist only on the published site, so the links are full addresses. */
+const GUIDES=[['strategy/','루미큐브 이기는 법'],['rules/','루미큐브 규칙'],['ai/','AI의 실력'],['en/','English']];
 export function homeView(s){
   const choice=(action,art,title,meta)=>'<button type="button" class="home-choice" data-action="'+action+'"><i class="choice-art" aria-hidden="true">'+art+'</i><span><b>'+title+'</b><small>'+meta+'</small></span></button>';
   const number=(color,value)=>'<span class="tile '+color+'">'+face({color,value})+'</span>';
@@ -119,7 +121,8 @@ export function homeView(s){
     (rows.length?'<section class="strength" data-k="strength"><header><h2>'+(proven?'아직 적수를 못 찾았어요':'얼마나 강하냐고요?')+'</h2><p>'+boast(hardest)+(previous?' 바로 전 버전의 기록이고, 지금 버전은 다시 두는 중이에요.':'')+'</p></header><ul>'+hardest.slice(0,FOES).map(foe).join('')+'</ul>'+
       (rows.length>FOES?'<details data-k="more-foes"><summary><span>나머지 '+(rows.length-FOES)+'종도 보기</span><span>접기</span></summary><ul>'+hardest.slice(FOES).map(foe).join('')+'</ul></details>':'')+
       '<p class="strength-note">같은 패로 자리를 바꿔 두 번씩 둔 점수율이에요. 가운데 선이 50%예요. <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md" target="_blank" rel="noopener noreferrer">자세히 보기</a></p></section>':'')+
-    '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button><button type="button" data-action="privacy">'+ICONS.lock+'개인정보</button></div></div></div></div>';
+    '<div class="home-foot" data-k="foot"><div class="home-links"><button type="button" data-action="help">'+ICONS.help+'규칙 보기</button><button type="button" data-action="share">'+ICONS.share+'공유하기</button><button type="button" data-action="privacy">'+ICONS.lock+'개인정보</button></div>'+
+    '<nav class="home-guides" aria-label="읽을거리">'+GUIDES.map(([to,label])=>'<a href="'+SITE+to+'">'+label+'</a>').join('')+'</nav><p class="home-legal">공식 Rummikub 제품이나 권리자와 관계없는 비공식 프로젝트예요.</p></div></div></div>';
 }
 const showTile=t=>'<span class="tile '+t.color+'" data-k="'+t.id+'" data-tile="'+t.id+'">'+face(t)+'</span>';
 

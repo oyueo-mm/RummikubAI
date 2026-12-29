@@ -1,0 +1,30 @@
+{"path":"en/","lang":"en","title":"Rummikub AI: play a strong bot free in your browser","description":"An unofficial two-player Rummikub AI that beat all 15 public bots we tested over 11,000 games. Play free, no install, and see the odds of an opening meld.","name":"Rummikub AI","updated":"2026-12-29","article":true}
+---
+<h1>Rummikub AI you can play in your browser</h1>
+<p class="answer"><b>RummikubAI is a free, unofficial two-player Rummikub bot.</b> It beat all {{foes}} public Rummikub AIs we could find and run, scoring {{low}}–{{high}}% over {{games}} games. There is nothing to install and no sign-up. The game screens are in Korean, but the tiles need no translation.</p>
+<p><a class="button" href="../?hard">Play the hardest level</a></p>
+
+<h2>What are the odds of a 30-point opening meld?</h2>
+<p><b>A random 14-tile hand can make the initial 30-point meld 49.7% of the time.</b> We solved one million random hands exactly, drawing one tile at a time.</p>
+<table>
+<caption>Chance that a hand can open, by tiles drawn</caption>
+<thead><tr><th scope="col">Draws</th><th scope="col">Tiles in hand</th><th scope="col">Can open</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>14</td><td>49.7%</td></tr>
+<tr><td>1</td><td>15</td><td>56.6%</td></tr>
+<tr><td>3</td><td>17</td><td>69.9%</td></tr>
+<tr><td>5</td><td>19</td><td>81.1%</td></tr>
+<tr><td>10</td><td>24</td><td>96.6%</td></tr>
+</tbody></table>
+<p>With no joker in the first 14 tiles the chance is 34.9%. With one joker it is 94.6%.</p>
+
+<h2>Should you play every tile you can?</h2>
+<p>Not in a two-player game. A bot that always plays as many tiles as possible won only 30 of 10,000 games against a simple bot that opens, then keeps drawing until it can play its whole hand at once. Tiles you put down are tiles your opponent can rearrange.</p>
+<p>This is a two-player result between bots. With four players the same patience did not work: our two-player AI won 17.2% of games against three patient bots, where equal strength would be 25%.</p>
+
+<h2>Results against other bots</h2>
+{{results}}
+<p class="source">Measured with the AI that was on the site on December 26, 2026. The current, stronger version has not replayed these opponents. A draw counts as half a win. Each deal was played twice with the seats swapped. Strength against people has not been measured. Sources and rule differences are in the <a href="https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md">match records</a> (Korean).</p>
+
+<h2>How it works</h2>
+<p>An exact solver finds legal moves, including full rearrangements of the table. Neural networks trained on about 1.68 million games, against itself and rule-based bots, estimate the chance of winning after each move. Once the pool is empty, a prover searches for a guaranteed win. The AI only sees what a player would see.</p>

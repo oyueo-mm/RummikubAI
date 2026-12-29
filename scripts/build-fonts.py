@@ -1,7 +1,7 @@
 """Cut the site's fonts: python scripts/build-fonts.py <PretendardVariable.ttf> <rubik-latin-700-normal.woff2>  (needs fonttools, brotli)
 The first file holds every character the site uses now; the second holds the rest of KS X 1001 and is only fetched when a new word needs it."""
 import glob, subprocess, sys
-text = ''.join(open(name, encoding='utf8').read() for name in ['app.js', 'engine.js', 'draft.js', 'index.html', 'docs/readme/results.json', *glob.glob('ui/*.js')])
+text = ''.join(open(name, encoding='utf8').read() for name in ['app.js', 'engine.js', 'draft.js', 'index.html', 'docs/readme/results.json', *glob.glob('ui/*.js'), *glob.glob('pages/*.html'), 'scripts/pages.mjs'])
 common = {bytes([a, b]).decode('euc-kr') for a in range(0xB0, 0xC9) for b in range(0xA1, 0xFF)}
 latin = {chr(i) for i in range(32, 127)} | set('·×–—…‘’“”→←↑↓✓%±•')
 used = ({c for c in text if '가' <= c <= '힣'} & common) | latin

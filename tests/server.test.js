@@ -95,7 +95,8 @@ test('an address counts once however it is written',()=>{
 test('the page only runs and reaches what it needs',()=>{
   const page=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),policy=/Content-Security-Policy" content="([^"]+)"/.exec(page)[1];
   assert.ok(policy.includes("default-src 'none'")&&policy.includes("script-src 'self' 'wasm-unsafe-eval';")&&policy.includes("connect-src 'self' "+new URL(SERVER).origin+';'));
-  assert.ok(!/<script(?![^>]*\ssrc="\.\/)|\son\w+=/.test(page),'no inline scripts');
+  // the description for search engines is data: browsers never run a script element of this type
+  assert.ok(!/<script(?! type="application\/ld\+json">)(?![^>]*\ssrc="\.\/)|\son\w+=/.test(page),'no inline scripts');
 });
 test('a lost answer is asked again, a heavy request in halves, and a dead server is reported',async()=>{
   const obs=positions(3,['greedy','greedy'])[1],{handler}=connect();let calls=[];

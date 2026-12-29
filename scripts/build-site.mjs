@@ -2,6 +2,7 @@
  *  Code and styles live in a folder named after the version. Browsers cache files for minutes, and
  *  with fixed names a returning visitor could run a mix of old and new modules. */
 import fs from 'node:fs';import path from 'node:path';
+import {writePages} from './pages.mjs';
 const [out,version]=process.argv.slice(2);
 if(!out||!/^[\w-]+$/.test(version||''))throw Error('Usage: build-site.mjs <directory> <version>');
 const top=['icon.svg','icon.png','og.png','manifest.webmanifest',...['fonts','art'].flatMap(folder=>fs.readdirSync(folder).map(name=>folder+'/'+name))],code=['app.js','engine.js','draft.js','hold.js','tile-layout.js','spectator.js','matchup.js','sound.js','styles.css','docs/readme/results.json'];
@@ -23,4 +24,5 @@ const page=fs.readFileSync('index.html','utf8').replace('</head>',preload+'</hea
   return quote+'./v-'+version+'/'+name+quote;
 });
 fs.writeFileSync(path.join(out,'index.html'),page);
-console.log('Built '+(top.length+code.length+1)+' files for version '+version);
+const pages=writePages(out);
+console.log('Built '+(top.length+code.length+pages.length+1)+' files for version '+version);

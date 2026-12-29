@@ -322,6 +322,10 @@ label.button:focus-within{outline:3px solid #7aa2ff;outline-offset:2px}
 .home-links button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 24px;border:0;border-radius:27px;background:var(--wash);font-size:16px;font-weight:700}
 .home-links button:hover{background:var(--tint)}
 .home-links .icon{color:var(--link)}
+.home-guides{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:20px}
+.home-guides a{padding:10px 0;color:var(--link);font-weight:600}
+.home-guides a:hover{text-decoration:underline}
+.home-legal{margin-top:6px;font-size:13px;color:var(--muted)}
 
 /* spectate */
 .main-spectate,.main-review{background:var(--table)}
