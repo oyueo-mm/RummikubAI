@@ -1,78 +1,78 @@
 {
-  "note": "Screening of round 22a (Modal, 64 cores) against the web AI of 29 December, 1,200 games each on the same seeds: alone, averaged with r22b, and both averaged with the three of the web. Rule, written before the run: a setting goes to a confirmation on new seeds if it gives 52% or more.",
+  "note": "Confirmation, GitHub half: extra proof work shared by the questions of a move, against the web AI of 29 December. The other 600 pairs run on the PC (seeds 58780000 to 58780599). Rule, written before the run: all 2,400 games together must have a lower bound above 50%, and against Miser, on the 1,000 games where the web AI has 86.2%, it may lose no more than 2 points.",
   "parallel": 12,
   "matches": [
     {
-      "a": "prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36860000
+      "pairs": 60,
+      "seed": 58781000
     },
     {
-      "a": "prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36860000
+      "pairs": 60,
+      "seed": 58781500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36860000
+      "pairs": 60,
+      "seed": 58782000
     },
     {
-      "a": "prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36861000
+      "pairs": 60,
+      "seed": 58782500
     },
     {
-      "a": "prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36861000
+      "pairs": 60,
+      "seed": 58783000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36861000
+      "pairs": 60,
+      "seed": 58783500
     },
     {
-      "a": "prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36862000
+      "pairs": 60,
+      "seed": 58784000
     },
     {
-      "a": "prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36862000
+      "pairs": 60,
+      "seed": 58784500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36862000
+      "pairs": 60,
+      "seed": 58785000
     },
     {
-      "a": "prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
       "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36863000
+      "pairs": 60,
+      "seed": 58785500
     },
     {
-      "a": "prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
-      "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36863000
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
+      "b": "miser",
+      "pairs": 250,
+      "seed": 58770000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000",
-      "b": "prove:weights/value.bin:5-2:300000:3000000",
-      "pairs": 150,
-      "seed": 36863000
+      "a": "prove:weights/value.bin:5-2:300000:3000000:18000000",
+      "b": "miser",
+      "pairs": 250,
+      "seed": 58771000
     }
   ]
 }
