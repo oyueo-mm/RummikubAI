@@ -5,9 +5,9 @@
 //! if a goal can be forced at all, it can be forced by going out, by passing while the points already meet the goal, or by
 //! one placement that blocks and brings the points to the goal: a slower plan must also survive an opponent who only
 //! passes, and against that opponent its placements can be merged into one. Points only fall along such a line.
-use crate::cover::{Mix, DENSE};
+use crate::cover::{Barriers, Mix, DENSE};
 use crate::endgame::surely_goes_out;
-use crate::game::{penalty, total, value_of};
+use crate::game::{penalty, total};
 use crate::solver::{Counts, Solver, JOKER, NT};
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasherDefault;
@@ -63,32 +63,15 @@ pub struct Prover {
     pub budget: usize,
     known: HashMap<(u128, u128, bool), Option<Counts>, BuildHasherDefault<Mix>>,
     blocks: HashMap<u128, bool, BuildHasherDefault<Mix>>,
+    barriers: Barriers,
+    stocks: Vec<Stock>,
 }
 
-/// The parts of a hand worth more than `from` and up to `to` points, with `least` tiles or more, that `surely_goes_out` leaves
-/// open, as `bits` below their points. `tiles`: type and copies, cheapest first. False when there are more than `room` to look at.
-struct Parts<'a> { tiles: &'a [(usize, u8)], from: u32, to: u32, least: usize, room: usize, out: Vec<u128> }
-impl Parts<'_> {
-    /// `same`: tiles taken of the number of the last one; `over`: tiles beyond two of a number, and jokers, as `surely_goes_out` counts them.
-    fn walk(&mut self, i: usize, x: u128, n: usize, points: u32, same: usize, over: usize) -> bool {
-        if self.room == 0 { return false; }
-        self.room -= 1;
-        // The tiles still to come are worth at least as much as this one.
-        let Some(&(t, have)) = self.tiles.get(i).filter(|t| points + value_of(t.0) <= self.to) else {
-            if points > self.from && n >= self.least && over > 2 { self.out.push((points as u128) << 2 * NT | x); }
-            return true;
-        };
-        if n + ((self.to - points) / value_of(t)) as usize + 1 <= self.least { return true; }
-        let same = if i > 0 && value_of(self.tiles[i - 1].0) == value_of(t) { same } else { 0 };
-        for k in 0..=have as usize {
-            let p = points + k as u32 * value_of(t);
-            if p > self.to { break; }
-            let more = if t == JOKER { k } else { (same + k).saturating_sub(2) - same.saturating_sub(2) };
-            if !self.walk(i + 1, x | ((1u128 << k) - 1) << (2 * t), n + k, p, same + k, over + more) { return false; }
-        }
-        true
-    }
-}
+/// Answers in `Stock::last`.
+const LAST: usize = 16;
+/// What blocks among the parts of one hand, cheapest first, as far as `to` points. It also serves for every part of that hand.
+/// `last`: what stopped the opponent before, to be tried first.
+struct Stock { hand: u128, to: u32, parts: Vec<(u32, u128)>, last: Vec<(u32, u128)> }
 
 impl Prover {
     pub fn new(budget: usize) -> Self { Prover { budget, ..Default::default() } }
@@ -126,35 +109,42 @@ impl Prover {
         let most = match goal { Goal::Win if theirs == 0 => return Some(None), Goal::Win => theirs - 1, Goal::Draw => theirs };
         let mut open = false;
         // Few points first: that leaves the opponent the fewest answers.
-        let tiles: Vec<(usize, u8)> = (0..JOKER).map(|i| i % 4 * 13 + i / 4).chain([JOKER]).filter(|&t| hand[t] > 0).map(|t| (t, hand[t])).collect();
-        let (list, have) = (self.list.clone(), bits(hand));
-        let listed = list.is_some();
-        let least = if listed { 10 } else { 7 };
-        let (mut from, mut to, mut at) = (0, most.min(20), 0);
+        let have = bits(hand);
+        let k = match self.stocks.iter().position(|s| have & !s.hand == 0) {
+            Some(k) => k,
+            None => { self.stocks.push(Stock { hand: have, to: 0, parts: vec![], last: vec![] }); self.stocks.len() - 1 }
+        };
+        let (mut i, mut first) = (0, self.stocks[k].last.len());
         loop {
-            let mut found = vec![];
-            if let Some(l) = &list {
-                while at < l.0.len() && l.0[at].0 <= to { let (points, x) = l.0[at]; if x & !have == 0 { found.push((points as u128) << 2 * NT | x); } at += 1; }
-            }
-            let mut p = Parts { tiles: &tiles, from, to, least, room: self.budget.saturating_mul(4), out: found };
-            let (room, all) = (p.room, p.walk(0, 0, 0, 0, 0, 0));
-            self.budget = self.budget.saturating_sub((room - p.room) / 4);
-            if !all { return None; }
-            p.out.sort_unstable();
-            for r in p.out {
-                let r = r & ((1 << 2 * NT) - 1);
-                if r == have { continue; }
+            while first > 0 || i < self.stocks[k].parts.len() {
+                let (points, r) = if first > 0 { first -= 1; self.stocks[k].last[first] } else { i += 1; self.stocks[k].parts[i - 1] };
+                if points > most { if i > 0 { i -= 1; break; } continue; }
+                if i % 128 == 0 { self.budget = self.budget.saturating_sub(1); }
+                if r & !have != 0 || r == have { continue; }
                 if self.budget == 0 { return None; }
                 let (id, r) = (r, unbits(r));
-                if !(if listed { self.blocks(&r) } else { self.open(&r, id) }) || !self.fits(&std::array::from_fn(|t| r[t] + foe[t])) { continue; }
+                if !self.fits(&std::array::from_fn(|t| r[t] + foe[t])) { continue; }
                 match self.overtake(foe, &r, goal.against()) {
-                    Some(None) => { self.known.insert(key, Some(r)); return Some(Some(r)); }
+                    Some(None) => {
+                        self.known.insert(key, Some(r));
+                        let last = &mut self.stocks[k].last;
+                        last.retain(|x| x.1 != id);
+                        if last.len() == LAST { last.remove(0); }
+                        last.push((points, id));
+                        return Some(Some(r));
+                    }
                     None => open = true,
                     _ => {}
                 }
             }
-            if to == most { break; }
-            (from, to) = (to, most.min(to + 5 + to / 5));
+            let s = &self.stocks[k];
+            if s.to >= most { break; }
+            let (all, from) = (unbits(s.hand), s.to);
+            let to = (from + from / 2).max(30).min(penalty(&all));
+            let more = self.barriers.parts(&all, from, to, &mut self.budget)?;
+            let s = &mut self.stocks[k];
+            s.parts.extend(more);
+            s.to = if to == penalty(&all) { u32::MAX } else { to };
         }
         if open { return None; }
         self.known.insert(key, None);
@@ -180,7 +170,7 @@ impl Prover {
         self.covers(off)
     }
     fn covers(&mut self, off: &Counts) -> bool {
-        self.budget = self.budget.saturating_sub(if total(off) <= DENSE { 100 } else { 5000 });
+        self.budget = self.budget.saturating_sub(if total(off) <= DENSE { 8 } else { 5000 });
         self.solver.fits(&std::array::from_fn(|t| 2 - off[t]))
     }
 }

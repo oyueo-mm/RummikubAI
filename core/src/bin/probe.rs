@@ -82,7 +82,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     let net = Net::load(&a[2]);
     if a[1] == "play" { return play(&net, a[3].parse().unwrap(), a[4].parse().unwrap(), &a[5]); }
-    let v = load(&a[3]);
+    let v = if a[1] == "solve" { vec![] } else { load(&a[3]) };
     let num = |i: usize| a[i].parse::<usize>().unwrap();
     match a[1].as_str() {
         "stats" => {
@@ -292,6 +292,22 @@ fn main() {
                 line
             });
             for l in r { if !l.is_empty() { println!("{l}"); } }
+        }
+        "solve" => {
+            // One by one, on one core: hands from GPT's question (IN: positions.csv) with the budget EVERY.
+            let t = |x: &str| x.split_whitespace().fold([0u8; NT], |mut c, t| { c[if t == "J" { rummi::solver::JOKER } else { "ABCD".find(&t[..1]).unwrap() * 13 + t[1..].parse::<usize>().unwrap() - 1 }] += 1; c });
+            let rows: Vec<Vec<String>> = std::fs::read_to_string(&a[3]).unwrap().lines().skip(1).map(|l| l.split(',').map(|x| x.to_string()).collect()).collect();
+            for f in rows.iter().filter(|f| a.get(5).map_or(true, |x| x == &f[0])) {
+                let (h, u) = (t(&f[9]), t(&f[10]));
+                let mut p = Prover::new(num(4));
+                let now = std::time::Instant::now();
+                let w = p.force(&h, &u, f[5] == "1", Goal::Win);
+                let used = num(4) - p.budget;
+                p.budget = num(4);
+                let d = if matches!(w, Some(Some(_))) { w } else { p.force(&h, &u, f[5] == "1", Goal::Draw) };
+                let x = match (w, d) { (Some(Some(_)), _) => "win", (_, Some(None)) => "loss", (Some(None), Some(Some(_))) => "draw", (None, Some(Some(_))) => "draw_or_win", (Some(None), None) => "draw_or_loss", _ => "open" };
+                println!("{} {}/{} {} {} {:.0}ms work {used} {}", f[0], f[1], f[2], f[6], x, now.elapsed().as_secs_f64() * 1e3, num(4) - p.budget);
+            }
         }
         "odds" => {
             // Bag not empty, both opened: the followed moves as input for GPT's exact exit counter (stdout), and what we count ourselves (stderr).
