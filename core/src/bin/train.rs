@@ -24,7 +24,7 @@
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
-use rummi::{endgame::{look_ahead, proven}, game::*, net::*, policy::*, rng::Rng, solver::Counts};
+use rummi::{endgame::{look_ahead, proven}, game::*, net::*, policy::*, rng::Rng, proof::{Goal, Prover}, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
@@ -97,6 +97,9 @@ fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut 
     g.finished.then(|| (f, g.score(p)))
 }
 
+/// Whether the player to move, who gets 0 by `proven`, cannot even draw: 0 may also mean that all moves looked at lose at once.
+fn lost(o: &Obs, prove: usize) -> bool { matches!(Prover::new(prove).force(&o.hand, &o.unseen(), o.passes > 0, Goal::Draw), Some(None)) }
+
 /// A position in which the bag has just run out, or a finished game.
 fn late(mid: &Net, seed: u64, ag: &mut Agent, r: &mut Rng) -> Game {
     let mut g = Game::new(seed);
@@ -148,7 +151,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                     let (mv, v) = if prove > 0 { proven(ag, n, &o, keep, prove, 0) } else { look_ahead(ag, n, &o, keep) };
                     (ag.exact, ag.work) = (false, rummi::endgame::WORK);
                     looked = Some(v);
-                    if start.is_some() && prove > 0 && o.opened && o.opp_opened && (v <= 0.0 || v >= 1.0) { settled = Some((p, v)); }
+                    if start.is_some() && prove > 0 && o.opened && o.opp_opened && (v >= 1.0 || v <= 0.0 && lost(&o, prove)) { settled = Some((p, v)); }
                     if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {
                         // The chosen move is a sample anyway.
                         if m == mv || r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }

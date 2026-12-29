@@ -28,6 +28,7 @@ test('the server gives the same moves and grades as the AI on this machine',asyn
   const plans=await Promise.all(list.map(obs=>remote.plan(obs,'value-net')));
   list.forEach((obs,i)=>{const own=corePlan(obs,CORE_MODELS['value-net']);assert.deepEqual(plans[i].plan,own.plan);assert.ok(!('value' in plans[i]),'a move comes without its value');assert.equal(plans[i].engine,weightsTag());});
   assert.ok(sizes.every(n=>n<=MAX_ASKS)&&sizes[0]===MAX_ASKS,'questions share requests');
+  const light=list.filter(obs=>obs.bagCount).length;assert.equal(sizes.length,Math.ceil(light/MAX_ASKS)+list.length-light,'a question with an empty bag goes alone');
   const laid=list.map(obs=>corePlan(obs,CORE_MODELS['exact-max']).plan),graded=await Promise.all(list.map((obs,i)=>{const left=new Set(laid[i]?.remaining.map(t=>t.id));return remote.judge(obs,laid[i]?obs.rack.filter(t=>!left.has(t.id)):[]);}));
   list.forEach((obs,i)=>{const left=new Set(laid[i]?.remaining.map(t=>t.id)),own=coreJudge(obs,laid[i]?obs.rack.filter(t=>!left.has(t.id)):[]);assert.deepEqual(graded[i].plan,own.plan);for(const k of ['value','mine','second','risk','mineRisk','options'])assert.ok(near(graded[i][k],own[k]),k);});
 });
