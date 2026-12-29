@@ -19,6 +19,10 @@
 
 <p align="center"><a href="#-얼마나-강한가">얼마나 강한가</a> · <a href="#-수를-고르는-방법">수를 고르는 방법</a> · <a href="#-할-수-있는-것">할 수 있는 것</a> · <a href="#-조작법">조작법</a> · <a href="#-직접-실행하기">직접 실행하기</a></p>
 
+<p align="center">읽을거리: <a href="https://oyueo-mm.github.io/RummikubAI/strategy/">루미큐브 이기는 법</a> · <a href="https://oyueo-mm.github.io/RummikubAI/rules/">루미큐브 규칙</a> · <a href="https://oyueo-mm.github.io/RummikubAI/ai/">AI의 실력</a> · <a href="https://oyueo-mm.github.io/RummikubAI/en/">English</a></p>
+
+> **English:** RummikubAI is a free, unofficial two-player Rummikub AI you can [play in your browser](https://oyueo-mm.github.io/RummikubAI/). It beat all 15 public Rummikub bots we could run, scoring 81.1–100.0% over 11,000 games. See [how it plays and the odds of a 30-point opening](https://oyueo-mm.github.io/RummikubAI/en/).
+
 ## <img src="docs/readme/art/h1.svg" height="30" align="top" alt=""> 얼마나 강한가
 
 기본 AI인 Value Net이 각 상대와 둔 결과입니다. 같은 패로 자리를 바꿔 두 판씩 뒀습니다. 점수율은 승리를 1점, 무승부를 0.5점으로 계산하고, 막대 끝의 검은 선은 95% 신뢰구간입니다.
@@ -239,6 +243,7 @@ RUSTFLAGS="-C target-cpu=native" LAMBDA=0.6 cargo run --release --bin train -- v
 | 경로 | 내용 |
 | --- | --- |
 | [`app.js`](app.js), [`ui/`](ui), [`styles.css`](styles.css) | 화면과 조작 |
+| [`pages/`](pages), [`scripts/pages.mjs`](scripts/pages.mjs) | 검색으로 들어오는 안내 글, 사이트맵 |
 | [`engine.js`](engine.js) | 게임 규칙과 AI 모델 목록 |
 | [`core/`](core) | Rust 솔버, 가치망, 탐색, 학습 |
 | [`research/`](research) | WebAssembly 연결부와 이전 연구 모델 |

@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
+    outputs:
+      changed: ${{ steps.changed.outputs.urls }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -40,6 +42,9 @@ jobs:
         run: |
           node scripts/build-site.mjs site "${GITHUB_SHA::12}"
           node scripts/check-site.mjs site
+      - name: List the pages whose text changed
+        id: changed
+        run: echo "urls=$(node scripts/indexnow.mjs changed site/sitemap.xml)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
@@ -73,3 +78,20 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+  # Naver and Bing are told about new text; Google reads the sitemap by itself.
+  announce:
+    needs: [build, deploy]
+    if: ${{ needs.build.outputs.changed != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - env:
+          URLS: ${{ needs.build.outputs.changed }}
+        run: node scripts/indexnow.mjs send
