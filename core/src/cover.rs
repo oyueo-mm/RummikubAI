@@ -48,7 +48,7 @@ fn runs() -> &'static Vec<[Vec<u64>; 3]> {
 
 /// Numbers 1 to 6 and, from the other end, 13 to 7 are done apart and joined.
 const CUT: usize = 6;
-/// Sets of states kept before all are forgotten, about 60 MB.
+/// Sets of states kept in one table before all are forgotten, about 60 MB.
 const ROOM: usize = 1 << 17;
 /// Most parts in one list, of 32 bytes each: memory runs out before work does otherwise.
 const LONG: usize = 1 << 22;
@@ -164,7 +164,7 @@ impl Cover {
 
     /// The parts of one side by class, points and tiles (two bits a type, as in `proof`), up to `to` points.
     fn side(&mut self, hand: &Counts, side: usize, cut: usize, j: usize, to: u32, room: &mut usize) -> Option<Half> {
-        let k = self.steps(j, false);
+        let k = &mut self.kinds[j]; // not `steps`, which may forget the sets that the other side refers to
         let mut v: Half = vec![(0, 0, 0)];
         for i in 0..if side == 0 { cut } else { 13 - cut } {
             let n = if side == 0 { i } else { 12 - i };
@@ -206,6 +206,7 @@ impl Cover {
         for k in 0..=hand[JOKER] as u32 {
             if 30 * k > to { break; }
             let (j, to, more) = (2 - k as usize, to - 30 * k, ((1u128 << k) - 1) << (2 * JOKER));
+            self.steps(j, false);
             let (a, b) = (self.side(hand, 0, cut, j, to, room)?, self.side(hand, 1, cut, j, to, room)?);
             let (a, b): (Vec<_>, Vec<_>) = (a.chunk_by(|x, y| x.0 == y.0).collect(), b.chunk_by(|x, y| x.0 == y.0).collect());
             // Nearly all pairs join, mostly through the state that joined the pair before.
@@ -267,5 +268,23 @@ mod tests {
             n[can as usize] += 1;
         }
         assert!(n[0] > 1000 && n[1] > 1000, "{n:?}");
+    }
+    /// One table for many large hands: it is emptied now and then, never between the two sides of a hand.
+    #[test]
+    fn lists_survive_a_full_table() {
+        let (mut r, mut c, mut emptied, mut listed) = (Rng::new(5), Cover::default(), 0, 0);
+        for _ in 0..90 {
+            let mut x: Counts = [0; NT];
+            for _ in 0..24 + r.below(20) { let t = r.below(NT - 1); if x[t] < 2 { x[t] += 1; } }
+            let before = c.kinds[2].sets.len();
+            let v = c.parts(&x, 0, 60, &mut 12_000_000);
+            emptied += (c.kinds[2].sets.len() < before) as usize;
+            for &(points, b) in v.iter().flatten().step_by(97) {
+                let y: Counts = std::array::from_fn(|t| (b >> (2 * t) & 3).count_ones() as u8);
+                assert!(points == crate::game::penalty(&y) && !Cover::default().without(&y));
+                listed += 1;
+            }
+        }
+        assert!(emptied > 0, "{listed}");
     }
 }

@@ -5,9 +5,10 @@
 //!   probe small NET IN TILES LIST      the same against playing everything out, where both hands have at most TILES
 //!   probe errors NET IN TILES LIST     exact values of all positions where both hands have at most TILES, to find moves that gave some away
 //!   probe time NET IN EVERY            how long the shipped AI takes; the check is the sum of its values
+//!   probe pace NET IN EVERY AGENT..   empty bag: the time that each agent takes for the same positions
 //!   probe risk NET IN EVERY WORLDS     bag not empty: value and risk of the followed moves, from 64 hands and from WORLDS
 //!   probe odds NET IN EVERY WORLDS     the same moves as input for GPT's exact counter
-use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, NT}};
+use rummi::{proof::*, endgame::*, game::*, net::Net, player::Player, policy::*, rng::Rng, solver::{Counts, NT}};
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
 const REC: usize = 4 + 3 * NT + 8;
 
@@ -125,6 +126,22 @@ fn main() {
                 let x = f.value(&p.o.hand, &p.foe, p.o.passes > 0);
                 format!("E {i} {} {} {} {x} {} {} {}", p.game, total(&p.o.hand), total(&p.foe), p.score, f.states.len(), t.elapsed().as_millis())
             }) { println!("{l}"); }
+        }
+        "pace" => {
+            let kinds: Vec<Player> = a[5..].iter().map(|x| Player::parse(x)).collect();
+            let e: Vec<&Pos> = v.iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
+            let r = each(&e, |_, k, p| (0..kinds.len()).map(|i| {
+                let (i, mut ag) = ((i + k) % kinds.len(), Agent::new());
+                let t = std::time::Instant::now();
+                kinds[i].choose(&mut ag, &p.o, &[], &p.foe, &mut Rng::new(1));
+                (i, t.elapsed().as_secs_f64() * 1e3)
+            }).collect::<Vec<_>>());
+            for i in 0..kinds.len() {
+                let mut t: Vec<f64> = r.iter().map(|x| x.iter().find(|y| y.0 == i).unwrap().1).collect();
+                t.sort_by(f64::total_cmp);
+                let at = |q: f64| t[((t.len() - 1) as f64 * q) as usize];
+                println!("{}: {} moves mean {:.0} ms, 50% {:.0}, 90% {:.0}, 99% {:.0}, longest {:.0}", a[5 + i], t.len(), t.iter().sum::<f64>() / t.len() as f64, at(0.5), at(0.9), at(0.99), at(1.0));
+            }
         }
         "time" => {
             // One thread, so that nothing else disturbs the clock.
