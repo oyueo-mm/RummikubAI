@@ -731,3 +731,7 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
 # 같은 확정, 호호의 PC, 시드 58780000~58780599, 20쌍씩 30묶음의 합
 
   SUM pairs 600 total 312.75 squares 183.4375
+
+# 3-2, EXTRA 3,600만 대 지금 웹(5-2, 1,800만), 호호의 PC, 시드 36870000~36870559, 20쌍씩 28묶음의 합
+
+  SUM pairs 560 total 280.25 squares 160.3125
