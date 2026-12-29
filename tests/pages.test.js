@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';import os from 'node:os';import path from 'node:path';
-import {INDEXNOW_KEY,loadPages,renderPage,sitemap,writePages} from '../scripts/pages.mjs';
+import {GOOGLE_FILE,INDEXNOW_KEY,loadPages,renderPage,sitemap,writePages} from '../scripts/pages.mjs';
 import {changed} from '../scripts/indexnow.mjs';
 import {SITE} from '../ui/brand.js';
 const root=path.resolve(import.meta.dirname,'..'),home=readFileSync(path.join(root,'index.html'),'utf8'),pages=loadPages();
@@ -25,7 +25,7 @@ test('links between the pages, and to their pictures, lead somewhere',()=>{
       const [file,anchor]=ref.split('#'),name=path.posix.join(page.path,file.split('?')[0]).replace(/^\.\/$/,'').replace(/(^|\/)$/,'$1index.html');
       assert.ok(exists(name),page.path+' links to '+ref);if(anchor)assert.match(readFileSync(path.join(out,name),'utf8'),new RegExp('id="'+anchor+'"'));
     }
-    assert.equal(readFileSync(path.join(out,INDEXNOW_KEY+'.txt'),'utf8'),INDEXNOW_KEY);
+    assert.equal(readFileSync(path.join(out,INDEXNOW_KEY+'.txt'),'utf8'),INDEXNOW_KEY);assert.equal(readFileSync(path.join(out,GOOGLE_FILE),'utf8'),'google-site-verification: '+GOOGLE_FILE);
     for(const page of pages)assert.match(readFileSync(path.join(out,'llms.txt'),'utf8'),new RegExp(SITE+page.path));
   }finally{rmSync(out,{recursive:true});}
 });

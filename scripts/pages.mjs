@@ -5,6 +5,8 @@ import fs from 'node:fs';import path from 'node:path';
 import {SITE} from '../ui/brand.js';
 /** Proves to IndexNow (Naver, Bing) that the message comes from this site. Public on purpose: it is served as KEY.txt. */
 export const INDEXNOW_KEY='0fba11b8ff36d19bb8f20cff20c39a20';
+/** Shows Google Search Console that 호호 owns the site. It has to stay: without it the site drops out of the console. */
+export const GOOGLE_FILE='google8ef0f65437952111.html';
 /** Date of the last change to the words of the home page (index.html). */
 export const HOME_UPDATED='2026-12-29';
 const root=path.resolve(import.meta.dirname,'..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
@@ -83,7 +85,7 @@ export const sitemap=pages=>'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xml
 const llms=pages=>'# RummikubAI (루미큐브 AI)\n\n> 브라우저에서 무료로 두는 비공식 2인전 루미큐브 인공지능. 직접 붙여 본 공개 AI '+VALUES.foes+'종과 모두 '+VALUES.games+'판을 둬 상대마다 앞섰다(점수율 '+VALUES.low+'~'+VALUES.high+'%, 2026-12-26의 AI). 사람을 상대로 한 실력은 재지 않았다.\n\n## 페이지\n\n- [루미큐브 AI와 두기]('+SITE+'): 네 단계 AI, 관전, 대국 리뷰\n'+pages.map(p=>'- ['+p.name+']('+SITE+p.path+'): '+p.description+'\n').join('')+'\n## 원자료\n\n- [대결 기록과 방법](https://github.com/oyueo-mm/RummikubAI/blob/main/bench/external/README.md)\n- [연구 기록](https://github.com/oyueo-mm/RummikubAI/blob/main/docs/research/README.md)\n';
 /** Writes the pages into the published directory and returns the file names. */
 export function writePages(out){
-  const pages=loadPages(),files={'sitemap.xml':sitemap(pages),'llms.txt':llms(pages),[INDEXNOW_KEY+'.txt']:INDEXNOW_KEY};
+  const pages=loadPages(),files={'sitemap.xml':sitemap(pages),'llms.txt':llms(pages),[INDEXNOW_KEY+'.txt']:INDEXNOW_KEY,[GOOGLE_FILE]:'google-site-verification: '+GOOGLE_FILE};
   for(const page of pages)files[page.path+'index.html']=renderPage(page);
   for(const [name,text] of Object.entries(files)){const target=path.join(out,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,text);}
   return Object.keys(files);
