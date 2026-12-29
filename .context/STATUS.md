@@ -12,6 +12,11 @@
 - 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 - **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
 
+## 2026-12-30 신경망 10개의 평균을 웹 AI에 넣음
+
+- 더미가 빌 때까지 채점하는 신경망을 3개에서 10개의 평균으로 늘렸다. 확정 9,600판 51.8% [51.0, 52.6], Miser 85.4%. 엔진 코드는 바뀌지 않았고 `core/weights/value.bin`만 바뀌었다. 새 Elo는 미측정이라 2,140을 그대로 쓴다.
+- `npm test` 165개와 `cargo test` 통과, 따로 맡긴 검증 통과. 화면은 바꾸지 않아 `test:browser`는 돌리지 않았다.
+
 ## 2026-12-29 검색 노출 (안내 글, 사이트맵)
 
 - `pages/*.html`(규칙, 이기는 법, AI의 실력, 영어)을 `scripts/pages.mjs`가 배포할 때 정적 HTML로 만든다. 로컬 `http.server`에는 없다. `sitemap.xml`, `llms.txt`, 구조화 데이터도 여기서 나온다. 대결 표와 판 수는 `results.json`에서 읽고, 설명문의 숫자는 `tests/pages.test.js`가 대조한다.
