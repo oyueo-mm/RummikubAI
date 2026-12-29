@@ -12,6 +12,13 @@
 - 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 - **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
 
+## 2026-12-29 검색 노출 (안내 글, 사이트맵)
+
+- `pages/*.html`(규칙, 이기는 법, AI의 실력, 영어)을 `scripts/pages.mjs`가 배포할 때 정적 HTML로 만든다. 로컬 `http.server`에는 없다. `sitemap.xml`, `llms.txt`, 구조화 데이터도 여기서 나온다. 대결 표와 판 수는 `results.json`에서 읽고, 설명문의 숫자는 `tests/pages.test.js`가 대조한다.
+- **글을 고치면 그 파일 첫 줄의 `updated`를, `index.html`의 글을 고치면 `HOME_UPDATED`를 바꾼다.** 배포 뒤 날짜가 바뀐 주소만 네이버와 Bing에 알린다(`scripts/indexnow.mjs`, IndexNow).
+- `robots.txt`는 도메인 맨 위에만 둘 수 있어 `oyueo-mm/oyueo-mm.github.io` 저장소에 있다(모두 허용). 두 사이트의 사이트맵 줄이 있다. 네이버 소유 확인 파일도 거기에 있다.
+- 공식 제품이 아니라는 문구가 모든 페이지에 있어야 한다(시험이 확인). 가짜 평점이나 후기는 구조화 데이터에 넣지 않는다.
+
 ## 2026-12-29 새 종반 증명기
 
 - 증명기가 손패의 막는 부분을 한꺼번에 뽑는다(`Cover::parts`, `proof::Stock`). 직전 웹에게 확정 54.7% [53.7, 55.8](2,400판), 한 수 시간 0.86배. 계산량은 `endgame::PROOF` 100만, `EXTRA` 1,200만. 새 Elo는 미측정이라 실력 점수(`ui/rating.js`)는 그대로다.
