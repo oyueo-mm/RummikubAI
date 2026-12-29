@@ -32,7 +32,7 @@ for(const [seed,empty] of [[91,false],[92,false],[701,true]]){
   if(JSON.stringify(far.plan)!==JSON.stringify(own.plan)||!(Math.abs(far.value-own.value)<1e-3&&Math.abs(far.mine-own.mine)<1e-3)){wrong++;console.log('wrong grade, seed',seed);}
 }
 const heavy=await Promise.all(Array.from({length:24},(_,i)=>{const g=createGame(900+i);while(g.turn<60&&!g.finished)takeAiTurn(g,g.active,'value-net');return g.finished?null:remote.plan(playerObservation(g),'value-net');}));
-// The longest thinking: the bag has just run out in a game of two strong players. The page gives up after 8 seconds.
+// The longest thinking: the bag has just run out in a game of two strong players. The page gives up after 15 seconds.
 const late=[];
 for(let seed=700;late.length<8&&seed<800;seed++){
   const g=createGame(seed);while(!g.finished&&g.bag.length)takeAiTurn(g,g.active,'value-net');if(g.finished)continue;

@@ -10,7 +10,7 @@ for(const name of ['research/rummi-data.js','research/rummi-core.js','research/r
 const counter=databaseName();
 put('server/weights-data.js','export const COUNTER='+JSON.stringify(counter)+',WEIGHTS='+JSON.stringify(await packedWeights())+';\n');
 put('package.json','{"type":"module"}\n');
-put('.vc-config.json',JSON.stringify({runtime:'nodejs22.x',handler:'server/index.js',launcherType:'Nodejs',regions:['icn1'],maxDuration:10}));
+put('.vc-config.json',JSON.stringify({runtime:'nodejs22.x',handler:'server/index.js',launcherType:'Nodejs',regions:['icn1'],maxDuration:20}));
 fs.writeFileSync(path.join(out,'config.json'),JSON.stringify({version:3,routes:[
   // Turned away at the edge, before the function starts: these cost none of the computing time.
   {src:'/.*',methods:['PUT','PATCH','DELETE','OPTIONS'],mitigate:{action:'deny'}},

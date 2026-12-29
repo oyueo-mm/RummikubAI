@@ -14,7 +14,7 @@ const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
 const base64=bytes=>btoa(String.fromCharCode(...bytes));
 
 /** Questions that come within a few milliseconds share a request. */
-export function createRemote({server=SERVER,send=(url,options)=>fetch(url,options),wait=pause,timeout=8000,tries=3}={}){
+export function createRemote({server=SERVER,send=(url,options)=>fetch(url,options),wait=pause,timeout=15000,tries=3}={}){
   let queue=[],timer=null;
   /** The answers, or null when asking again may help. */
   async function post(asks){

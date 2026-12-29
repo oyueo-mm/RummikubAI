@@ -46,7 +46,7 @@ pub const DEEP_WORK: usize = 300_000;
 /// Work of `proof` on one question.
 pub const PROOF: usize = 3_000_000;
 /// Work of the questions of one move beyond that.
-pub const EXTRA: usize = 0;
+pub const EXTRA: usize = 18_000_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
