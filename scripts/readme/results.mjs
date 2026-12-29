@@ -24,9 +24,9 @@ const picture=save('results','Value Net이 100판을 두면 이기는 판. '+row
     const all=group.rows.filter(perfect);if(!all.length)continue;
     // 전승: 타일 100개가 모두 같으므로 이름과 전적만 적는다.
     const cols=m?1:2,cw=(width-2*pad-(cols-1)*12)/cols,ch=m?34:46;y+=m?18:20;
-    body+=text(pad,y+4,`${all.length}종에게는 한 판도 안 졌습니다`,{fill:c.ink,size:m?16:17,weight:800});y+=16;
-    all.forEach((r,k)=>{const x=pad+(k%cols)*(cw+12),t=y+Math.floor(k/cols)*(ch+8),mid=t+ch/2;
-      body+=rect(x,t,cw,ch,10,c.soft)+text(x+14,mid+5,r.name,{fill:c.ink,size:15,weight:700})+text(x+14+measure(r.name,15,700)+8,mid+5,r.about,{fill:c.sub,size:12})+text(x+cw-14,mid+5,`${r.games}전 전승`,{fill:c.ink,size:14,weight:700,anchor:'end'});});
+    body+=text(pad,y+4,`한 판도 안 진 상대${all.length>1?` ${all.length}종`:''}`,{fill:c.ink,size:m?16:17,weight:800});y+=16;
+    all.forEach((r,k)=>{const x=pad+(k%cols)*(cw+12),t=y+Math.floor(k/cols)*(ch+8),mid=t+ch/2,w=k===all.length-1&&k%cols===0?width-2*pad:cw; // 혼자 남은 마지막 칸은 줄을 채운다.
+      body+=rect(x,t,w,ch,10,c.soft)+text(x+14,mid+5,r.name,{fill:c.ink,size:15,weight:700})+text(x+14+measure(r.name,15,700)+8,mid+5,r.about,{fill:c.sub,size:12})+text(x+w-14,mid+5,`${r.games}전 전승`,{fill:c.ink,size:14,weight:700,anchor:'end'});});
     y+=Math.ceil(all.length/cols)*(ch+8)-8;
   }
   y+=m?20:26;
