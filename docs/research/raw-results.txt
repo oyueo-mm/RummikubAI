@@ -671,3 +671,22 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
 # 응수 5개(5-5:900000) 대 2개(5-2:300000), web19 설정, 호호의 PC, 시드 36800000~36800599, 20쌍씩 30묶음의 합
 
   SUM pairs 600 total 296.75 squares 177.8125
+
+# 22차 r22b 선별, prove 설정, run 52407942168, 시드 36840000~36845000
+
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 46.75% 95% CI [41.19,52.31] (pairs) ms/move 236.475 / 233.176 turns 132.3 A-holds/game 41.58
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 48.00% 95% CI [42.44,53.56] (pairs) ms/move 235.501 / 218.109 turns 131.1 A-holds/game 40.83
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.50% 95% CI [45.56,57.44] (pairs) ms/move 218.816 / 236.148 turns 128.4 A-holds/game 41.58
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.50% 95% CI [46.02,56.98] (pairs) ms/move 231.593 / 227.969 turns 130.1 A-holds/game 40.62
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 47.00% 95% CI [41.20,52.80] (pairs) ms/move 232.457 / 228.184 turns 130.2 A-holds/game 41.13
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 52.75% 95% CI [47.50,58.00] (pairs) ms/move 230.751 / 237.481 turns 132.2 A-holds/game 41.50
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 52.25% 95% CI [47.18,57.32] (pairs) ms/move 229.402 / 238.947 turns 130.2 A-holds/game 41.12
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 47.25% 95% CI [42.09,52.41] (pairs) ms/move 227.252 / 218.174 turns 132.0 A-holds/game 41.20
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.00% 95% CI [44.89,57.11] (pairs) ms/move 231.445 / 226.086 turns 129.0 A-holds/game 40.35
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 49.50% 95% CI [45.10,53.90] (pairs) ms/move 233.747 / 232.921 turns 130.7 A-holds/game 41.41
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 44.00% 95% CI [39.22,48.78] (pairs) ms/move 231.616 / 219.895 turns 130.3 A-holds/game 41.34
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.25% 95% CI [45.45,57.05] (pairs) ms/move 233.491 / 227.052 turns 128.8 A-holds/game 40.76
+
+# 증명기 계산 상한 1,200만 대 300만, 호호의 PC, 시드 36850000~36850599, 20쌍씩 30묶음의 합
+
+  SUM pairs 600 total 317.75 squares 190.5625

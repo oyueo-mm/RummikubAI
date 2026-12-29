@@ -139,7 +139,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                     let deep = env("DEEP", 0.0) as usize;
                     (ag.exact, ag.work) = (strap > 0.0, if deep > 0 { 300_000 } else { rummi::endgame::WORK });
                     let (keep, prove) = (&[look, deep][..1 + (deep > 0) as usize], env("PROVE", 0.0) as usize);
-                    let (mv, v) = if prove > 0 { proven(ag, n, &o, keep, prove) } else { look_ahead(ag, n, &o, keep) };
+                    let (mv, v) = if prove > 0 { proven(ag, n, &o, keep, prove, 0) } else { look_ahead(ag, n, &o, keep) };
                     (ag.exact, ag.work) = (false, rummi::endgame::WORK);
                     looked = Some(v);
                     if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {

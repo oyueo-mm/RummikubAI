@@ -23,7 +23,7 @@ pub const WORK: usize = 120_000;
 pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Counts>, f32) {
     if net.end.is_none() { return look_ahead(ag, net, o, &[keep]); }
     let before = std::mem::replace(&mut ag.work, DEEP_WORK);
-    let r = proven(ag, net, o, &[5, 2], PROOF);
+    let r = proven(ag, net, o, &[5, 2], PROOF, EXTRA);
     ag.work = before;
     r
 }
@@ -45,6 +45,8 @@ pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
 pub const DEEP_WORK: usize = 300_000;
 /// Work of `proof` on one question.
 pub const PROOF: usize = 3_000_000;
+/// Work of the questions of one move beyond that.
+pub const EXTRA: usize = 0;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
@@ -56,10 +58,17 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
 const PARTS: usize = 1 << 17;
 /// `look_ahead` that leaves to `proof` what it can settle with at most `budget` work per question: a proven win is played,
 /// a move that proves to lose is given up for the next best one, and a proven draw is taken when the network expects less.
-pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize) -> (Option<Counts>, f32) {
+/// Questions may use up to three times `budget` more, all of one move together `extra` more.
+pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize, mut extra: usize) -> (Option<Counts>, f32) {
     if o.bag_n > 0 || !o.opened || !o.opp_opened { return look_ahead(ag, net, o, keep); }
     let (foe, passed) = (o.unseen(), o.passes > 0);
-    let mut p = Prover::new(budget);
+    let mut given = budget + extra.min(3 * budget);
+    let mut p = Prover::new(given);
+    let mut next = |p: &mut Prover| {
+        extra -= (given - p.budget).saturating_sub(budget);
+        given = budget + extra.min(3 * budget);
+        p.budget = given;
+    };
     let laid = |r: Counts| std::array::from_fn(|t| o.hand[t] - r[t]);
     match p.force(&o.hand, &foe, passed, Goal::Win) {
         Some(Some(Way::Keep(r))) => return (Some(laid(r)), 1.0),
@@ -68,7 +77,7 @@ pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize)
     }
     let (m, v) = look_ahead(ag, net, o, keep);
     if m.map_or(false, |m| total(&m) == total(&o.hand)) { return (m, v); }
-    p.budget = budget;
+    next(&mut p);
     let draw = match p.force(&o.hand, &foe, passed, Goal::Draw) {
         Some(Some(Way::Keep(r))) => Some(Some(laid(r))),
         Some(Some(Way::Pass)) => Some(None),
@@ -90,9 +99,9 @@ pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize)
         if v < 0.5 { if let Some(d) = draw { return (d, 0.5); } }
         // Passing twice is an exact count, which the look ahead has made.
         let lost = if m.is_none() && passed { v <= 0.0 } else {
-            p.budget = budget;
-            let left = m.map_or(o.hand, |m| laid(m));
-            matches!(p.force(&foe, &left, m.is_none(), Goal::Win), Some(Some(_)))
+            next(&mut p);
+            let kept = m.map_or(o.hand, |m| laid(m));
+            matches!(p.force(&foe, &kept, m.is_none(), Goal::Win), Some(Some(_)))
         };
         if !lost { return (m, v); }
     }
