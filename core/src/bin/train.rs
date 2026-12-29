@@ -16,18 +16,26 @@
 //! are sorted roughly without them.
 //! STRAP share of the moves followed but not chosen by `look_ahead` that become samples too, each with the value that the opponent's reply gave it.
 //! DEEP follows that many replies to each move of LOOK, for the learner's own moves.
+//! END weight file with a network for the empty bag: trains only the part before. Once the bag is empty the learner plays by that
+//! network (LOOK, DEEP and PROVE), which gives no samples; what it finds there and the result teach the moves before.
+//! PROVE solver work per question for `endgame::proven` in the learner's moves with an empty bag (0: `look_ahead` only).
+//! With MID a game then ends where the prover settles it, and that exact result teaches all moves before.
+//! LATE minutes of MINUTES that had passed when this program started, for a machine that joins a running training.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
 //! other workers in the folder `peers`; all are averaged (scripts/harness/fleet-sync.sh).
-use rummi::{endgame::look_ahead, game::*, net::*, policy::*, rng::Rng, solver::Counts};
+use rummi::{endgame::{look_ahead, proven}, game::*, net::*, policy::*, rng::Rng, proof::{Goal, Prover}, solver::Counts};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
 /// Samples of moves that were followed but not chosen.
 static STRAPPED: AtomicU64 = AtomicU64::new(0);
+/// Games that ended with a proof.
+static SETTLED: AtomicU64 = AtomicU64::new(0);
 type Sample = (Vec<u16>, f32);
 /// One own move: the features after it, its value if look-ahead gave one, and for a random move the value of the move the policy wanted.
-struct Step { f: Vec<u16>, looked: Option<f32>, wanted: Option<f32>, foe_random: bool }
+struct Step { /// Played by the network END: passes the result on but is no sample.
+    late: bool, f: Vec<u16>, looked: Option<f32>, wanted: Option<f32>, foe_random: bool }
 enum Foe { Net(Net), Greedy, Hoarder, Patient, Miser }
 fn env(k: &str, d: f32) -> f32 { std::env::var(k).ok().map_or(d, |s| s.parse().unwrap()) }
 
@@ -89,6 +97,9 @@ fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut 
     g.finished.then(|| (f, g.score(p)))
 }
 
+/// Whether the player to move, who gets 0 by `proven`, cannot even draw: 0 may also mean that all moves looked at lose at once.
+fn lost(o: &Obs, prove: usize) -> bool { matches!(Prover::new(prove).force(&o.hand, &o.unseen(), o.passes > 0, Goal::Draw), Some(None)) }
+
 /// A position in which the bag has just run out, or a finished game.
 fn late(mid: &Net, seed: u64, ag: &mut Agent, r: &mut Rng) -> Game {
     let mut g = Game::new(seed);
@@ -105,6 +116,9 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Step>; 2] = Default::default();
     let frozen = opp.map(|n| (n, (seed / 2 % 2) as usize));
+    // With PROVE the game ends where the result is proven: what the player to move then gets. The prover plays the rest, so
+    // the network need not learn it, and all before learns from the exact result.
+    let mut settled = None;
     while !g.finished && g.turn < 250 {
         let o = g.obs();
         let p = g.active;
@@ -122,7 +136,8 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 } else { patient(&mut ag.solver, &o) }
             }
             Some(n) => {
-                if r.f32() < eps {
+                // No random moves in the part that a fixed network plays.
+                if !(n.end.is_some() && o.bag_n == 0) && r.f32() < eps {
                     let v = net_move(n, &o, ag, safe, look, &mut r).1;
                     candidates(&mut ag.solver, &o, &mut ag.cands);
                     let whole = ag.cands.first().map_or(false, |m| total(m) == total(&o.hand));
@@ -132,9 +147,11 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                     // DEEP replies to each move are followed by our best answer.
                     let deep = env("DEEP", 0.0) as usize;
                     (ag.exact, ag.work) = (strap > 0.0, if deep > 0 { 300_000 } else { rummi::endgame::WORK });
-                    let (mv, v) = look_ahead(ag, n, &o, &[look, deep][..1 + (deep > 0) as usize]);
+                    let (keep, prove) = (&[look, deep][..1 + (deep > 0) as usize], env("PROVE", 0.0) as usize);
+                    let (mv, v) = if prove > 0 { proven(ag, n, &o, keep, prove, 0) } else { look_ahead(ag, n, &o, keep) };
                     (ag.exact, ag.work) = (false, rummi::endgame::WORK);
                     looked = Some(v);
+                    if start.is_some() && prove > 0 && o.opened && o.opp_opened && (v >= 1.0 || v <= 0.0 && lost(&o, prove)) { settled = Some((p, v)); }
                     if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {
                         // The chosen move is a sample anyway.
                         if m == mv || r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }
@@ -152,7 +169,9 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 if r.f32() < 0.15 { ag.cands.get(r.below(k + 1)).copied() } else { ag.cands.first().copied() }
             }
         };
-        if let Some(n) = net.filter(|_| !teach && r.f32() < if o.bag_n <= 15 { 2.0 * side } else { side }) {
+        if settled.is_some() { SETTLED.fetch_add(1, Relaxed); break; }
+        let late = o.bag_n == 0 && net.map_or(false, |n| n.end.is_some());
+        if let Some(n) = net.filter(|_| !teach && !late && r.f32() < if o.bag_n <= 15 { 2.0 * side } else { side }) {
             // Its own random numbers, so that the game itself goes on as without it.
             let mut r = Rng::new(seed ^ (g.turn as u64) << 40 ^ 0xB4A);
             let sample = branch(n, frozen.map(|x| x.0), &g, mv.as_ref(), ag, safe.min(16), look.min(2), 0.5, &mut r);
@@ -163,15 +182,15 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         if g.finished && g.winner == Some(p) && g.n[p] == 0 { break; }
         let a = seen_after(&mut g, p);
         let f = feats(&a, ag, net.map_or(false, |n| n.sees_foe));
-        chain[p].push(Step { f, looked, wanted, foe_random: false });
+        chain[p].push(Step { f, looked, wanted, foe_random: false, late });
     }
-    if !g.finished { return g.turn; }
+    if !g.finished && settled.is_none() { return g.turn; }
     for p in 0..2 {
-        let mut t = g.score(p);
+        let mut t = match settled { Some((q, v)) => if p == q { v } else { 1.0 - v }, None => g.score(p) };
         for s in std::mem::take(&mut chain[p]).into_iter().rev() {
             let own = net.map(|n| n.value(&s.f));
             // What follows a random reply says little about this position: no sample, start again from the estimate.
-            if let (true, Some(v)) = (s.foe_random, own) { t = v; } else { out.push((s.f, t)); }
+            if let (true, Some(v)) = (s.foe_random, own) { t = v; } else if !s.late { out.push((s.f, t)); }
             if let Some(v) = s.looked.or(own) { t = lambda * t + (1.0 - lambda) * v; }
             if let Some(v) = s.wanted { t = v; }
         }
@@ -193,17 +212,20 @@ fn main() {
     let (mix, teach) = (env("MIX", 0.0), env("TEACH", 0.0));
     let threads = std::env::var("T").ok().map_or(4, |s| s.parse().unwrap());
     let mid = std::env::var("MID").ok().filter(|p| !p.is_empty() && p != "-").map(|p| Net::load(&p));
+    let end_net = std::env::var("END").ok().filter(|p| !p.is_empty() && p != "-").map(|p| { let mut n = Net::load(&p); n.end.take().unwrap_or(Box::new(n)) });
+    assert!(end_net.is_none() || mid.is_none(), "END and MID train different parts");
     let mut adam = Adam::new();
     let mut buffer: Vec<Sample> = vec![];
     let mut rng = Rng::new(99);
     let t0 = Instant::now();
     let (lambda, lr, eps) = (env("LAMBDA", 0.8), env("LR", 1e-3), env("EPS", 0.06));
+    let late_start = env("LATE", 0.0);
     let (sync, every, mut last) = (std::env::var("SYNC").ok(), env("SYNC_MIN", 5.0) * 60.0, 0.0);
     for it in 0.. {
-        let frac = t0.elapsed().as_secs_f32() / 60.0 / minutes;
+        let frac = (t0.elapsed().as_secs_f32() / 60.0 + late_start) / minutes;
         if frac >= 1.0 { break; }
         let end = counter.load(Relaxed) + games;
-        let actor = { let mut n = Net::new(net.w.clone(), guides.clone()); n.sees_foe |= mid.is_some(); n };
+        let actor = { let mut n = Net::new(net.w.clone(), guides.clone()); n.sees_foe |= mid.is_some(); n.end = end_net.clone(); n };
         let cur = if have { Some(&actor) } else { None };
         let parts: Vec<(Vec<Sample>, u64)> = std::thread::scope(|s| {
             let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
@@ -273,7 +295,7 @@ fn main() {
             net.save(out);
             println!("sync ok={ok} with {} others", all.len() - 1);
         }
-        println!("it {it} fresh {fresh} (not chosen {}) buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
-            STRAPPED.swap(0, Relaxed), buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
+        println!("it {it} fresh {fresh} (not chosen {}, games proven {}) buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
+            STRAPPED.swap(0, Relaxed), SETTLED.swap(0, Relaxed), buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
     }
 }

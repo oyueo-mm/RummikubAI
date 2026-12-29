@@ -2,7 +2,7 @@
 import {CORE_MODELS,encodeQuestion,readAnswer} from './rummi-core.js';
 /** Public address of the server (server/handler.js); the weights stay there. Moving the server changes only this line. */
 export const SERVER='https://tile-ai-server.vercel.app/api/move';
-/** Questions in one request: the server allows about two seconds of computing, and a hard one takes 0.2. */
+/** Questions in one request. One with an empty bag takes the server seconds and goes alone. */
 export const MAX_ASKS=4;
 
 /** `code`: 'too-many' when this visitor's day is used up, 'resting' when the server has used what the free plan allows, else 'unreachable'. */
@@ -14,7 +14,7 @@ const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
 const base64=bytes=>btoa(String.fromCharCode(...bytes));
 
 /** Questions that come within a few milliseconds share a request. */
-export function createRemote({server=SERVER,send=(url,options)=>fetch(url,options),wait=pause,timeout=8000,tries=3}={}){
+export function createRemote({server=SERVER,send=(url,options)=>fetch(url,options),wait=pause,timeout=15000,tries=3}={}){
   let queue=[],timer=null;
   /** The answers, or null when asking again may help. */
   async function post(asks){
@@ -40,13 +40,15 @@ export function createRemote({server=SERVER,send=(url,options)=>fetch(url,option
     await Promise.all([batch.slice(0,half),batch.slice(half)].filter(part=>part.length).map(part=>deliver(part,left-1)));
   }
   function flush(){
-    timer=null;
-    while(queue.length)deliver(queue.splice(0,MAX_ASKS));
+    timer=null;const light=queue.filter(job=>!job.heavy);
+    while(light.length)deliver(light.splice(0,MAX_ASKS));
+    for(const job of queue)if(job.heavy)deliver([job]);
+    queue=[];
   }
   function put(obs,model,placed){
     const {bytes,seed}=encodeQuestion(obs,CORE_MODELS[model],placed);
     return new Promise((resolve,reject)=>{
-      queue.push({ask:{model,bytes:base64(bytes),seed,judge:!!placed},resolve,reject});
+      queue.push({heavy:!obs.bagCount,ask:{model,bytes:base64(bytes),seed,judge:!!placed},resolve,reject});
       timer??=setTimeout(flush,8);
     }).then(({engine,...answer})=>({engine,answer:readAnswer(obs,answer)}));
   }

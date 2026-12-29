@@ -11,7 +11,24 @@ import modal
 
 CORE_SECOND, GIB_SECOND = 0.0000131, 0.00000222  # USD, list price of December 2026
 MEMORY_GIB = 8
-SPARE_MINUTES = 6  # building, and the iteration that is running when the time is up
+SPARE_MINUTES = 15  # building, and the iteration that is running when the time is up
+
+# The settings of core/src/bin/train.rs with the defaults of fleet.yml: a variant takes the same keys as fleet.json.
+DEFAULTS = {
+    "lambda": 0.6, "lr": 0.001, "opp": "-", "guides": "-", "mix": 0, "teach": 0, "safe": 0, "look": 0, "replay": 6, "lr_end": 0.1,
+    "branch": 0, "mid": "-", "times": 4, "strap": 0, "deep": 0, "end": "-", "prove": 0, "eps": 0.06,
+}
+# What a variant may also hold. The rest belongs to a fleet of runners and changes nothing here.
+OTHER = {"name", "init", "seed", "games"}
+FLEET_ONLY = {"note", "workers", "encrypted", "minutes", "sync_minutes", "screen_as", "screen_pairs"}
+
+
+def settings(v: dict) -> dict:
+    unknown = v.keys() - DEFAULTS.keys() - OTHER - FLEET_ONLY
+    if unknown:  # a setting that is not passed on would train something else, unnoticed
+        raise SystemExit(f"unknown settings: {sorted(unknown)}")
+    return {k.upper(): str(v.get(k, d)) for k, d in DEFAULTS.items()}
+
 
 app = modal.App("rummikub-train")
 saved = modal.Volume.from_name("rummikub-train", create_if_missing=True)
@@ -30,12 +47,7 @@ def train(run: str, v: dict, minutes: float, threads: int) -> bytes:
     import subprocess
     import time
 
-    env = os.environ | {
-        "T": str(threads), "LAMBDA": str(v["lambda"]), "LR": str(v["lr"]), "OPP": v.get("opp") or "-",
-        "MIX": str(v.get("mix", 0)), "TEACH": str(v.get("teach", 0)), "REPLAY": str(v.get("replay", 6)),
-        "SAFE": str(v.get("safe", 0)),
-        "RUSTFLAGS": "-C target-cpu=native", "CARGO_TARGET_DIR": "/tmp/target",
-    }
+    env = os.environ | settings(v) | {"T": str(threads), "RUSTFLAGS": "-C target-cpu=native", "CARGO_TARGET_DIR": "/tmp/target"}
     subprocess.run("/root/.cargo/bin/cargo build --release --bin train", shell=True, check=True, cwd="/repo/core", env=env)
 
     # Modal may move a container to another machine and start the call again: go on from the saved weights.
@@ -75,6 +87,8 @@ def main(config: str, out: str):
 
     c = json.loads(pathlib.Path(config).read_text())
     cores, minutes, variants = c["cores"], c["minutes"], c["variants"]
+    for v in variants:
+        settings(v)
     timeout = int((minutes + SPARE_MINUTES) * 60)
     worst = len(variants) * timeout * (cores * CORE_SECOND + MEMORY_GIB * GIB_SECOND)
     print(f"{len(variants)} variants, {cores} cores, {minutes} minutes: at most {worst:.2f} USD, limit {c['max_usd']:.2f}")

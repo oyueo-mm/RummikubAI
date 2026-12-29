@@ -1,19 +1,13 @@
 //! Checks on positions from games of the shipped AI with itself. Usage:
 //!   probe play NET GAMES SEED OUT      stores every turn (both hands, so for analysis only)
-//!   probe blocks NET IN EVERY          empty bag: who has fewer points with a hand that still blocks, by `candidates` and by `sheds`
-//!   probe wide NET IN EVERY K1 K2      empty bag: 4 moves with K1 against K2 replies
-//!   probe race NET IN EVERY            empty bag: points, fewest blocking points of both and the network's value, to fit against the result
 //!   probe proof NET IN EVERY BUDGET [LIST [LOW HIGH]]  empty bag: what `proof` settles within BUDGET solver calls, and what its rules cut;
 //!                                      LOW and HIGH bound the tiles in the smaller hand
 //!   probe small NET IN TILES LIST      the same against playing everything out, where both hands have at most TILES
 //!   probe errors NET IN TILES LIST     exact values of all positions where both hands have at most TILES, to find moves that gave some away
 //!   probe time NET IN EVERY            how long the shipped AI takes; the check is the sum of its values
-//!   probe gaps NET IN                  moves that `candidates` leaves out: which stop an exit nothing else stops
 //!   probe risk NET IN EVERY WORLDS     bag not empty: value and risk of the followed moves, from 64 hands and from WORLDS
 //!   probe odds NET IN EVERY WORLDS     the same moves as input for GPT's exact counter
-//!   probe locks NET IN KINDS [LIST]    which legal moves stop the opponent from going out at once, over every hand that can be kept (when there
-//!                                      are at most 2^KINDS), against the moves that the AI looks at; LIST: blocking hands of up to 9 tiles
-use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, Solver, NT}};
+use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, NT}};
 use std::sync::{atomic::{AtomicUsize, Ordering::Relaxed}, Mutex};
 const REC: usize = 4 + 3 * NT + 8;
 
@@ -96,61 +90,6 @@ fn main() {
             let f: Vec<&Pos> = v.iter().filter(|p| p.o.bag_n > 0 && p.o.opened && p.o.opp_opened).collect();
             println!("both opened, bag left {}, hand {:?} foe {:?}", f.len(), q(f.iter().map(|p| total(&p.o.hand)).collect()), q(f.iter().map(|p| total(&p.foe)).collect()));
         }
-        "blocks" => {
-            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
-            let r = each(&e, |ag, _, p| {
-                let o = &p.o;
-                candidates(&mut ag.solver, o, &mut ag.cands);
-                let c = ag.cands.clone();
-                let s = &mut ag.solver;
-                let low = |s: &mut rummi::solver::Solver, m: &Counts| { let a = after_play(o, m); if goes_out(s, &a, &p.foe) { u32::MAX } else { penalty(&a.hand) } };
-                let old = c.iter().map(|m| low(s, m)).min().unwrap_or(u32::MAX);
-                let stay = low(s, &[0; NT]);
-                let mut n = vec![];
-                sheds(s, o, &mut n);
-                let new = n.iter().map(|m| low(s, m)).min().unwrap_or(u32::MAX);
-                (penalty(&p.foe), stay, old, new, p.score)
-            });
-            for (name, f) in [("ahead and blocking", 0), ("else, a candidate gets below", 1), ("else, only a shed gets below", 2), ("else, a shed still blocks", 3), ("else, a candidate blocks", 4), ("no block found", 5)] {
-                let s: Vec<_> = r.iter().filter(|x| f == if x.1 < x.0 { 0 } else if x.2 < x.0 { 1 } else if x.3 < x.0 { 2 } else if x.3 < u32::MAX { 3 } else if x.2.min(x.1) < u32::MAX { 4 } else { 5 }).collect();
-                println!("{name}: {} of {}, score {:.3}", s.len(), r.len(), s.iter().map(|x| x.4).sum::<f32>() / s.len().max(1) as f32);
-            }
-            let both: Vec<_> = r.iter().filter(|x| x.2 < u32::MAX && x.3 < u32::MAX).collect();
-            println!("fewest blocking points: shed lower in {}, candidate lower in {}, mean {:.0} against {:.0}", both.iter().filter(|x| x.3 < x.2).count(), both.iter().filter(|x| x.2 < x.3).count(),
-                both.iter().map(|x| x.3 as f32).sum::<f32>() / both.len() as f32, both.iter().map(|x| x.2 as f32).sum::<f32>() / both.len() as f32);
-        }
-        "race" => {
-            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
-            for l in each(&e, |ag, i, p| {
-                let mut low = |o: &Obs| {
-                    let mut c = vec![];
-                    sheds(&mut ag.solver, o, &mut c);
-                    let stay = if goes_out(&mut ag.solver, o, &o.unseen()) { 999 } else { penalty(&o.hand) };
-                    c.iter().map(|m| penalty(&o.hand) - penalty(m)).min().unwrap_or(999).min(stay)
-                };
-                let (a, b) = (low(&p.o), low(&turned(&p.o, p.foe)));
-                let x = look_ahead(ag, &net, &p.o, &[]).1;
-                format!("R {} {} {} {} {} {} {} {x:.3} {}", i, p.game, penalty(&p.o.hand), penalty(&p.foe), a, b, p.o.passes, p.score)
-            }) { println!("{l}"); }
-        }
-        "wide" => {
-            let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).collect();
-            let (k1, k2) = (num(5), num(6));
-            let r = each(&e, |ag, _, p| {
-                ag.exact = true; ag.work = usize::MAX;
-                let mut go = |k: usize| { let (m, x) = look_ahead(ag, &net, &p.o, &[4, k]); (m, x, std::mem::take(&mut ag.followed)) };
-                let (a, b) = (go(k1), go(k2));
-                let val = |f: &Vec<(Option<Counts>, f32)>, m: &Option<Counts>| f.iter().find(|x| x.0 == *m).map(|x| x.1);
-                // What the wide look says about the narrow one's choice.
-                let lost = if a.0 != b.0 { val(&b.2, &a.0).map(|x| b.1 - x) } else { Some(0.0) };
-                let d: Vec<f32> = a.2.iter().filter_map(|(m, x)| val(&b.2, m).map(|y| x - y)).collect();
-                (a.0 != b.0, lost, d, a.2.len())
-            });
-            let d: Vec<f32> = r.iter().flat_map(|x| x.2.clone()).collect();
-            println!("{} positions with a choice of {}; other move {}, of these the wide look sees >.02 lost in {}, mean loss over all {:.4}", r.len(), r.iter().filter(|x| x.3 > 1).count(), r.iter().filter(|x| x.0).count(),
-                r.iter().filter(|x| x.1.map_or(false, |l| l > 0.02)).count(), r.iter().filter_map(|x| x.1).sum::<f32>() / r.len() as f32);
-            println!("moves {}: value falls by {:.4} on average, by more than .02 in {}, more than .1 in {}", d.len(), d.iter().sum::<f32>() / d.len() as f32, d.iter().filter(|x| **x > 0.02).count(), d.iter().filter(|x| **x > 0.1).count());
-        }
         "small" => {
             let most = num(4);
             let e: Vec<Pos> = v.into_iter().filter(|p| p.o.bag_n == 0 && p.o.opened && p.o.opp_opened && total(&p.o.hand).max(total(&p.foe)) <= most).collect();
@@ -201,7 +140,7 @@ fn main() {
                     clock("whole move", &mut |ag| ag.choose_safe(&net, o, 64, 8, &mut Rng::new(1)).1);
                 } else {
                     clock("whole move", &mut |ag| play_out(ag, &net, o, 8).1);
-                    clock("with proofs", &mut |ag| { ag.work = DEEP_WORK; let v = proven(ag, &net, o, &[5, 2], 3_000_000).1; ag.work = WORK; v });
+                    clock("with proofs", &mut |ag| { ag.work = DEEP_WORK; let v = proven(ag, &net, o, &[5, 2], PROOF, EXTRA).1; ag.work = WORK; v });
                 }
             }
             for ((a, b), mut x) in t { x.sort_by(f64::total_cmp); println!("{a}, {b}: {} turns, mean {:.1} ms, median {:.1}, longest {:.0}", x.len(), x.iter().sum::<f64>() / x.len() as f64, x[x.len() / 2], x[x.len() - 1]); }
@@ -222,7 +161,6 @@ fn main() {
                 if !out {
                     let mut c = vec![];
                     candidates(&mut ag.solver, o, &mut c);
-                    sheds(&mut ag.solver, o, &mut c);
                     for m in &c {
                         let k = after_play(o, m).hand;
                         cut[0] += 1;
@@ -255,26 +193,6 @@ fn main() {
             for l in r { println!("{l}"); }
             let near = v.iter().filter(|p| p.o.bag_n > 0 && p.o.opp_opened && total(&p.o.hand) + p.o.bag_n as usize <= 9).count();
             println!("turns with tiles in the bag where our hand and the bag have at most 9: {near} of {}", v.iter().filter(|p| p.o.bag_n > 0).count());
-        }
-        "gaps" => {
-            for (name, lo, hi) in [("bag 0", 0, 0), ("bag 1-15", 1, 15), ("bag 16+", 16, 99)] {
-                let e: Vec<Pos> = v.iter().filter(|p| p.o.bag_n >= lo && p.o.bag_n <= hi && p.o.opened && p.o.opp_opened).cloned().collect();
-                let r = each(&e, |ag, _, p| {
-                    candidates(&mut ag.solver, &p.o, &mut ag.cands);
-                    let c = ag.cands.clone();
-                    if c.first().map_or(false, |m| total(m) == total(&p.o.hand)) { return (0, 0, 0); }
-                    let stops = |ag: &mut Agent, m: &Counts| !goes_out(&mut ag.solver, &after_play(&p.o, m), &p.foe);
-                    let danger = goes_out(&mut ag.solver, &p.o, &p.foe);
-                    if !danger { return (1, 0, 0); }
-                    if c.iter().any(|m| stops(ag, m)) { return (2, 0, 0); }
-                    let small: usize = (0..NT).filter(|&t| p.o.hand[t] > 0).map(|t| p.o.hand[t] as usize + 1).product();
-                    if small > 1 << 17 { return (3, 0, 0); }
-                    let all = all_plays(ag, &p.o);
-                    (if all.iter().any(|m| stops(ag, m)) { 5 } else { 4 }, all.len(), c.len())
-                });
-                let n = |k: i32| r.iter().filter(|x| x.0 == k).count();
-                println!("{name}: {} turns; we go out {}, foe cannot {}, a candidate stops it {}, nothing stops it {}, hand too big to tell {}, ONLY A MISSING MOVE STOPS IT {}", r.len(), n(0), n(1), n(2), n(4), n(3), n(5));
-            }
         }
         "risk" => {
             // Bag not empty: the followed moves with their value and the chance that the opponent goes out next, from WORLDS hands.
@@ -333,65 +251,6 @@ fn main() {
                 (a, b)
             });
             for (a, b) in r { print!("{a}"); eprint!("{b}"); }
-        }
-        "locks" => {
-            // One line for each turn in which both have opened and the mover cannot go out. Bag not empty: judged with the real hands, which the mover does not see.
-            let e: Vec<(Pos, Option<Obs>)> = (0..v.len()).filter(|&i| v[i].o.opened && v[i].o.opp_opened)
-                .map(|i| (v[i].clone(), v.get(i + 1).filter(|n| n.game == v[i].game).map(|n| n.o.clone()))).collect();
-            let list: Vec<Counts> = a.get(5).map_or(vec![], |f| read(f));
-            let list = (!list.is_empty()).then(|| Blockers::new(&list));
-            let r = each(&e, |ag, _, (p, next)| {
-                let o = &p.o;
-                let bag: Counts = { let u = o.unseen(); std::array::from_fn(|t| u[t] - p.foe[t]) };
-                let s = &mut ag.solver;
-                let full = |off: Counts| -> Counts { std::array::from_fn(|t| 2 - off[t]) };
-                // Whether the opponent cannot go out when we keep `r`.
-                let stops = |s: &mut Solver, r: &Counts| { let off = std::array::from_fn(|t| r[t] + bag[t]); !surely_goes_out(&off, 0) && !s.fits(&full(off)) };
-                let out = s.fits(&std::array::from_fn(|t| o.table[t] + o.hand[t]));
-                if out { return String::new(); }
-                let kept = |c: &[Counts]| -> Vec<Counts> { c.iter().map(|m| std::array::from_fn(|t| o.hand[t] - m[t])).collect() };
-                let mut c = vec![];
-                candidates(s, o, &mut c);
-                let first = kept(&c);
-                if o.bag_n == 0 { sheds(s, o, &mut c); }
-                let web = kept(&c); // what the web AI looks at
-                more_candidates(s, o, &mut c);
-                let wide = kept(&c);
-                let sure = |s: &mut Solver, k: &[Counts]| -> Vec<Counts> { k.iter().filter(|r| stops(s, r)).copied().collect() };
-                let safe = [sure(s, &first), sure(s, &web), sure(s, &wide)];
-                // Not placing: a second pass in a row is counted out, anything else must stop the opponent like a placement.
-                let stay = if ends_by_passing(o) { penalty(&o.hand) <= penalty(&p.foe) } else { stops(s, &o.hand) };
-                let parts = (0..NT).try_fold(1usize, |n, t| n.checked_mul(o.hand[t] as usize + 1)).unwrap_or(usize::MAX);
-                let (mut n, mut legal, mut least) = (0usize, 0usize, o.hand);
-                // Always where nothing that the AI looks at is a defence, unless there are too many.
-                let all = parts <= 1 << num(4) || !stay && safe[2].is_empty() && parts <= 1 << 26;
-                if all {
-                    let mut r = [0u8; NT];
-                    let mut kept: std::collections::HashSet<Counts> = Default::default();
-                    let kinds: Vec<usize> = (0..NT).filter(|&t| o.hand[t] > 0).collect();
-                    'all: loop {
-                        let mut i = 0;
-                        loop { if i == kinds.len() { break 'all; } let t = kinds[i]; if r[t] < o.hand[t] { r[t] += 1; break; } r[t] = 0; i += 1; }
-                        if r == o.hand { continue; }
-                        if stops(s, &r) {
-                            n += 1; // blocks, legal or not
-                            if s.fits(&std::array::from_fn(|t| o.table[t] + o.hand[t] - r[t])) { legal += 1; kept.insert(r); for t in 0..NT { least[t] = least[t].min(r[t]); } }
-                        }
-                    }
-                    assert!(safe[2].iter().all(|r| kept.contains(r)));
-                }
-                // Tiles that every move that is not lost at once keeps; not placing keeps them all.
-                let must = if all && (legal > 0 || stay) { total(&least) as i32 } else { -1 };
-                let made = next.as_ref().map_or(9, |n| { let u = n.unseen(); (!surely_goes_out(&u, 0) && !s.fits(&full(u))) as u8 }); // 9: last turn
-                // When the move that was made lost at once: what `proof` says of the position. 1 won, 0 draw at least, -1 lost, 9 open or not asked.
-                let worth = if made != 0 || o.bag_n > 0 { 9 } else {
-                    let ask = |g| Prover::new(10_000_000).force(&o.hand, &p.foe, o.passes > 0, g);
-                    match (ask(Goal::Win), ask(Goal::Draw)) { (Some(Some(_)), _) => 1, (_, Some(Some(_))) => 0, (_, Some(None)) => -1, _ => 9 }
-                };
-                let core = list.as_ref().map_or(9, |l| l.within(&o.hand) as u8);
-                format!("L {} {} {} {} {} {} {} {} {} {} {} {} {n} {legal} {must} {made} {core} {worth}", p.game, o.bag_n, total(&o.hand), total(&p.foe), parts, first.len(), web.len(), wide.len(), safe[0].len(), safe[1].len(), safe[2].len(), stay as u8)
-            });
-            for l in r { if !l.is_empty() { println!("{l}"); } }
         }
         _ => panic!("unknown"),
     }

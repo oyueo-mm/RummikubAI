@@ -623,3 +623,111 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   safe:value.bin:64:8:8 vs safe:core/weights/value.bin:64:8:8: games 1500 score 46.90% 95% CI [44.76,49.04] (pairs) ms/move 51.750 / 47.459 turns 133.3 A-holds/game 40.94
   safe:value.bin:64:8:8 vs patient: games 1500 score 97.27% 95% CI [96.43,98.10] (pairs) ms/move 19.799 / 0.123 turns 84.3 A-holds/game 35.45
   safe:value.bin:64:8:8 vs hoarder: games 1500 score 97.27% 95% CI [96.43,98.10] (pairs) ms/move 12.306 / 0.121 turns 84.0 A-holds/game 34.56
+
+# 막으면서 줄이는 수(sheds) 선별, run 52293300435, 시드 36704000·36701000·36702000·36705000·36703000·36700000 순
+
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 55.25% 95% CI [51.42,59.08] (pairs) ms/move 216.850 / 175.811 turns 130.3 A-holds/game 41.59
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 50.00% 95% CI [45.88,54.12] (pairs) ms/move 279.259 / 220.255 turns 130.4 A-holds/game 41.58
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.50% 95% CI [44.00,53.00] (pairs) ms/move 268.284 / 210.014 turns 132.2 A-holds/game 41.00
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.50% 95% CI [43.89,53.11] (pairs) ms/move 272.693 / 217.903 turns 132.1 A-holds/game 41.09
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 46.50% 95% CI [41.83,51.17] (pairs) ms/move 276.337 / 215.416 turns 131.7 A-holds/game 41.12
+  deep:weights/value.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 55.50% 95% CI [50.75,60.25] (pairs) ms/move 296.218 / 237.363 turns 135.0 A-holds/game 42.57
+
+# 20차를 평균에 넣은 선별, run 52301620697, 시드 36710000~36712000 (로그에 나온 순서)
+
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.00% 95% CI [43.05,54.95] (pairs) ms/move 225.446 / 221.431 turns 132.2 A-holds/game 38.86
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.50% 95% CI [43.76,55.24] (pairs) ms/move 174.317 / 172.509 turns 132.4 A-holds/game 39.16
+  web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.00% 95% CI [41.86,54.14] (pairs) ms/move 204.710 / 212.295 turns 132.7 A-holds/game 39.86
+  web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 47.25% 95% CI [40.99,53.51] (pairs) ms/move 179.202 / 182.885 turns 132.2 A-holds/game 39.49
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 56.75% 95% CI [50.93,62.57] (pairs) ms/move 213.163 / 212.033 turns 129.6 A-holds/game 39.63
+  web19:pool/r14fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.50% 95% CI [43.55,55.45] (pairs) ms/move 208.092 / 215.812 turns 132.3 A-holds/game 39.91
+
+# 20차를 평균에 넣은 두 번째 선별, run 52311345750, 시드 36720000~36725000 (로그에 나온 순서)
+
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 51.75% 95% CI [46.21,57.29] (pairs) ms/move 222.589 / 218.411 turns 132.9 A-holds/game 39.02
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 53.75% 95% CI [48.08,59.42] (pairs) ms/move 170.929 / 167.723 turns 131.4 A-holds/game 39.34
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 52.75% 95% CI [47.05,58.45] (pairs) ms/move 225.178 / 223.858 turns 131.9 A-holds/game 39.27
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.25% 95% CI [42.50,54.00] (pairs) ms/move 171.577 / 167.037 turns 131.0 A-holds/game 38.80
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.75% 95% CI [44.42,55.08] (pairs) ms/move 229.467 / 230.209 turns 133.9 A-holds/game 40.02
+  web19:pool/ship3.bin+pool/r20a.bin+pool/r20b.bin@pool/r19b.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 54.50% 95% CI [49.13,59.87] (pairs) ms/move 212.531 / 214.058 turns 130.4 A-holds/game 40.02
+
+# 21차 r21, run 52351045163(시드 36830000~36835000, 로그에 나온 순서)과 52294786745
+
+  web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 47.00% 95% CI [42.47,51.53] (pairs) ms/move 202.817 / 197.323 turns 131.2 A-holds/game 38.10
+  prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 50.00% 95% CI [46.38,53.62] (pairs) ms/move 286.980 / 296.357 turns 130.5 A-holds/game 40.23
+  web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.00% 95% CI [44.49,53.51] (pairs) ms/move 175.004 / 174.441 turns 133.7 A-holds/game 39.20
+  prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 46.50% 95% CI [43.02,49.98] (pairs) ms/move 305.582 / 298.426 turns 131.7 A-holds/game 40.87
+  prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 47.75% 95% CI [44.26,51.24] (pairs) ms/move 287.474 / 287.266 turns 129.7 A-holds/game 39.65
+  prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 48.00% 95% CI [44.47,51.53] (pairs) ms/move 293.454 / 298.987 turns 132.2 A-holds/game 41.16
+  web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 48.00% 95% CI [43.50,52.50] (pairs) ms/move 212.597 / 211.957 turns 132.9 A-holds/game 39.28
+  prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 53.00% 95% CI [48.92,57.08] (pairs) ms/move 282.700 / 295.688 turns 132.4 A-holds/game 41.88
+  web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 43.75% 95% CI [38.43,49.07] (pairs) ms/move 163.399 / 162.341 turns 132.9 A-holds/game 39.02
+  prove:weights/value.bin@pool/r21.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 45.75% 95% CI [40.82,50.68] (pairs) ms/move 296.872 / 283.324 turns 131.9 A-holds/game 40.35
+  web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 49.00% 95% CI [44.77,53.23] (pairs) ms/move 216.569 / 214.975 turns 132.4 A-holds/game 39.16
+  web19:weights/value.bin@pool/r21.bin:5-2:300000 vs web19:weights/value.bin:5-2:300000: games 200 score 50.25% 95% CI [46.67,53.83] (pairs) ms/move 194.642 / 194.323 turns 131.0 A-holds/game 38.24
+  deep:core/weights/value.bin@value.bin:5-2:300000 vs patient: games 1500 score 98.27% 95% CI [97.65,98.88] (pairs) ms/move 37.188 / 0.096 turns 83.7 A-holds/game 36.83
+  deep:core/weights/value.bin@value.bin:5-2:300000 vs hoarder: games 1500 score 98.67% 95% CI [98.09,99.24] (pairs) ms/move 23.419 / 0.084 turns 81.9 A-holds/game 35.92
+
+# 응수 5개(5-5:900000) 대 2개(5-2:300000), web19 설정, 호호의 PC, 시드 36800000~36800599, 20쌍씩 30묶음의 합
+
+  SUM pairs 600 total 296.75 squares 177.8125
+
+# 22차 r22b 선별, prove 설정, run 52407942168, 시드 36840000~36845000
+
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 46.75% 95% CI [41.19,52.31] (pairs) ms/move 236.475 / 233.176 turns 132.3 A-holds/game 41.58
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 48.00% 95% CI [42.44,53.56] (pairs) ms/move 235.501 / 218.109 turns 131.1 A-holds/game 40.83
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.50% 95% CI [45.56,57.44] (pairs) ms/move 218.816 / 236.148 turns 128.4 A-holds/game 41.58
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.50% 95% CI [46.02,56.98] (pairs) ms/move 231.593 / 227.969 turns 130.1 A-holds/game 40.62
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 47.00% 95% CI [41.20,52.80] (pairs) ms/move 232.457 / 228.184 turns 130.2 A-holds/game 41.13
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 52.75% 95% CI [47.50,58.00] (pairs) ms/move 230.751 / 237.481 turns 132.2 A-holds/game 41.50
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 52.25% 95% CI [47.18,57.32] (pairs) ms/move 229.402 / 238.947 turns 130.2 A-holds/game 41.12
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 47.25% 95% CI [42.09,52.41] (pairs) ms/move 227.252 / 218.174 turns 132.0 A-holds/game 41.20
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.00% 95% CI [44.89,57.11] (pairs) ms/move 231.445 / 226.086 turns 129.0 A-holds/game 40.35
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 49.50% 95% CI [45.10,53.90] (pairs) ms/move 233.747 / 232.921 turns 130.7 A-holds/game 41.41
+  prove:pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 44.00% 95% CI [39.22,48.78] (pairs) ms/move 231.616 / 219.895 turns 130.3 A-holds/game 41.34
+  prove:pool/ship3.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 200 score 51.25% 95% CI [45.45,57.05] (pairs) ms/move 233.491 / 227.052 turns 128.8 A-holds/game 40.76
+
+# 증명기 계산 상한 1,200만 대 300만, 호호의 PC, 시드 36850000~36850599, 20쌍씩 30묶음의 합
+
+  SUM pairs 600 total 317.75 squares 190.5625
+
+# 22차 r22a 선별, prove 설정, run 52414055795, 시드 36860000~36863000
+
+  prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 50.00% 95% CI [44.80,55.20] (pairs) ms/move 232.829 / 236.540 turns 131.4 A-holds/game 41.42
+  prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 51.50% 95% CI [46.91,56.09] (pairs) ms/move 237.966 / 243.862 turns 130.8 A-holds/game 41.09
+  prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 52.83% 95% CI [48.42,57.24] (pairs) ms/move 236.847 / 248.382 turns 131.9 A-holds/game 42.10
+  prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 51.33% 95% CI [46.43,56.23] (pairs) ms/move 184.933 / 194.900 turns 132.7 A-holds/game 42.31
+  prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 47.33% 95% CI [42.47,52.20] (pairs) ms/move 229.396 / 235.447 turns 130.2 A-holds/game 41.01
+  prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 48.83% 95% CI [43.81,53.85] (pairs) ms/move 249.642 / 249.060 turns 131.6 A-holds/game 41.10
+  prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 51.33% 95% CI [46.97,55.70] (pairs) ms/move 238.786 / 249.979 turns 132.3 A-holds/game 41.98
+  prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 52.33% 95% CI [48.31,56.36] (pairs) ms/move 233.448 / 246.425 turns 129.8 A-holds/game 41.29
+  prove:pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 47.33% 95% CI [42.91,51.76] (pairs) ms/move 184.045 / 186.656 turns 128.4 A-holds/game 40.99
+  prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 48.33% 95% CI [43.33,53.34] (pairs) ms/move 235.877 / 240.706 turns 129.2 A-holds/game 40.84
+  prove:pool/r22a.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 49.17% 95% CI [44.64,53.69] (pairs) ms/move 230.454 / 237.249 turns 128.3 A-holds/game 40.88
+  prove:pool/ship3.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:3000000 vs prove:weights/value.bin:5-2:300000:3000000: games 300 score 50.67% 95% CI [46.39,54.94] (pairs) ms/move 233.841 / 239.680 turns 129.4 A-holds/game 41.26
+
+# r22b 자동 선별, web19 설정, run 52360811839, 시드 33000000~
+
+  web19:value.bin@core/pool/r19b.bin:5-2:300000 vs miser: games 600 score 79.92% 95% CI [76.89,82.94] (pairs) ms/move 238.330 / 28.883 turns 135.6 A-holds/game 47.09
+  web19:value.bin@core/pool/r19b.bin:5-2:300000 vs web19:core/weights/value.bin:5-2:300000: games 600 score 43.58% 95% CI [40.12,47.04] (pairs) ms/move 205.952 / 208.685 turns 130.9 A-holds/game 39.42
+  web19:value.bin@core/pool/r19b.bin:5-2:300000 vs hoarder: games 600 score 96.33% 95% CI [94.86,97.81] (pairs) ms/move 17.577 / 0.156 turns 84.9 A-holds/game 34.32
+  web19:value.bin@core/pool/r19b.bin:5-2:300000 vs patient: games 600 score 96.33% 95% CI [94.86,97.81] (pairs) ms/move 27.831 / 0.156 turns 85.1 A-holds/game 35.20
+
+# 확정: 증명기 EXTRA 1,800만 대 0, run 52422145322, 시드 58781000~58785500(60쌍씩), Miser 58770000, 58771000
+
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 50.83% 95% CI [45.90,55.77] (pairs) ms/move 307.430 / 222.109 turns 129.9 A-holds/game 41.15
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 55.00% 95% CI [50.67,59.33] (pairs) ms/move 282.332 / 229.196 turns 130.7 A-holds/game 42.74
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 55.83% 95% CI [51.91,59.76] (pairs) ms/move 320.667 / 237.945 turns 133.3 A-holds/game 42.03
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 54.17% 95% CI [50.10,58.23] (pairs) ms/move 271.340 / 211.726 turns 130.6 A-holds/game 42.33
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 48.75% 95% CI [44.18,53.32] (pairs) ms/move 311.517 / 233.615 turns 132.6 A-holds/game 41.54
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 53.75% 95% CI [50.71,56.79] (pairs) ms/move 313.445 / 231.285 turns 129.6 A-holds/game 41.38
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs miser: games 500 score 86.50% 95% CI [83.86,89.14] (pairs) ms/move 397.026 / 17.430 turns 128.4 A-holds/game 45.68
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 50.00% 95% CI [46.32,53.68] (pairs) ms/move 298.300 / 213.623 turns 125.7 A-holds/game 40.02
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 53.75% 95% CI [48.83,58.67] (pairs) ms/move 333.017 / 249.354 turns 135.0 A-holds/game 42.08
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 51.67% 95% CI [47.18,56.16] (pairs) ms/move 317.822 / 239.640 turns 130.4 A-holds/game 42.34
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs miser: games 500 score 84.80% 95% CI [81.97,87.63] (pairs) ms/move 386.479 / 16.751 turns 125.8 A-holds/game 44.79
+  prove:weights/value.bin:5-2:300000:3000000:18000000 vs prove:weights/value.bin:5-2:300000:3000000: games 120 score 55.42% 95% CI [51.04,59.79] (pairs) ms/move 310.238 / 256.295 turns 129.7 A-holds/game 42.42
+
+# 같은 확정, 호호의 PC, 시드 58780000~58780599, 20쌍씩 30묶음의 합
+
+  SUM pairs 600 total 312.75 squares 183.4375
