@@ -16,7 +16,7 @@
 
 - `pages/*.html`(규칙, 이기는 법, AI의 실력, 영어)을 `scripts/pages.mjs`가 배포할 때 정적 HTML로 만든다. 로컬 `http.server`에는 없다. `sitemap.xml`, `llms.txt`, 구조화 데이터도 여기서 나온다. 대결 표와 판 수는 `results.json`에서 읽고, 설명문의 숫자는 `tests/pages.test.js`가 대조한다.
 - **글을 고치면 그 파일 첫 줄의 `updated`를, `index.html`의 글을 고치면 `HOME_UPDATED`를 바꾼다.** 배포 뒤 날짜가 바뀐 주소만 네이버와 Bing에 알린다(`scripts/indexnow.mjs`, IndexNow).
-- `robots.txt`는 도메인 맨 위에만 둘 수 있어 이 저장소로는 만들 수 없다. 없으면 모두 허용이다.
+- `robots.txt`는 도메인 맨 위에만 둘 수 있어 `oyueo-mm/oyueo-mm.github.io` 저장소에 있다(모두 허용). 사이트맵 줄은 그 저장소의 PR 2에서 더한다. 네이버 소유 확인 파일도 거기에 있다.
 - 공식 제품이 아니라는 문구가 모든 페이지에 있어야 한다(시험이 확인). 가짜 평점이나 후기는 구조화 데이터에 넣지 않는다.
 
 ## 2026-12-29 새 종반 증명기
