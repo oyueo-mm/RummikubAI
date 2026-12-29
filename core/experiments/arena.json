@@ -1,6 +1,6 @@
 {
   "note": "Confirmation of the prover with decision diagrams (1M:8M) against the web AI since 29 December, evening (`proveold:`, the web's own code), 4,800 games on new seeds. In the screening (run 52565034986) it had 53.5% [52.4, 54.6] in 2,400 games with 1.00 times the time. Rule, written before the run: it goes to the web if the whole 95% interval is above 50%, no job failed and its moves take at most 1.05 times as long.",
-  "parallel": 12,
+  "parallel": 16,
   "matches": [
     {
       "a": "prove:weights/value.bin:5-2:300000:1000000:8000000",
