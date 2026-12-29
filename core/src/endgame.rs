@@ -61,6 +61,7 @@ const PARTS: usize = 1 << 17;
 /// Questions may use up to three times `budget` more, all of one move together `extra` more.
 pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize, mut extra: usize) -> (Option<Counts>, f32) {
     if o.bag_n > 0 || !o.opened || !o.opp_opened { return look_ahead(ag, net, o, keep); }
+    ag.followed.clear(); // a proof at once follows no move, and what is left is about another position
     let (foe, passed) = (o.unseen(), o.passes > 0);
     let mut given = budget + extra.min(3 * budget);
     let mut p = Prover::new(given);

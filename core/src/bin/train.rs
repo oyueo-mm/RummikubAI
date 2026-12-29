@@ -19,6 +19,7 @@
 //! END weight file with a network for the empty bag: trains only the part before. Once the bag is empty the learner plays by that
 //! network (LOOK, DEEP and PROVE), which gives no samples; what it finds there and the result teach the moves before.
 //! PROVE solver work per question for `endgame::proven` in the learner's moves with an empty bag (0: `look_ahead` only).
+//! With MID a game then ends where the prover settles it, and that exact result teaches all moves before.
 //! LATE minutes of MINUTES that had passed when this program started, for a machine that joins a running training.
 //! LR_END share of LR that is left at the end (0.1). REPLAY how many iterations of samples the replay buffer holds,
 //! SYNC shell command run every SYNC_MIN minutes (5) after OUT is saved: it shares OUT and leaves the weights of the
@@ -29,6 +30,8 @@ use std::time::Instant;
 
 /// Samples of moves that were followed but not chosen.
 static STRAPPED: AtomicU64 = AtomicU64::new(0);
+/// Games that ended with a proof.
+static SETTLED: AtomicU64 = AtomicU64::new(0);
 type Sample = (Vec<u16>, f32);
 /// One own move: the features after it, its value if look-ahead gave one, and for a random move the value of the move the policy wanted.
 struct Step { /// Played by the network END: passes the result on but is no sample.
@@ -110,6 +113,9 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
     let mut r = Rng::new(seed ^ 0xABCD_EF01);
     let mut chain: [Vec<Step>; 2] = Default::default();
     let frozen = opp.map(|n| (n, (seed / 2 % 2) as usize));
+    // With PROVE the game ends where the result is proven: what the player to move then gets. The prover plays the rest, so
+    // the network need not learn it, and all before learns from the exact result.
+    let mut settled = None;
     while !g.finished && g.turn < 250 {
         let o = g.obs();
         let p = g.active;
@@ -142,6 +148,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                     let (mv, v) = if prove > 0 { proven(ag, n, &o, keep, prove, 0) } else { look_ahead(ag, n, &o, keep) };
                     (ag.exact, ag.work) = (false, rummi::endgame::WORK);
                     looked = Some(v);
+                    if start.is_some() && prove > 0 && o.opened && o.opp_opened && (v <= 0.0 || v >= 1.0) { settled = Some((p, v)); }
                     if strap > 0.0 { for (m, v) in std::mem::take(&mut ag.followed) {
                         // The chosen move is a sample anyway.
                         if m == mv || r.f32() >= strap || m.map_or(0, |m| total(&m)) == total(&o.hand) { continue; }
@@ -159,6 +166,7 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
                 if r.f32() < 0.15 { ag.cands.get(r.below(k + 1)).copied() } else { ag.cands.first().copied() }
             }
         };
+        if settled.is_some() { SETTLED.fetch_add(1, Relaxed); break; }
         let late = o.bag_n == 0 && net.map_or(false, |n| n.end.is_some());
         if let Some(n) = net.filter(|_| !teach && !late && r.f32() < if o.bag_n <= 15 { 2.0 * side } else { side }) {
             // Its own random numbers, so that the game itself goes on as without it.
@@ -173,9 +181,9 @@ fn self_play(net: Option<&Net>, opp: Option<&Foe>, seed: u64, ag: &mut Agent, te
         let f = feats(&a, ag, net.map_or(false, |n| n.sees_foe));
         chain[p].push(Step { f, looked, wanted, foe_random: false, late });
     }
-    if !g.finished { return g.turn; }
+    if !g.finished && settled.is_none() { return g.turn; }
     for p in 0..2 {
-        let mut t = g.score(p);
+        let mut t = match settled { Some((q, v)) => if p == q { v } else { 1.0 - v }, None => g.score(p) };
         for s in std::mem::take(&mut chain[p]).into_iter().rev() {
             let own = net.map(|n| n.value(&s.f));
             // What follows a random reply says little about this position: no sample, start again from the estimate.
@@ -284,7 +292,7 @@ fn main() {
             net.save(out);
             println!("sync ok={ok} with {} others", all.len() - 1);
         }
-        println!("it {it} fresh {fresh} (not chosen {}) buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
-            STRAPPED.swap(0, Relaxed), buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
+        println!("it {it} fresh {fresh} (not chosen {}, games proven {}) buf {} turns/game {:.1} loss {:.4} gen@{tg:.0}s end@{:.0}s",
+            STRAPPED.swap(0, Relaxed), SETTLED.swap(0, Relaxed), buffer.len(), turns as f32 / games as f32, loss / (steps * BATCH) as f64, t0.elapsed().as_secs_f32());
     }
 }
