@@ -1,3 +1,4 @@
+pub mod block;
 pub mod cover;
 pub mod endgame;
 pub mod game;

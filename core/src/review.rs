@@ -4,7 +4,7 @@
 use crate::endgame::{play_out, weigh};
 use crate::game::{penalty, total, Obs};
 use crate::net::Net;
-use crate::policy::{after_play, argmax, ends_by_passing, Agent};
+use crate::policy::{after_play, argmax, best_first, ends_by_passing, Agent};
 use crate::rng::Rng;
 use crate::solver::{has_partners, Counts, JOKER, NT};
 
@@ -47,7 +47,7 @@ pub fn judge(ag: &mut Agent, net: &Net, o: &Obs, mine: Option<Counts>, worlds: u
     // The policy skips the draw when it can go out; a player may still have drawn.
     if v[0] >= 2.0 && mine.is_none() { v[options - 1] = ag.draw_value(net, o); }
     let mut order: Vec<usize> = (0..options).collect();
-    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    best_first(&mut order, &v);
     order.truncate(keep);
     let own = plays.iter().position(|p| *p == mine).unwrap_or_else(|| {
         v.push(if out(&mine) { 2.0 } else { ag.eval(net, &after(o, &mine)) });

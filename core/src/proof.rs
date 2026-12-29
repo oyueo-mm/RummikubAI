@@ -5,7 +5,8 @@
 //! if a goal can be forced at all, it can be forced by going out, by passing while the points already meet the goal, or by
 //! one placement that blocks and brings the points to the goal: a slower plan must also survive an opponent who only
 //! passes, and against that opponent its placements can be merged into one. Points only fall along such a line.
-use crate::cover::{Cover, Mix, DENSE};
+use crate::block::{byte, digit, worth, Bar, Bits, NEVER};
+use crate::cover::{Cover, Mix, Steps};
 use crate::endgame::surely_goes_out;
 use crate::game::{penalty, total};
 use crate::solver::{Counts, JOKER, NT};
@@ -28,8 +29,8 @@ pub enum Way { Out, Pass, /// the hand to keep
 
 /// Every hand of up to 9 tiles that blocks, by points. Two bits a tile type: one for the first copy, one for the second.
 pub struct Blockers(Vec<(u32, u128)>, HashSet<u128>);
-fn bits(x: &Counts) -> u128 { (0..NT).fold(0, |a, t| a | ((1u128 << x[t]) - 1) << (2 * t)) }
-fn unbits(b: u128) -> Counts { std::array::from_fn(|t| (b >> (2 * t) & 3).count_ones() as u8) }
+fn bits(x: &Counts) -> Bits { (0..NT).fold(0, |a, t| a | ((1u128 << x[t]) - 1) << if t == JOKER { 104 } else { 8 * (t % 13) + 2 * (t / 13) }) }
+fn unbits(b: Bits) -> Counts { std::array::from_fn(|t| (b >> if t == JOKER { 104 } else { 8 * (t % 13) + 2 * (t / 13) } & 3).count_ones() as u8) }
 impl Blockers {
     /// From one hand for each class of hands that differ by colours or by turning the numbers round.
     pub fn new(classes: &[Counts]) -> Self {
@@ -54,23 +55,43 @@ impl Blockers {
     pub fn within(&self, hand: &Counts) -> bool { let have = bits(hand); self.0.iter().any(|x| x.1 & !have == 0) }
 }
 
+/// Most tiles in a hand to make a diagram of: with more it seldom fits any budget.
+const MOST: u32 = 41;
+/// Work between two numberings of the sets of states.
+const MANY: usize = 1 << 18;
+/// What a question about parts of a hand from number `i` on has already failed with, or its fewest points. `id`: of the diagram.
+#[derive(Clone, Copy, Default)]
+struct Bad { hand: Bits, foe: Bits, node: u32, set: u32, id: u32, room: i32 }
+#[derive(Clone, Copy, Default)]
+struct Low { hand: Bits, node: u32, id: u32, least: i32 }
+/// The search for one hand to keep.
+struct Walk { side: usize, hand: Bits, foe: Bits, goal: Goal, /// points: those up to `from` have been tried
+    from: i32, cap: i32, jokers: u32, legal: usize, found: Option<Bits> }
+
 #[derive(Default)]
 pub struct Prover {
     /// Finds the small hands at once and makes "no such hand" cheap to prove.
     pub list: Option<Arc<Blockers>>,
     /// Work left, about 0.1 microseconds each; at 0 every open question is answered with `None`.
     pub budget: usize,
-    known: HashMap<(u128, u128, bool), Option<Counts>, BuildHasherDefault<Mix>>,
+    /// Work taken from `budget` to stop a question at once, given back when it ends.
+    spare: usize,
+    known: HashMap<(Bits, Bits, bool), Option<Bits>, BuildHasherDefault<Mix>>,
+    /// For an opponent's hand and goal: hands to keep that reach it, whoever has them, and hands from which nothing does. A part of
+    /// such a hand does no better: it can keep nothing else, and what follows depends on the hand kept alone.
+    sure: HashMap<(Bits, bool), (Vec<Bits>, Vec<Bits>), BuildHasherDefault<Mix>>,
     blocks: HashMap<u128, bool, BuildHasherDefault<Mix>>,
     cover: Cover,
-    stocks: Vec<Stock>,
+    /// One for each player, for the hand in the first question; it serves for every part of that hand. With each: its number, the
+    /// work that was not enough to make it, and answers that worked elsewhere, to be tried first.
+    bars: [(Bar, u32, usize, Vec<Bits>); 2],
+    made: u32,
+    /// The tiles on the table so far as sets of states. `loose`: spare jokers always find a place.
+    legal: Steps,
+    loose: bool,
+    bad: Vec<Bad>,
+    low: Vec<Low>,
 }
-
-/// Answers in `Stock::last`.
-const LAST: usize = 16;
-/// What blocks among the parts of one hand, cheapest first, as far as `to` points. It also serves for every part of that hand.
-/// `last`: what stopped the opponent before, to be tried first. `short`: the most work that was not enough to go on.
-struct Stock { hand: u128, short: usize, to: u32, parts: Vec<(u32, u128)>, last: Vec<(u32, u128)> }
 
 impl Prover {
     pub fn new(budget: usize) -> Self { Prover { budget, ..Default::default() } }
@@ -78,10 +99,7 @@ impl Prover {
     pub fn blocks(&mut self, hand: &Counts) -> bool {
         if surely_goes_out(hand, 0) { return false; }
         if let Some(l) = self.list.as_ref().filter(|_| total(hand) <= 9) { return l.1.contains(&bits(hand)); }
-        self.open(hand, bits(hand))
-    }
-    /// `blocks` for a hand that `surely_goes_out` and the list leave open. `key`: its `bits`.
-    fn open(&mut self, hand: &Counts, key: u128) -> bool {
+        let key = bits(hand);
         if let Some(&b) = self.blocks.get(&key) { return b; }
         let b = !self.covers(hand);
         self.blocks.insert(key, b);
@@ -91,65 +109,163 @@ impl Prover {
     /// `None` when the budget ran out.
     pub fn force(&mut self, hand: &Counts, foe: &Counts, passed: bool, goal: Goal) -> Option<Option<Way>> {
         if !self.blocks(foe) { return Some(Some(Way::Out)); }
+        let side = self.seat(hand, foe);
+        let (a, f) = (bits(hand), bits(foe));
         let mut open = false;
         if goal.met(penalty(hand), penalty(foe)) {
             if passed { return Some(Some(Way::Pass)); }
             if self.blocks(hand) {
-                match self.overtake(foe, hand, goal.against()) { Some(None) => return Some(Some(Way::Pass)), None => open = true, _ => {} }
+                match self.ask(1 - side, f, a, goal.against()) { Some(None) => return Some(Some(Way::Pass)), None => open = true, _ => {} }
             }
         }
-        match self.overtake(hand, foe, goal) { Some(Some(r)) => Some(Some(Way::Keep(r))), Some(None) if !open => Some(None), _ => None }
+        match self.ask(side, a, f, goal) { Some(Some(r)) => Some(Some(Way::Keep(unbits(r)))), Some(None) if !open => Some(None), _ => None }
+    }
+    /// `overtake`; what is left of the work when a diagram is not even tried is not lost.
+    fn ask(&mut self, side: usize, hand: Bits, foe: Bits, goal: Goal) -> Option<Option<Bits>> {
+        let r = self.overtake(side, hand, foe, goal, false);
+        self.budget += std::mem::take(&mut self.spare);
+        r
+    }
+    /// Which diagram is that of `hand`; the other one is that of `foe`. New ones where they are not parts of the hands before.
+    fn seat(&mut self, hand: &Counts, foe: &Counts) -> usize {
+        let (a, f) = (bits(hand), bits(foe));
+        // Where the diagram of a hand did not fit, that of a smaller one may.
+        let part = |p: &Self, x: Bits, i: usize| { let b = &p.bars[i]; b.1 > 0 && x & !b.0.hand == 0 && (x == b.0.hand || !b.0.least.is_empty() || (b.2 == 0 && b.0.hand.count_ones() <= MOST)) };
+        // Spare jokers find a place when both copies of some tile and four more are on the table, now and with more tiles.
+        let loose = hand.iter().zip(foe).take(JOKER).any(|(a, b)| a + b == 0) && total(hand) + total(foe) + 6 <= 104;
+        if self.bad.is_empty() || (self.loose && !loose) || self.legal.sets.len() > MANY {
+            self.legal = Steps::new(2, !loose);
+            self.loose = loose;
+            self.bad = vec![Bad::default(); 1 << 17];
+            self.low = vec![Low::default(); 1 << 16];
+        }
+        for i in 0..2 { if part(self, a, i) && part(self, f, 1 - i) { return i; } }
+        let side = if part(self, a, 1) || part(self, f, 0) { 1 } else { 0 };
+        for (x, i) in [(a, side), (f, 1 - side)] { if !part(self, x, i) { self.made += 1; self.bars[i] = (Bar { hand: x, ..Default::default() }, self.made, 0, vec![]); } }
+        side
+    }
+    /// Makes the diagram when it is needed; without it there is no work left for anything else. Its fewest points with which anything blocks.
+    fn floor(&mut self, side: usize) -> Option<i32> {
+        let b = &mut self.bars[side];
+        if b.0.least.is_empty() {
+            if self.budget <= b.2 || b.0.hand.count_ones() > MOST { self.spare += std::mem::take(&mut self.budget); }
+            if self.budget == 0 { return None; }
+            let given = self.budget;
+            match Bar::new(b.0.hand, &mut self.budget) { Some(x) => b.0 = x, None => { b.2 = given; return None; } }
+        }
+        Some(b.0.floor())
     }
     /// The hand to keep after one placement that blocks, meets the goal on points and cannot be answered. `foe` must block.
-    fn overtake(&mut self, hand: &Counts, foe: &Counts, goal: Goal) -> Option<Option<Counts>> {
-        let key = (bits(hand), bits(foe), goal == Goal::Win);
+    /// `None` only when no work is left.
+    fn overtake(&mut self, side: usize, hand: Bits, foe: Bits, goal: Goal, deep: bool) -> Option<Option<Bits>> {
+        let win = goal == Goal::Win;
+        let top = (worth(hand) - 1).min(worth(foe) - win as i32);
+        if top < 0 { return Some(None); }
+        let key = (hand, foe, win);
         if let Some(r) = self.known.get(&key) { return Some(*r); }
-        let theirs = penalty(foe);
-        let most = match goal { Goal::Win if theirs == 0 => return Some(None), Goal::Win => theirs - 1, Goal::Draw => theirs };
-        let mut open = false;
-        // Few points first: that leaves the opponent the fewest answers.
-        let have = bits(hand);
-        let k = match self.stocks.iter().position(|s| have & !s.hand == 0) {
-            Some(k) => k,
-            None => { self.stocks.push(Stock { hand: have, short: 0, to: 0, parts: vec![], last: vec![] }); self.stocks.len() - 1 }
-        };
-        let (mut i, mut first) = (0, self.stocks[k].last.len());
-        loop {
-            while first > 0 || i < self.stocks[k].parts.len() {
-                let (points, r) = if first > 0 { first -= 1; self.stocks[k].last[first] } else { i += 1; self.stocks[k].parts[i - 1] };
-                if points > most { if i > 0 { i -= 1; break; } continue; }
-                if i % 128 == 0 { self.budget = self.budget.saturating_sub(1); }
-                if r & !have != 0 || r == have { continue; }
-                if self.budget == 0 { return None; }
-                let (id, r) = (r, unbits(r));
-                if !self.fits(&std::array::from_fn(|t| r[t] + foe[t])) { continue; }
-                match self.overtake(foe, &r, goal.against()) {
-                    Some(None) => {
-                        self.known.insert(key, Some(r));
-                        let last = &mut self.stocks[k].last;
-                        last.retain(|x| x.1 != id);
-                        if last.len() == LAST { last.remove(0); }
-                        last.push((points, id));
-                        return Some(Some(r));
-                    }
-                    None => open = true,
-                    _ => {}
-                }
-            }
-            let s = &self.stocks[k];
-            if s.to >= most { break; }
-            let (all, from) = (unbits(s.hand), s.to);
-            let to = (from + from / 2).max(30).min(penalty(&all));
-            if total(&all) > DENSE || self.budget <= s.short { return None; }
-            let given = self.budget;
-            let Some(more) = self.cover.parts(&all, from, to, &mut self.budget) else { self.stocks[k].short = given; return None; };
-            let s = &mut self.stocks[k];
-            s.parts.extend(more);
-            s.to = if to == penalty(&all) { u32::MAX } else { to };
+        let floor = self.floor(side)?;
+        self.budget = self.budget.saturating_sub(1);
+        if floor > top { return Some(None); }
+        self.budget = self.budget.saturating_sub(4);
+        if let Some((yes, no)) = self.sure.get(&(foe, win)) {
+            if let Some(&r) = yes.iter().find(|&&r| r != hand && r & !hand == 0) { return Some(Some(r)); }
+            if no.iter().any(|&x| hand & !x == 0) { return Some(None); }
         }
-        if open { return None; }
+        if deep {
+            for k in 0..self.bars[side].3.len() {
+                let Some(&r) = self.bars[side].3.get(k) else { break };
+                if r & !hand != 0 || worth(r) > top || !self.lies(r, foe) { continue; }
+                match self.overtake(1 - side, foe, r, goal.against(), true) { Some(None) => { self.works(side, key, r); return Some(Some(r)); } None => return None, _ => {} }
+            }
+        }
+        let mut w = Walk { side, hand, foe, goal, from: -1, cap: self.least(side, hand, 0, self.bars[side].0.root), jokers: 2 - byte(foe, 13).count_ones(), legal: 0, found: None };
+        if self.budget == 0 { return None; }
+        while w.cap <= top {
+            self.walk(&mut w, 0, self.bars[side].0.root, 0, 0, 0);
+            if self.budget == 0 { return None; }
+            if let Some(r) = w.found { self.works(side, key, r); return Some(Some(r)); }
+            if w.cap == top { break; }
+            w.from = w.cap;
+            w.cap = top.min(w.cap + 6 + w.cap / 8);
+        }
+        let no = &mut self.sure.entry((foe, win)).or_default().1;
+        if no.len() < 64 { no.push(hand); }
         self.known.insert(key, None);
         Some(None)
+    }
+    fn works(&mut self, side: usize, key: (Bits, Bits, bool), r: Bits) {
+        self.known.insert(key, Some(r));
+        let yes = &mut self.sure.entry((key.1, key.2)).or_default().0;
+        if yes.len() < 64 { yes.push(r); }
+        let last = &mut self.bars[side].3;
+        last.retain(|&x| x != r);
+        last.truncate(47);
+        last.insert(0, r);
+    }
+    /// The fewest points with which a part of `hand`, the tiles from number `i` on, blocks after what led to node `x`.
+    fn least(&mut self, side: usize, hand: Bits, i: usize, x: u32) -> i32 {
+        let (b, id) = (&self.bars[side].0, self.bars[side].1);
+        let all = b.least[i][x as usize];
+        if hand == b.hand >> (8 * i) { return all; }
+        let at = (Mix::of(&[hand as u64, (hand >> 64) as u64, (x as u64) << 32 | (id as u64) << 4 | i as u64]) >> 48) as usize;
+        let l = &self.low[at];
+        if l.hand == hand && l.node == x && l.id == id << 4 | i as u32 { return l.least; }
+        self.budget = self.budget.saturating_sub(1);
+        if self.budget == 0 { return NEVER; } // means nothing: whoever asks looks at the budget too
+        let (have, mut best) = (hand as usize & 255, NEVER);
+        for k in 0..b.arcs(i, x).len() {
+            let a = self.bars[side].0.arcs(i, x)[k];
+            if a.least >= best { break; }
+            if a.keep as usize & !have != 0 { continue; }
+            best = best.min(if i == 13 { a.points } else { a.points + self.least(side, hand >> 8, i + 1, a.to) });
+            if best == all { break; }
+        }
+        if self.budget == 0 { return NEVER; }
+        self.low[at] = Low { hand, node: x, id: id << 4 | i as u32, least: best };
+        best
+    }
+    /// Goes through the parts that block, node by node, and leaves those that cannot be legal or have too many points.
+    /// `z`: what the tiles on the table so far come to.
+    fn walk(&mut self, w: &mut Walk, i: usize, x: u32, z: u32, points: i32, kept: Bits) {
+        self.budget = self.budget.saturating_sub(1);
+        if self.budget == 0 { return; }
+        let (hand, foe, room, id) = (w.hand >> (8 * i), w.foe >> (8 * i), w.cap - points, self.bars[w.side].1 << 4 | i as u32);
+        let at = (Mix::of(&[hand as u64, foe as u64, (z as u64) << 32 | x as u64, id as u64]) >> 47) as usize;
+        let b = &self.bad[at];
+        if b.id == id && b.node == x && b.set == z && b.room >= room && b.foe == foe && hand & !b.hand == 0 { return; }
+        if i < 12 && self.least(w.side, hand, i, x) > room { return; }
+        let legal = w.legal;
+        for k in 0..self.bars[w.side].0.arcs(i, x).len() {
+            let a = self.bars[w.side].0.arcs(i, x)[k];
+            if a.least > room { break; }
+            if a.keep as usize & !(hand as usize & 255) != 0 { continue; }
+            let (points, kept) = (points + a.points, kept | (a.keep as Bits) << (8 * i));
+            if i < 13 {
+                let mut work = 0;
+                let z = self.legal.next(z, 80 - digit(a.keep as usize) - digit(foe as usize & 255), &mut work);
+                self.budget = self.budget.saturating_sub(work);
+                if !self.legal.sets[z as usize].is_empty() { self.walk(w, i + 1, a.to, z, points, kept); }
+            } else {
+                let j = a.keep.count_ones();
+                if j > w.jokers || !self.ends(z, w.jokers - j) { continue; }
+                w.legal += 1;
+                if points <= w.from { continue; }
+                if let Some(None) = self.overtake(1 - w.side, w.foe, kept, w.goal.against(), true) { w.found = Some(kept); }
+            }
+            if w.found.is_some() || self.budget == 0 { return; }
+        }
+        if w.legal == legal { self.bad[at] = Bad { hand, foe, node: x, set: z, id, room }; }
+    }
+    /// Whether nothing is left undone with so many jokers on the table.
+    fn ends(&self, z: u32, jokers: u32) -> bool {
+        self.legal.sets[z as usize].iter().any(|&s| s & 0xffff_ffff == 0 && if self.loose { s >> 48 <= jokers as u64 } else { s >> 48 == jokers as u64 })
+    }
+    /// Whether everything but `r` and `foe` can be laid out.
+    fn lies(&mut self, r: Bits, foe: Bits) -> bool {
+        let (mut z, mut work) = (0, 2);
+        for i in 0..13 { z = self.legal.next(z, 80 - digit(byte(r, i)) - digit(byte(foe, i)), &mut work); }
+        self.budget = self.budget.saturating_sub(work);
+        self.ends(z, 2 - (byte(r, 13).count_ones() + byte(foe, 13).count_ones()))
     }
     /// The hand with the fewest points among all that a placement can leave without letting the opponent go out at once.
     /// Asks about every part of the hand; `None` also when there are more than `most`.
@@ -291,5 +407,25 @@ mod tests {
         let foe = hand("C1 C1 D1 D1 B2 B2 D2 D2 C3 A9");
         assert_eq!(check(&mut q, &foe, &hand("A1 A1 B1 B1 A2 A2 C2 C2 B3"), false), 0);
         assert_eq!(check(&mut q, &foe, &hand("A1 A1 B1 B1 A2 A2 C2 C2 A4"), false), 1);
+    }
+    /// A hand too large for a diagram leaves its parts and the work alone.
+    #[test]
+    fn a_large_hand_does_not_spoil_the_next_question() {
+        let (mut r, mut n) = (Rng::new(11), 0);
+        for _ in 0..150 {
+            let mut deck: Vec<usize> = (0..NT).flat_map(|t| [t; 2]).collect();
+            for i in 0..deck.len() { let k = i + r.below(deck.len() - i); deck.swap(i, k); }
+            let of = |v: &[usize]| v.iter().fold([0u8; NT], |mut c, &t| { c[t] += 1; c });
+            let (large, small, foe) = (of(&deck[..45]), of(&deck[..14]), of(&deck[45..69]));
+            let mut p = Prover::new(40_000_000);
+            if !p.blocks(&foe) { continue; }
+            p.force(&large, &foe, false, Goal::Win);
+            assert!(p.budget > 30_000_000);
+            let mut q = Prover::new(40_000_000);
+            let (a, b) = (p.force(&small, &foe, false, Goal::Win), q.force(&small, &foe, false, Goal::Win));
+            assert_eq!(a.unwrap().is_some(), b.unwrap().is_some());
+            n += 1;
+        }
+        assert!(n > 5, "{n}");
     }
 }

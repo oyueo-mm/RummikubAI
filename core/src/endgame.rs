@@ -2,7 +2,7 @@
 //! open cards: look a few turns ahead and let the value network judge the positions reached.
 use crate::game::*;
 use crate::net::Net;
-use crate::policy::{after_play, argmax, ends_by_passing, Agent};
+use crate::policy::{after_play, argmax, best_first, ends_by_passing, Agent};
 use crate::proof::{Goal, Prover, Way};
 use crate::rng::Rng;
 use crate::solver::{Counts, Solver, JOKER, NT};
@@ -30,10 +30,10 @@ pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Coun
 /// What a move that led to the afterstate `a` is worth to `play_out`, which need not have followed it.
 pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
     if net.end.is_some() && a.bag_n == 0 && a.opened && a.opp_opened {
-        let mut p = Prover::new(PROOF);
+        let mut p = Prover::new(JUDGE);
         let win = p.force(&foe, &a.hand, a.passes > 0, Goal::Win);
         if let Some(Some(_)) = win { return 0.0; }
-        p.budget = PROOF;
+        p.budget = JUDGE;
         match p.force(&foe, &a.hand, a.passes > 0, Goal::Draw) { Some(None) => return 1.0, Some(Some(_)) if win.is_some() => return 0.5, _ => {} }
     }
     let before = std::mem::replace(&mut ag.work, DEEP_WORK);
@@ -45,8 +45,10 @@ pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
 pub const DEEP_WORK: usize = 300_000;
 /// Work of `proof` on one question.
 pub const PROOF: usize = 1_000_000;
+/// The same for one move to be weighed, where the diagrams serve only two questions.
+const JUDGE: usize = 3_000_000;
 /// Work of the questions of one move beyond that.
-pub const EXTRA: usize = 12_000_000;
+pub const EXTRA: usize = 8_000_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
@@ -119,7 +121,7 @@ fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], other: f32) -> (Op
     let b = argmax(&v);
     if v[0] >= 2.0 || keep.is_empty() || v.len() == 1 && ends_by_passing(o) { return (cands.get(b).copied(), v[b].min(1.0)); }
     let mut order: Vec<usize> = (0..v.len()).collect();
-    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    best_first(&mut order, &v);
     let start = ag.solver.work;
     let (mut followed, mut best) = (vec![], 0.0f32);
     for (rank, &i) in order.iter().enumerate() {
@@ -177,7 +179,7 @@ pub fn sampled(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, worlds: usize, r
     let cands = ag.cands.clone();
     if v[0] >= 2.0 || v.len() == 1 { return (cands.first().copied(), v[0].min(1.0)); }
     let mut order: Vec<usize> = (0..v.len()).collect();
-    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    best_first(&mut order, &v);
     order.truncate(keep);
     let u = o.unseen();
     let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();
