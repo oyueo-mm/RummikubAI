@@ -222,6 +222,7 @@ impl Agent {
         let mut out = vec![0usize; order.len()];
         // With an empty bag every sample is the same hand, the one the opponent really has.
         let worlds = if n == tiles.len() { 1 } else { worlds };
+        if worlds == 0 { return order.iter().map(|&i| (i, v[i])).collect(); } // to measure what the risk is worth while the bag lasts
         for _ in 0..worlds {
             for i in 0..n { let k = i + r.below(tiles.len() - i); tiles.swap(i, k); }
             for (x, &i) in out.iter_mut().zip(&order) {
