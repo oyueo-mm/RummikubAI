@@ -2,6 +2,7 @@ pub mod cover;
 pub mod endgame;
 pub mod game;
 pub mod net;
+pub mod near;
 pub mod player;
 pub mod policy;
 pub mod proof;
