@@ -44,9 +44,9 @@ pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
 /// `WORK` for the deeper search.
 pub const DEEP_WORK: usize = 300_000;
 /// Work of `proof` on one question.
-pub const PROOF: usize = 3_000_000;
+pub const PROOF: usize = 1_000_000;
 /// Work of the questions of one move beyond that.
-pub const EXTRA: usize = 18_000_000;
+pub const EXTRA: usize = 12_000_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
@@ -117,11 +117,12 @@ pub fn proven_old(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: us
     if o.bag_n > 0 || !o.opened || !o.opp_opened { return look_ahead(ag, net, o, keep); }
     ag.followed.clear(); // a proof at once follows no move, and what is left is about another position
     let (foe, passed) = (o.unseen(), o.passes > 0);
-    let mut given = budget + extra.min(3 * budget);
+    let most = extra / 2;
+    let mut given = budget + extra.min(most);
     let mut p = crate::proof_old::Prover::new(given);
     let mut next = |p: &mut crate::proof_old::Prover| {
         extra -= (given - p.budget).saturating_sub(budget);
-        given = budget + extra.min(3 * budget);
+        given = budget + extra.min(most);
         p.budget = given;
     };
     let laid = |r: Counts| std::array::from_fn(|t| o.hand[t] - r[t]);
