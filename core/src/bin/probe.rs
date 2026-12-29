@@ -10,6 +10,7 @@
 //!   probe time NET IN EVERY            how long the shipped AI takes; the check is the sum of its values
 //!   probe gaps NET IN                  moves that `candidates` leaves out: which stop an exit nothing else stops
 //!   probe risk NET IN EVERY WORLDS     bag not empty: value and risk of the followed moves, from 64 hands and from WORLDS
+//!   probe odds NET IN EVERY WORLDS     the same moves as input for GPT's exact counter
 //!   probe locks NET IN KINDS [LIST]    which legal moves stop the opponent from going out at once, over every hand that can be kept (when there
 //!                                      are at most 2^KINDS), against the moves that the AI looks at; LIST: blocking hands of up to 9 tiles
 use rummi::{proof::*, endgame::*, game::*, net::Net, policy::*, rng::Rng, solver::{Counts, Solver, NT}};
@@ -291,6 +292,31 @@ fn main() {
                 line
             });
             for l in r { if !l.is_empty() { println!("{l}"); } }
+        }
+        "odds" => {
+            // Bag not empty, both opened: the followed moves as input for GPT's exact exit counter (stdout), and what we count ourselves (stderr).
+            let e: Vec<Pos> = v.iter().filter(|p| p.o.bag_n > 0 && p.o.opened && p.o.opp_opened).step_by(num(4)).cloned().collect();
+            let worlds: usize = num(5);
+            let show = |c: &Counts| (0..NT).flat_map(|t| std::iter::repeat(if t == rummi::solver::JOKER { "J".into() } else { format!("{}{}", ["A", "B", "C", "D"][t / 13], t % 13 + 1) }).take(c[t] as usize)).collect::<Vec<String>>().join(" ");
+            let r = each(&e, |ag, k, p| {
+                let v = ag.evaluate(&net, &p.o);
+                if v[0] >= 2.0 || v.len() == 1 { return Default::default(); }
+                let t = std::time::Instant::now();
+                let few = ag.weigh_safe(&net, &p.o, 64, 8, &mut Rng::new(1000 + k as u64));
+                let took = t.elapsed().as_secs_f64() * 1e3;
+                let t = std::time::Instant::now();
+                ag.evaluate(&net, &p.o);
+                let base = t.elapsed().as_secs_f64() * 1e3;
+                let many = ag.weigh_safe(&net, &p.o, worlds, 8, &mut Rng::new(2000 + k as u64));
+                let (mut a, mut b) = (String::new(), format!("T {k} {base:.3} {took:.3}\n"));
+                for (x, y) in few.iter().zip(&many) {
+                    let table = ag.cands.get(x.0).map_or(p.o.table, |m| after_play(&p.o, m).table);
+                    a += &format!("{k}_{} {} {} | {}\n", x.0, p.o.opp_n, if total(&table) == 0 { "-".into() } else { show(&table) }, show(&p.o.unseen()));
+                    b += &format!("R {k}_{} {} {} {:.6} {:.6} {:.6}\n", x.0, p.game, p.o.bag_n, v[x.0], 1.0 - x.1 / v[x.0].max(1e-9), 1.0 - y.1 / v[x.0].max(1e-9));
+                }
+                (a, b)
+            });
+            for (a, b) in r { print!("{a}"); eprint!("{b}"); }
         }
         "locks" => {
             // One line for each turn in which both have opened and the mover cannot go out. Bag not empty: judged with the real hands, which the mover does not see.

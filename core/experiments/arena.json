@@ -1,102 +1,10 @@
 {
-  "note": "Confirmation on new seeds, rules written before the run. endgame::proven against the shipped AI: 2,400 games, the lower end of the 95% interval must be above 50%. Against miser on the same 1,000 games: no more than 2 points below the shipped AI.",
-  "parallel": 6,
+  "note": "Measurement, not a candidate: how much a (nearly) exact exit chance is worth while the bag lasts. 1,024 sampled hands instead of 64 remove 94% of the sampling variance; `net` ignores the risk altogether, which bounds what any better risk could add. Both sides play the empty bag without looking ahead, so games are cheap. Rule, written before the run: the exact counter is ported only if the first three together have a lower bound above 50%.",
+  "parallel": 3,
   "matches": [
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58750000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58751000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58752000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58753000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58754000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58755000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58756000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58757000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58758000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58759000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58760000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "web19:weights/value.bin:5-2:300000",
-      "pairs": 100,
-      "seed": 58761000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "miser",
-      "pairs": 250,
-      "seed": 58770000
-    },
-    {
-      "a": "web19:weights/value.bin:5-2:300000",
-      "b": "miser",
-      "pairs": 250,
-      "seed": 58770000
-    },
-    {
-      "a": "prove:weights/value.bin:5-2:300000:3000000",
-      "b": "miser",
-      "pairs": 250,
-      "seed": 58771000
-    },
-    {
-      "a": "web19:weights/value.bin:5-2:300000",
-      "b": "miser",
-      "pairs": 250,
-      "seed": 58771000
-    }
+    { "a": "safe:weights/value.bin:1024:8", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 36900000 },
+    { "a": "safe:weights/value.bin:1024:8", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 36902000 },
+    { "a": "net:weights/value.bin", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 36906000 },
+    { "a": "safe:weights/value.bin:1024:8", "b": "safe:weights/value.bin:64:8", "pairs": 1500, "seed": 36904000 }
   ]
 }
