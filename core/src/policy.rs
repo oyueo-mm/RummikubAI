@@ -159,7 +159,7 @@ impl Agent {
             let singles = self.solver.playable_singles(&o.table);
             let rough: Vec<f32> = c.iter().zip(&left).map(|(m, &l)| { features(&after_play(o, m), singles, l, None, &mut self.f); net.value(&self.f) }).collect();
             let mut order: Vec<usize> = (0..c.len()).collect();
-            order.sort_by(|&a, &b| rough[b].total_cmp(&rough[a]));
+            best_first(&mut order, &rough);
             for &i in &order[exact..] { skip[i] = true; }
         }
         // What the opponent would keep after each play that is judged exactly, and last after a pass.
@@ -208,7 +208,7 @@ impl Agent {
         let v = self.evaluate(net, o);
         if v[0] >= 2.0 || v.len() == 1 { return vec![(0, v[0].min(1.0))]; }
         let mut order: Vec<usize> = (0..v.len()).collect();
-        order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+        best_first(&mut order, &v);
         order.truncate(keep);
         let u = o.unseen();
         let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();
@@ -315,3 +315,7 @@ mod tests {
         assert!(checked[0] > 5000 && checked[1] > 5000, "{checked:?}");
     }
 }
+
+/// Sorts places in `v` by their values, highest first. One copy for all, because the web's file must stay small.
+#[inline(never)]
+pub fn best_first(order: &mut [usize], v: &[f32]) { order.sort_by(|&a, &b| v[b].total_cmp(&v[a])); }

@@ -2,7 +2,7 @@
 //! open cards: look a few turns ahead and let the value network judge the positions reached.
 use crate::game::*;
 use crate::net::Net;
-use crate::policy::{after_play, argmax, ends_by_passing, Agent};
+use crate::policy::{after_play, argmax, best_first, ends_by_passing, Agent};
 use crate::proof::{Goal, Prover, Way};
 use crate::rng::Rng;
 use crate::solver::{Counts, Solver, JOKER, NT};
@@ -173,7 +173,7 @@ fn follow(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], other: f32) -> (Op
     let b = argmax(&v);
     if v[0] >= 2.0 || keep.is_empty() || v.len() == 1 && ends_by_passing(o) { return (cands.get(b).copied(), v[b].min(1.0)); }
     let mut order: Vec<usize> = (0..v.len()).collect();
-    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    best_first(&mut order, &v);
     let start = ag.solver.work;
     let (mut followed, mut best) = (vec![], 0.0f32);
     for (rank, &i) in order.iter().enumerate() {
@@ -231,7 +231,7 @@ pub fn sampled(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, worlds: usize, r
     let cands = ag.cands.clone();
     if v[0] >= 2.0 || v.len() == 1 { return (cands.first().copied(), v[0].min(1.0)); }
     let mut order: Vec<usize> = (0..v.len()).collect();
-    order.sort_by(|&a, &b| v[b].total_cmp(&v[a]));
+    best_first(&mut order, &v);
     order.truncate(keep);
     let u = o.unseen();
     let mut tiles: Vec<usize> = (0..NT).flat_map(|t| std::iter::repeat(t).take(u[t] as usize)).collect();

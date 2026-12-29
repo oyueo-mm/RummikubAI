@@ -1,126 +1,246 @@
 {
-  "note": "Screening of a wide average before the empty bag: the three shipped networks with seven later ones (rounds 15, 16, 18, 20, 22), all as strong alone as the best single one. Averages with one, two and two of them gave 50.7, 51.8 and 51.5%. Against the web AI of 29 December, evening, 2,400 games. Rule, written before the run: 51.5% or more goes to a confirmation of 4,800 games on new seeds.",
+  "note": "Screening of the prover with decision diagrams (after GPT's eighth study) against the prover on the web since 29 December, evening (here `proveold:`), 2,400 games for each of two amounts of work. Rule, written before the run: of the settings whose moves with an empty bag take at most 1.05 times as long as the web's, the better one goes to a confirmation of 4,800 games on new seeds if it has 50.5% or more. The confirmation decides.",
   "parallel": 12,
   "matches": [
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36940000
+      "seed": 36950000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36940500
+      "seed": 36950100
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36941000
+      "seed": 36950500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36941500
+      "seed": 36950600
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36942000
+      "seed": 36951000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36942500
+      "seed": 36951100
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36943000
+      "seed": 36951500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36943500
+      "seed": 36951600
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36944000
+      "seed": 36952000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36944500
+      "seed": 36952100
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36945000
+      "seed": 36952500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36945500
+      "seed": 36952600
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36946000
+      "seed": 36953000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36946500
+      "seed": 36953100
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36947000
+      "seed": 36953500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36947500
+      "seed": 36953600
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36948000
+      "seed": 36954000
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36948500
+      "seed": 36954100
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36949000
+      "seed": 36954500
     },
     {
-      "a": "prove:pool/ship3.bin+pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin+pool/r20b.bin+pool/r22a.bin+pool/r22b.bin@pool/r19b.bin:5-2:300000:1000000:12000000",
-      "b": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
       "pairs": 60,
-      "seed": 36949500
+      "seed": 36954600
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36955000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36955100
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36955500
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36955600
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36956000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36956100
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36956500
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36956600
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36957000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36957100
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36957500
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36957600
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36958000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36958100
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36958500
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36958600
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36959000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36959100
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36959500
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:3000000:12000000",
+      "b": "proveold:weights/value.bin:5-2:300000:1000000:12000000",
+      "pairs": 60,
+      "seed": 36959600
     }
   ]
 }

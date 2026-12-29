@@ -95,7 +95,7 @@ impl Agent {
         let nc = self.cands.len();
         if nc == 0 { return (None, v[0]); }
         let mut order: Vec<usize> = (0..=nc).collect();
-        order.sort_by(|a, b| v[*b].total_cmp(&v[*a]));
+        best_first(&mut order, &v);
         order.truncate(cfg.keep);
         let top = v[order[0]];
         order.retain(|&a| v[a] >= top - cfg.margin);
