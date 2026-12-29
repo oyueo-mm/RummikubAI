@@ -69,8 +69,8 @@ pub struct Prover {
 /// Answers in `Stock::last`.
 const LAST: usize = 16;
 /// What blocks among the parts of one hand, cheapest first, as far as `to` points. It also serves for every part of that hand.
-/// `last`: what stopped the opponent before, to be tried first.
-struct Stock { hand: u128, to: u32, parts: Vec<(u32, u128)>, last: Vec<(u32, u128)> }
+/// `last`: what stopped the opponent before, to be tried first. `short`: the most work that was not enough to go on.
+struct Stock { hand: u128, short: usize, to: u32, parts: Vec<(u32, u128)>, last: Vec<(u32, u128)> }
 
 impl Prover {
     pub fn new(budget: usize) -> Self { Prover { budget, ..Default::default() } }
@@ -111,7 +111,7 @@ impl Prover {
         let have = bits(hand);
         let k = match self.stocks.iter().position(|s| have & !s.hand == 0) {
             Some(k) => k,
-            None => { self.stocks.push(Stock { hand: have, to: 0, parts: vec![], last: vec![] }); self.stocks.len() - 1 }
+            None => { self.stocks.push(Stock { hand: have, short: 0, to: 0, parts: vec![], last: vec![] }); self.stocks.len() - 1 }
         };
         let (mut i, mut first) = (0, self.stocks[k].last.len());
         loop {
@@ -140,8 +140,9 @@ impl Prover {
             if s.to >= most { break; }
             let (all, from) = (unbits(s.hand), s.to);
             let to = (from + from / 2).max(30).min(penalty(&all));
-            if total(&all) > DENSE { return None; }
-            let more = self.cover.parts(&all, from, to, &mut self.budget)?;
+            if total(&all) > DENSE || self.budget <= s.short { return None; }
+            let given = self.budget;
+            let Some(more) = self.cover.parts(&all, from, to, &mut self.budget) else { self.stocks[k].short = given; return None; };
             let s = &mut self.stocks[k];
             s.parts.extend(more);
             s.to = if to == penalty(&all) { u32::MAX } else { to };

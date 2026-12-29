@@ -48,8 +48,10 @@ fn runs() -> &'static Vec<[Vec<u64>; 3]> {
 
 /// Numbers 1 to 6 and, from the other end, 13 to 7 are done apart and joined.
 const CUT: usize = 6;
-/// Sets of states kept before all are forgotten, about 100 MB.
-const ROOM: usize = 1 << 18;
+/// Sets of states kept before all are forgotten, about 60 MB.
+const ROOM: usize = 1 << 17;
+/// Most parts in one list, of 32 bytes each: memory runs out before work does otherwise.
+const LONG: usize = 1 << 22;
 /// What a set of states becomes with the tiles of the next number is kept: the same few thousand sets come back all the time.
 /// One of these for each number of jokers that may be used, and one for each that must be.
 #[derive(Default)]
@@ -179,7 +181,7 @@ impl Cover {
                 }
             }
             *room = room.saturating_sub(next.len() / 4 + work);
-            if *room == 0 { return None; }
+            if *room == 0 || next.len() > LONG / 2 || k.sets.len() > 2 * ROOM { return None; }
             v = next;
         }
         v.sort_unstable();
@@ -187,7 +189,7 @@ impl Cover {
     }
     /// All parts of a hand that keep an opponent who has opened from going out: they are taken apart at a cut, and few of the pairs
     /// of state sets there fail to join. The parts that block and are worth more than `from` and up to `to` points, cheapest first; `None` when `room`, work of
-    /// about 0.1 microseconds, runs out. The hand has at most `DENSE` tiles.
+    /// about 0.1 microseconds, or memory runs out. The hand has at most `DENSE` tiles.
     pub fn parts(&mut self, hand: &Counts, from: u32, to: u32, room: &mut usize) -> Option<Vec<(u32, u128)>> {
         let mut out = vec![];
         // As many parts within `to` points on both sides of the cut.
@@ -227,7 +229,7 @@ impl Cover {
                         let n = out.len();
                         out.extend(y[low..].iter().take_while(|q| p.1 + q.1 <= to).map(|q| (p.1 + q.1 + 30 * k, p.2 | q.2 | more)));
                         *room = room.saturating_sub((out.len() - n) / 8 + 1);
-                        if *room == 0 { return None; }
+                        if *room == 0 || out.len() > LONG { return None; }
                     }
                 }
             }

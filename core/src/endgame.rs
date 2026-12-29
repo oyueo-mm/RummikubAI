@@ -58,16 +58,17 @@ pub fn look_ahead(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize]) -> (Option
 const PARTS: usize = 1 << 17;
 /// `look_ahead` that leaves to `proof` what it can settle with at most `budget` work per question: a proven win is played,
 /// a move that proves to lose is given up for the next best one, and a proven draw is taken when the network expects less.
-/// Questions may use up to three times `budget` more, all of one move together `extra` more.
+/// One question may use up to half of `extra` more, all of one move together `extra`.
 pub fn proven(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: usize, mut extra: usize) -> (Option<Counts>, f32) {
     if o.bag_n > 0 || !o.opened || !o.opp_opened { return look_ahead(ag, net, o, keep); }
     ag.followed.clear(); // a proof at once follows no move, and what is left is about another position
     let (foe, passed) = (o.unseen(), o.passes > 0);
-    let mut given = budget + extra.min(3 * budget);
+    let most = extra / 2;
+    let mut given = budget + extra.min(most);
     let mut p = Prover::new(given);
     let mut next = |p: &mut Prover| {
         extra -= (given - p.budget).saturating_sub(budget);
-        given = budget + extra.min(3 * budget);
+        given = budget + extra.min(most);
         p.budget = given;
     };
     let laid = |r: Counts| std::array::from_fn(|t| o.hand[t] - r[t]);
