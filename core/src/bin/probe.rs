@@ -53,18 +53,6 @@ fn play(net: &Net, games: usize, seed: u64, out: &str) {
     std::fs::write(out, &v).unwrap();
     println!("{games} games, {} turns", v.len() / REC);
 }
-/// All placements of 1.. tiles, if the hand is small enough: every sub-multiset whose union with the table can be covered.
-fn all_plays(ag: &mut Agent, o: &Obs) -> Vec<Counts> {
-    let kinds: Vec<usize> = (0..NT).filter(|&t| o.hand[t] > 0).collect();
-    let (mut out, mut m) = (vec![], [0u8; NT]);
-    loop {
-        let mut i = 0;
-        while i < kinds.len() { let t = kinds[i]; if m[t] < o.hand[t] { m[t] += 1; break; } m[t] = 0; i += 1; }
-        if i == kinds.len() { return out; }
-        let all: Counts = std::array::from_fn(|t| o.table[t] + m[t]);
-        if ag.solver.solve(&all, &[0; NT], &[1; NT], false).is_some() { out.push(m); }
-    }
-}
 /// The hands in a list of lists of tiles, whatever they are grouped by.
 fn read(file: &str) -> Vec<Counts> {
     std::fs::read_to_string(file).unwrap().split('[').filter_map(|r| {
@@ -233,7 +221,7 @@ fn main() {
             let t = |x: &str| x.split_whitespace().fold([0u8; NT], |mut c, t| { c[if t == "J" { rummi::solver::JOKER } else { "ABCD".find(&t[..1]).unwrap() * 13 + t[1..].parse::<usize>().unwrap() - 1 }] += 1; c });
             let rows: Vec<Vec<String>> = std::fs::read_to_string(&a[3]).unwrap().lines().skip(1).map(|l| l.split(',').map(|x| x.to_string()).collect()).collect();
             for f in rows.iter().filter(|f| a.get(5).map_or(true, |x| x == &f[0])) {
-                let (h, u) = (t(&f[9]), t(&f[10]));
+                let (h, u) = (t(&f[f.len() - 2]), t(&f[f.len() - 1]));
                 let mut p = Prover::new(num(4));
                 let now = std::time::Instant::now();
                 let w = p.force(&h, &u, f[5] == "1", Goal::Win);
