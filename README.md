@@ -1,5 +1,5 @@
 <!-- hero:start -->
-<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 루미큐브 SOTA 인공지능. 공개 AI 15종 상대 점수율 81.1~100.0%. 2인 대국, 같은 패로 자리를 바꿔 둔 11,000판. 그림은 실제 대국에서 손패를 41개까지 모은 뒤 67턴에 모두 내려놓고 이기는 장면이다."></picture></a></p>
+<p align="center"><a href="https://oyueo-mm.github.io/RummikubAI/"><picture><source media="(max-width: 600px)" srcset="docs/readme/art/hero-m.svg"><img src="docs/readme/art/hero.svg" width="100%" alt="RummikubAI. 루미큐브 SOTA 인공지능. 공개 AI 15종 상대 점수율 81.1~100.0%. 2인 대국, 같은 패로 자리를 바꿔 둔 11,000판. 그림은 실제 대국에서 손패를 45개까지 모은 뒤 71턴에 모두 내려놓고 이기는 장면이다."></picture></a></p>
 <!-- hero:end -->
 
 <!-- buttons:start -->
@@ -96,19 +96,19 @@ node bench/matchup.mjs 50 67000000 value-net strategic-plus
 
 ## <img src="docs/readme/art/h2.svg" height="30" align="top" alt=""> 수를 고르는 방법
 
-루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신, 그리고 끝까지 참는 규칙 봇과 약 168만 판을 두면서, 언제 내고 언제 참을지를 배웠습니다.
+루미큐브에서는 많이 내는 것이 늘 좋은 수는 아닙니다. 낸 타일은 상대도 쓸 수 있기 때문입니다. 이 AI는 사람의 기보 없이 자기 자신, 그리고 끝까지 참는 규칙 봇과 168만 판 넘게 두면서, 언제 내고 언제 참을지를 배웠습니다.
 
 <!-- story:start -->
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/story-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/story-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/story-dark.svg"><img src="docs/readme/art/story-light.svg" width="100%" alt="한 대국에서 두 AI의 손패 수. Value Net은 65턴에 40개 중 38개를 낼 수 있었지만 뽑았고, 67턴에 41개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다."></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/story-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/story-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/story-dark.svg"><img src="docs/readme/art/story-light.svg" width="100%" alt="한 대국에서 두 AI의 손패 수. Value Net은 69턴에 44개 중 43개를 낼 수 있었지만 뽑았고, 71턴에 45개를 모두 내려놓았다. 상대는 10~20개 사이를 오간다."></picture>
 
-맨 위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 29번 뽑았습니다. 65턴에는 손패 40개 가운데 38개를 낼 수 있었는데도 뽑았고, 67턴에 남은 41개를 한 번에 내려놓고 이겼습니다.
+맨 위 그림과 같은 대국입니다. Value Net은 낼 수 있는 차례에도 32번 뽑았습니다. 69턴에는 손패 44개 가운데 43개를 낼 수 있었는데도 뽑았고, 71턴에 남은 45개를 한 번에 내려놓고 이겼습니다.
 <!-- story:end -->
 
 <!-- think:start -->
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/think-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/think-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/think-dark.svg"><img src="docs/readme/art/think-light.svg" width="100%" alt="65턴의 실제 국면. 손패 40개로 할 수 있는 수 60가지를 견준다. 뽑기는 이길 확률 97.9%, 2개 내기는 이길 확률 97.7%, 1개 내기는 이길 확률 97.7%, 38개 내기는 이길 확률 0.02%. AI는 뽑기를 고른다."></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/art/think-m-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/art/think-m-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/art/think-dark.svg"><img src="docs/readme/art/think-light.svg" width="100%" alt="69턴의 실제 국면. 손패 44개로 할 수 있는 수 66가지를 견준다. 뽑기는 이길 확률 99.5%, 3개 내기는 이길 확률 98.9%, 1개 내기는 이길 확률 98.9%, 43개 내기는 이길 확률 0.00%. AI는 뽑기를 고른다."></picture>
 <!-- think:end -->
 
-맨 위 대국의 65턴에 AI가 견준 수 가운데 네 가지입니다. 38개를 내면 이길 확률이 0.02%로 떨어진다고 보고, 한 장을 더 뽑는 쪽을 골랐습니다. AI가 보는 것은 자기 손패, 테이블, 상대의 타일 수처럼 사람도 볼 수 있는 정보뿐입니다.
+맨 위 대국의 69턴에 AI가 견준 수 가운데 네 가지입니다. 43개를 내면 이길 확률이 0.00%로 떨어진다고 보고, 한 장을 더 뽑는 쪽을 골랐습니다. AI가 보는 것은 자기 손패, 테이블, 상대의 타일 수처럼 사람도 볼 수 있는 정보뿐입니다.
 
 1. **낼 수 있는 수를 찾습니다.** 정확 솔버가 테이블 전체를 다시 짜는 경우까지 따져, 가장 많이 내는 수와 특정 타일을 아끼는 수 등을 후보로 만듭니다.
 2. **이길 확률을 예측합니다.** 작은 신경망 열 개가 각 수를 둔 뒤의 승률을 내고, 그 평균을 씁니다. 더미가 비면 그때만 맡는 열한 번째 신경망으로 바꿉니다(가중치 합계 약 178만 개). 뽑기도 하나의 수로 보고, 나올 수 있는 타일마다 승률을 구해 평균 냅니다.

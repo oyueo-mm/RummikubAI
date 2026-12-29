@@ -19,10 +19,12 @@ function place(melds,count,box,w,gap,lead){
   rows(melds,count,box.w,step,gap).forEach((row,i)=>{let x=box.x+(box.w-row.used+2)/2;for(const m of row.melds){for(const t of m){at.set(t.id,[x,box.y+i*(w*RATIO+lead)]);x+=step;}x+=gap;}});
   return at;
 }
+/** 조합이 모두 들어가는 가장 적은 줄 수. least보다 적게 쓰지 않는다. */
+function fits(melds,least,width,step,gap){for(let n=least;;n++)try{rows(melds,n,width,step,gap);return n;}catch(e){if(n>9)throw e;}}
 function draw({mobile,width}){
-  const w=mobile?25:36,step=w+2,side=mobile?16:40,top=mobile?142:172,lead=mobile?8:11,gap=mobile?9:14,lines=mobile?6:4,cols=mobile?14:21,inner=width-2*side;
+  const w=mobile?25:36,step=w+2,side=mobile?16:40,top=mobile?142:172,lead=mobile?8:11,gap=mobile?9:14,cols=mobile?14:21,inner=width-2*side,lines=fits(game.after,mobile?6:4,inner,step,gap);
   const box={x:side,y:top,w:inner},rackTop=top+lines*(w*RATIO+lead)+(mobile?14:18),rackRows=Math.ceil(game.rack.length/cols),rackH=rackRows*(w*RATIO+4)+(mobile?48:56),height=rackTop+rackH;
-  const to=place(game.after,lines,box,w,gap,lead),from=place(game.before,mobile?3:2,{...box,y:top+(mobile?60:58)},w,gap,lead);
+  const to=place(game.after,lines,box,w,gap,lead),from=place(game.before,fits(game.before,mobile?3:2,inner,step,gap),{...box,y:top+(mobile?60:58)},w,gap,lead);
   const rackX=(width-cols*step+2)/2,rackY=rackTop+(mobile?36:42);
   game.rack.forEach((t,i)=>from.set(t.id,[rackX+i%cols*step,rackY+Math.floor(i/cols)*(w*RATIO+4)]));
   const drawn=new Map(game.rack.map((t,i)=>[t.id,i])),art=sheet(w);let css='',body='';
