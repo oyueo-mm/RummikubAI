@@ -2,8 +2,8 @@
 //! With LOG, a run that was cut off goes on after the pairs it already holds; the times printed
 //! are then those of the new games only.
 //!
-//! Usage: versus A B PAIRS SEED [LOG]   (agent = greedy | hoarder | patient | net:PATH |
-//! safe:PATH:WORLDS:KEEP[:K1] (K1: moves looked at once the bag is empty, as in the web game) | held-mixed | held-late | held-big | ext:COMMAND)
+//! Usage: versus A B PAIRS SEED [LOG]   (agent = held-mixed | held-late | held-big | ext:COMMAND |
+//! any agent of `player.rs`, such as greedy or the `prove:` of the web game)
 //!
 //! An `ext` program gets one JSON line per turn and answers with one line: `D` (draw or pass) or
 //! `P 1 2 3|14 27 40`, the melds of the whole table after its move (before it has opened: only
@@ -15,7 +15,7 @@
 //! - held-mixed: like `hoarder`, but on 15% of its turns puts down all it can
 //! - held-late: only draws until 10 tiles are left in the bag, then puts down all it can every turn
 //! - held-big: puts down all it can whenever that is at least 8 tiles, with an empty bag always
-use rummi::{game::*, net::*, policy::*, rng::Rng, solver::*};
+use rummi::{game::*, player::Player, policy::*, rng::Rng, solver::*};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -41,23 +41,15 @@ impl Ext {
     }
 }
 
-enum P { Greedy, Hoarder, Patient, HeldMixed, HeldLate, HeldBig, Net(Net), Safe(Net, usize, usize, Option<usize>), Ext(String) }
+enum P { HeldMixed, HeldLate, HeldBig, Ours(Player), Ext(String) }
 fn parse(s: &str) -> P {
     match s.split_once(':') {
-        Some(("net", p)) => P::Net(Net::load(p)),
-        Some(("safe", p)) => {
-            let x: Vec<&str> = p.split(':').collect();
-            P::Safe(Net::load(x[0]), x[1].parse().unwrap(), x[2].parse().unwrap(), x.get(3).map(|k| k.parse().unwrap()))
-        }
         Some(("ext", c)) => P::Ext(c.into()),
         _ => match s {
-            "greedy" => P::Greedy,
-            "hoarder" => P::Hoarder,
-            "patient" => P::Patient,
             "held-mixed" => P::HeldMixed,
             "held-late" => P::HeldLate,
             "held-big" => P::HeldBig,
-            _ => panic!("unknown agent {s}"),
+            _ => P::Ours(Player::parse(s)),
         },
     }
 }
@@ -182,15 +174,11 @@ fn main() {
                         let t0 = Instant::now();
                         let mut placed = None;
                         let mv = match &ps[who] {
-                            P::Greedy => greedy(&mut ag.solver, &o),
-                            P::Hoarder => hoarder(&mut ag.solver, &o),
-                            P::Patient => patient(&mut ag.solver, &o),
                             P::HeldMixed => if r.f32() < 0.15 { greedy(&mut ag.solver, &o) } else { hoarder(&mut ag.solver, &o) },
                             P::HeldLate => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n <= 10 || total(m) == total(&o.hand)),
                             P::HeldBig => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n == 0 || total(m) >= 8 || total(m) == total(&o.hand)),
-                            P::Net(n) => ag.choose(n, &o),
-                            P::Safe(n, _, _, Some(k)) if o.bag_n == 0 => rummi::endgame::look_ahead(&mut ag, n, &o, &[*k]).0,
-                            P::Safe(n, w, k, _) => ag.choose_safe(n, &o, *w, *k, &mut r).0,
+                            // No agent used here may see the opponent's hand, so it gets an empty one.
+                            P::Ours(a) => a.choose(&mut ag, &o, &[], &[0; NT], &mut r),
                             P::Ext(_) => {
                                 let q = format!("{{\"new\":{},\"seed\":{},\"seat\":{p},\"turn\":{},\"hand\":{},\"table\":{},\"melds\":{},\"opp_n\":{},\"bag_n\":{},\"opened\":{},\"opp_opened\":{},\"passes\":{},\"events\":{}}}",
                                     std::mem::take(&mut fresh[p]), (seed + k) * 2 + seat as u64, g.turn, list(o.hand), list(o.table), melds_json(&melds),

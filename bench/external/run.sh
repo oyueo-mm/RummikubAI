@@ -1,5 +1,5 @@
 #!/bin/sh
-# Our default AI against programs written by other people. Usage: ROUND=7 bench/external/run.sh NAME...
+# Our default AI against programs written by other people. Usage: ROUND=9 bench/external/run.sh NAME...
 # Needs: the weights (AGENTS.md), core built with `cargo build --release --bin versus`, the repositories below cloned into
 # $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild;
 # for the opponents of round 5 also python with pydantic, torch and ortools.
@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")/../../core"
 EXT=${EXT:-/home/claude/ext} PY=${PY:-/home/claude/venv/bin/python} ESBUILD=${ESBUILD:-/home/claude/tools/node_modules/esbuild}
 OUT=${OUT:-/tmp/versus}
-case ${ROUND:-7} in
+case ${ROUND:-9} in
   1) agent=net:weights/value.bin base=71000000 ;;        # r2l60
   2) agent=safe:weights/value.bin:64:8 base=73000000 ;;  # r2l60 with the go-out check
   3) agent=safe:weights/value.bin:64:8 base=74000000 ;;  # r5half with the go-out check
@@ -17,9 +17,12 @@ case ${ROUND:-7} in
   5) agent=safe:weights/value.bin:64:8:8 base=76000000 ;; # the same as round 4, against AIs found later
   6) agent=safe:weights/value.bin:64:8:8 base=77000000 ;; # mean of r6pool, r10fleet and r14fleet, against the AIs of round 4
   7) agent=safe:weights/value.bin:64:8:8 base=78000000 ;; # the same as round 6, against the AIs of round 5
+  8) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=94000000 ;; # mean of ten networks and the prover of 0a5d50d, against the AIs of round 4 and the bots of this repository
+  9) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=95000000 ;; # the same as round 8, against the AIs of round 5
+  0) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=70050000 ;; # checks, with PAIRS=2
   *) echo "unknown round" >&2; exit 1 ;;
 esac
-OUT=$OUT/round${ROUND:-7}; mkdir -p "$OUT"
+OUT=$OUT/round${ROUND:-9}; mkdir -p "$OUT"
 # m5 multiplies matrices with numpy, whose threads fight with the games running side by side.
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
@@ -41,8 +44,8 @@ for name; do
     rummi-online-time) b="ext:node ../bench/external/rummi_online.mjs $EXT/roman-luraschi_rummikub extreme $ESBUILD 192"; n="200 200 910000" ;;
     # Found for round 5.
     adaptive-hoarder) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab AH"; n="1000 1000 0" ;;
-    # Ours looks at 2 moves instead of 8 once the bag is empty, so that it thinks less than this bot.
-    adaptive-hoarder-quick) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab AH"; n="200 200 900000"; quick=${agent%:*}:2 ;;
+    # Ours looks at 2 moves and proves nothing once the bag is empty, so that it thinks less than this bot.
+    adaptive-hoarder-quick) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab AH"; n="200 200 900000"; quick=safe:weights/value.bin:64:8:2 ;;
     lab-hoarder) b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab H"; n="200 200 100000" ;;
     lab-hybrid)  b="$bots mwell45r $EXT/mwell45r_rummikub-strategy-lab B"; n="200 200 200000" ;;
     marcos-saver) b="$marcos poupar_descarta";  n="200 200 300000" ;;
@@ -51,13 +54,19 @@ for name; do
     luvagu)      b="$bots luvagu $EXT/luvagu_rummikub-online 5"; n="200 200 610000" ;;
     kenequirosm) b="$bots kenequirosm $EXT/KeneQuirosM_Rummikub hard $ESBUILD"; n="200 200 620000" ;;
     monash)      b="ext:$PY -I ../bench/external/monash.py $EXT/MonashDeepNeuron_Rummikub-Simulation-with-RL"; n="100 100 630000" ;;
+    # The bots of this repository.
+    greedy)      b=greedy;  n="1000 1000 640000" ;;
+    hoarder)     b=hoarder; n="1000 1000 650000" ;;
+    patient)     b=patient; n="1000 1000 660000" ;;
     held-mixed)  b=held-mixed; n="1000 1000 600000" ;;
     held-late)   b=held-late;  n="1000 1000 700000" ;;
     held-big)    b=held-big;   n="1000 1000 800000" ;;
     *) echo "unknown: $name" >&2; exit 1 ;;
   esac
   set -- $n
-  [ "${ROUND:-7}" = 1 ] && pairs=$1 || pairs=$2
+  [ "${ROUND:-9}" = 1 ] && pairs=$1 || pairs=${PAIRS:-$2}
+  # SHARD=2/10 plays the third tenth of the deals.
+  [ -z "$SHARD" ] || { pairs=$((pairs / ${SHARD#*/})); set -- 0 0 $(($3 + pairs * ${SHARD%/*})); }
   # A run that was cut off goes on after the games in its log. Two more tries, then the next name.
   try=1
   until target/release/versus "${quick:-$agent}" "$b" "$pairs" $((base + $3)) "$OUT/$name.jsonl" > "$OUT/$name.part"; do
