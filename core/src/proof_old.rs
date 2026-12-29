@@ -6,7 +6,7 @@
 //! if a goal can be forced at all, it can be forced by going out, by passing while the points already meet the goal, or by
 //! one placement that blocks and brings the points to the goal: a slower plan must also survive an opponent who only
 //! passes, and against that opponent its placements can be merged into one. Points only fall along such a line.
-use crate::cover::{Cover, Mix, DENSE};
+use crate::cover_old::{Cover, Mix, DENSE};
 use crate::endgame::surely_goes_out;
 use crate::game::{penalty, total};
 use crate::solver::{Counts, JOKER, NT};

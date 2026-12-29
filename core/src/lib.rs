@@ -1,5 +1,6 @@
 pub mod block;
 pub mod cover;
+pub mod cover_old;
 pub mod endgame;
 pub mod game;
 pub mod net;
