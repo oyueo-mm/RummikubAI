@@ -223,3 +223,35 @@ impl Maker {
         x
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{cover::Cover, game::penalty, rng::Rng, solver::{Counts, JOKER, NT}};
+    fn bits(x: &Counts) -> Bits { (0..NT).fold(0, |a, t| a | ((1u128 << x[t]) - 1) << if t == JOKER { 104 } else { 8 * (t % 13) + 2 * (t / 13) }) }
+    /// The points of a part when the diagram has it.
+    fn find(b: &Bar, part: Bits) -> Option<i32> {
+        let (mut x, mut points) = (b.root, 0);
+        for i in 0..14 { let a = b.arcs(i, x).iter().find(|a| a.keep as usize == byte(part, i))?; x = a.to; points += a.points; }
+        Some(points)
+    }
+    #[test]
+    fn a_diagram_has_the_parts_that_block_and_no_others() {
+        let (mut r, mut c, mut n) = (Rng::new(5), Cover::default(), [0; 2]);
+        for i in 0..60 {
+            let mut x: Counts = [0; NT];
+            x[JOKER] = (i % 3) as u8;
+            for _ in 0..8 + r.below(24) { let t = r.below(NT - 1); if x[t] < 2 { x[t] += 1; } }
+            let b = Bar::new(bits(&x), &mut 40_000_000).unwrap();
+            for _ in 0..400 {
+                let most = 1 + r.below(100);
+                let y: Counts = std::array::from_fn(|t| (0..x[t]).filter(|_| r.below(100) < most).count() as u8);
+                let blocks = !c.without(&y);
+                assert_eq!(find(&b, bits(&y)), blocks.then(|| penalty(&y) as i32), "{x:?} {y:?}");
+                if blocks { assert!(b.floor() <= penalty(&y) as i32); }
+                n[blocks as usize] += 1;
+            }
+        }
+        assert!(n[0] > 1000 && n[1] > 300, "{n:?}");
+    }
+}

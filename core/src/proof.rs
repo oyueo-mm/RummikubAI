@@ -408,4 +408,24 @@ mod tests {
         assert_eq!(check(&mut q, &foe, &hand("A1 A1 B1 B1 A2 A2 C2 C2 B3"), false), 0);
         assert_eq!(check(&mut q, &foe, &hand("A1 A1 B1 B1 A2 A2 C2 C2 A4"), false), 1);
     }
+    /// A hand too large for a diagram leaves its parts and the work alone.
+    #[test]
+    fn a_large_hand_does_not_spoil_the_next_question() {
+        let (mut r, mut n) = (Rng::new(11), 0);
+        for _ in 0..150 {
+            let mut deck: Vec<usize> = (0..NT).flat_map(|t| [t; 2]).collect();
+            for i in 0..deck.len() { let k = i + r.below(deck.len() - i); deck.swap(i, k); }
+            let of = |v: &[usize]| v.iter().fold([0u8; NT], |mut c, &t| { c[t] += 1; c });
+            let (large, small, foe) = (of(&deck[..45]), of(&deck[..14]), of(&deck[45..69]));
+            let mut p = Prover::new(40_000_000);
+            if !p.blocks(&foe) { continue; }
+            p.force(&large, &foe, false, Goal::Win);
+            assert!(p.budget > 30_000_000);
+            let mut q = Prover::new(40_000_000);
+            let (a, b) = (p.force(&small, &foe, false, Goal::Win), q.force(&small, &foe, false, Goal::Win));
+            assert_eq!(a.unwrap().is_some(), b.unwrap().is_some());
+            n += 1;
+        }
+        assert!(n > 5, "{n}");
+    }
 }

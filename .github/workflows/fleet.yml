@@ -99,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        against: ['web19:core/weights/value.bin:5-2:300000', patient, hoarder, miser]
+        against: ['web19:core/pool/web19.bin:5-2:300000', patient, hoarder, miser]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }

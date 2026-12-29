@@ -15,8 +15,9 @@ impl Player {
                         horizon: n(5) as u32, belief: false, prior: n(6), margin: n(7) }, x[0] == "peek") }
             "deep" | "web19" => Player::Deep(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap()),
             "prove" | "proveold" => Player::Prove(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap(), x[4].parse().unwrap(), x.get(5).map_or(0, |b| b.parse().unwrap()), x[0] == "proveold"),
-            // near:BAG:KEEP:WORLDS:Z:BUDGET:prove:… is that AI with `near` while the bag holds 1 to BAG tiles
-            "near" => Player::Near(Box::new(Player::parse(&x[6..].join(":"))), Near { bag: x[1].parse().unwrap(), keep: x[2].parse().unwrap(), worlds: x[3].parse().unwrap(), z: x[4].parse().unwrap(), budget: x[5].parse().unwrap() }),
+            // near:BAG:KEEP:WORLDS:Z:BUDGET:prove:… is that AI with `near` while the bag holds 1 to BAG tiles; know:… is the same but sees the
+            // opponent's tiles, to measure what that is worth
+            "near" | "know" => Player::Near(Box::new(Player::parse(&x[6..].join(":"))), Near { bag: x[1].parse().unwrap(), keep: x[2].parse().unwrap(), worlds: x[3].parse().unwrap(), z: x[4].parse().unwrap(), budget: x[5].parse().unwrap(), peek: x[0] == "know" }),
             "old" => Player::Old(Net::load(x[1])),
             "greedy" => Player::Greedy,
             "hoarder" => Player::Hoarder,
@@ -33,7 +34,7 @@ impl Player {
             Player::Prove(n, k, w, b, extra, old) if o.bag_n == 0 => { ag.work = *w; let m = if *old { proven_old } else { proven }(ag, n, o, k, *b, *extra).0; ag.work = WORK; m }
             Player::Deep(n, ..) | Player::Prove(n, ..) => ag.choose_safe(n, o, 64, 8, r).0,
             Player::Near(p, c) => match &**p {
-                Player::Prove(n, ..) if o.bag_n > 0 && o.bag_n as usize <= c.bag => near(ag, n, o, c, r).0,
+                Player::Prove(n, ..) if o.bag_n > 0 && o.bag_n as usize <= c.bag => near(ag, n, o, c, foe, r).0,
                 p => p.choose(ag, o, ev, foe, r) },
             Player::Old(n) if o.bag_n == 0 => { ag.rescue = false; let m = look_ahead(ag, n, o, &[8]).0; ag.rescue = true; m }
             Player::Old(n) => ag.choose_safe(n, o, 64, 8, r).0,

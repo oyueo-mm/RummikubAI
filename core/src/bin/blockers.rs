@@ -184,7 +184,7 @@ fn main() {
     match a[1].as_str() {
         "locks" => return locks(&a[2], &a[3]),
         "cases" => return cases(),
-        "parts" => { for l in std::fs::read_to_string(&a[2]).unwrap().lines() { let h = hand(l); let r = rummi::cover::Cover::default().parts(&h, 0, penalty(&h), &mut 1_000_000_000).map(|v| v.len()); println!("{} tiles: {r:?} parts block; the hand itself blocks {}", total(&h), Prover::new(0).blocks(&h)); } return }
+        "parts" => { for l in std::fs::read_to_string(&a[2]).unwrap().lines() { let h = hand(l); let r = rummi::cover_old::Cover::default().parts(&h, 0, penalty(&h), &mut 1_000_000_000).map(|v| v.len()); println!("{} tiles: {r:?} parts block; the hand itself blocks {}", total(&h), Prover::new(0).blocks(&h)); } return }
         "rate" => return rate(a[2].parse().unwrap(), a[3].parse().unwrap()),
         _ => {}
     }
