@@ -30,11 +30,25 @@ pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Coun
 /// What a move that led to the afterstate `a` is worth to `play_out`, which need not have followed it.
 pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
     if net.end.is_some() && a.bag_n == 0 && a.opened && a.opp_opened {
-        let mut p = Prover::new(PROOF);
+        let mut p = Prover::new(JUDGE);
         let win = p.force(&foe, &a.hand, a.passes > 0, Goal::Win);
         if let Some(Some(_)) = win { return 0.0; }
-        p.budget = PROOF;
+        p.budget = JUDGE;
         match p.force(&foe, &a.hand, a.passes > 0, Goal::Draw) { Some(None) => return 1.0, Some(Some(_)) if win.is_some() => return 0.5, _ => {} }
+    }
+    let before = std::mem::replace(&mut ag.work, DEEP_WORK);
+    let v = 1.0 - look_ahead(ag, net, &turned(a, foe), if net.end.is_some() { &[2] } else { &[] }).1;
+    ag.work = before;
+    v
+}
+/// What a move that led to the afterstate `a` is worth to `play_out`, which need not have followed it.
+fn weigh_old(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
+    if net.end.is_some() && a.bag_n == 0 && a.opened && a.opp_opened {
+        let mut p = crate::proof_old::Prover::new(1_000_000);
+        let win = p.force(&foe, &a.hand, a.passes > 0, crate::proof_old::Goal::Win);
+        if let Some(Some(_)) = win { return 0.0; }
+        p.budget = 1_000_000;
+        match p.force(&foe, &a.hand, a.passes > 0, crate::proof_old::Goal::Draw) { Some(None) => return 1.0, Some(Some(_)) if win.is_some() => return 0.5, _ => {} }
     }
     let before = std::mem::replace(&mut ag.work, DEEP_WORK);
     let v = 1.0 - look_ahead(ag, net, &turned(a, foe), if net.end.is_some() { &[2] } else { &[] }).1;
@@ -45,8 +59,10 @@ pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
 pub const DEEP_WORK: usize = 300_000;
 /// Work of `proof` on one question.
 pub const PROOF: usize = 1_000_000;
+/// The same for one move to be weighed, where the diagrams serve only two questions.
+const JUDGE: usize = 3_000_000;
 /// Work of the questions of one move beyond that.
-pub const EXTRA: usize = 12_000_000;
+pub const EXTRA: usize = 8_000_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.
@@ -143,7 +159,7 @@ pub fn proven_old(ag: &mut Agent, net: &Net, o: &Obs, keep: &[usize], budget: us
     // Every move looked at lets the opponent go out at once: ask about all that there are.
     if v <= 0.0 { if let Some(r) = p.defence(&o.hand, &foe, PARTS) {
         let m = laid(r);
-        let v = weigh(ag, net, &after_play(o, &m), foe);
+        let v = weigh_old(ag, net, &after_play(o, &m), foe);
         // The defence with the fewest points may still lose where another move draws.
         return match draw { Some(d) if v <= 0.5 => (d, 0.5), _ => (Some(m), v) };
     } }
