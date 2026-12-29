@@ -5,10 +5,10 @@
 //! if a goal can be forced at all, it can be forced by going out, by passing while the points already meet the goal, or by
 //! one placement that blocks and brings the points to the goal: a slower plan must also survive an opponent who only
 //! passes, and against that opponent its placements can be merged into one. Points only fall along such a line.
-use crate::cover::{Barriers, Mix, DENSE};
+use crate::cover::{Cover, Mix, DENSE};
 use crate::endgame::surely_goes_out;
 use crate::game::{penalty, total};
-use crate::solver::{Counts, Solver, JOKER, NT};
+use crate::solver::{Counts, JOKER, NT};
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasherDefault;
 use std::sync::Arc;
@@ -58,12 +58,11 @@ impl Blockers {
 pub struct Prover {
     /// Finds the small hands at once and makes "no such hand" cheap to prove.
     pub list: Option<Arc<Blockers>>,
-    solver: Solver,
     /// Work left, about 0.1 microseconds each; at 0 every open question is answered with `None`.
     pub budget: usize,
     known: HashMap<(u128, u128, bool), Option<Counts>, BuildHasherDefault<Mix>>,
     blocks: HashMap<u128, bool, BuildHasherDefault<Mix>>,
-    barriers: Barriers,
+    cover: Cover,
     stocks: Vec<Stock>,
 }
 
@@ -141,7 +140,8 @@ impl Prover {
             if s.to >= most { break; }
             let (all, from) = (unbits(s.hand), s.to);
             let to = (from + from / 2).max(30).min(penalty(&all));
-            let more = self.barriers.parts(&all, from, to, &mut self.budget)?;
+            if total(&all) > DENSE { return None; }
+            let more = self.cover.parts(&all, from, to, &mut self.budget)?;
             let s = &mut self.stocks[k];
             s.parts.extend(more);
             s.to = if to == penalty(&all) { u32::MAX } else { to };
@@ -170,8 +170,9 @@ impl Prover {
         self.covers(off)
     }
     fn covers(&mut self, off: &Counts) -> bool {
-        self.budget = self.budget.saturating_sub(if total(off) <= DENSE { 8 } else { 5000 });
-        self.solver.fits(&std::array::from_fn(|t| 2 - off[t]))
+        let r = self.cover.without(off);
+        self.budget = self.budget.saturating_sub(std::mem::take(&mut self.cover.work));
+        r
     }
 }
 
