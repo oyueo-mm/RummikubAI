@@ -2,184 +2,204 @@
 "parallel": 14,
 "jobs": [
 {
-"round": 13,
-"names": "strong:prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
-"names": "strong:open=50,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:open=40,prove=1000000,extra=16000000",
-"shard": "0/4"
+"shard": "0/20"
 },
 {
-"round": 13,
-"names": "strong:open=30,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
-"names": "strong:open=20,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
-"names": "strong:open=0,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
-"names": "strong:open=60,wait=60,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
-"names": "strong:open=40,wait=40,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
-"names": "strong:open=20,wait=20,prove=1000000,extra=16000000",
-"shard": "0/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:prove=1000000,extra=16000000",
-"shard": "1/4"
+"shard": "0/20"
 },
 {
-"round": 13,
-"names": "strong:open=50,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:open=40,prove=1000000,extra=16000000",
-"shard": "1/4"
+"shard": "1/20"
 },
 {
-"round": 13,
-"names": "strong:open=30,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
-"names": "strong:open=20,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
-"names": "strong:open=0,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
-"names": "strong:open=60,wait=60,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
-"names": "strong:open=40,wait=40,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
-"names": "strong:open=20,wait=20,prove=1000000,extra=16000000",
-"shard": "1/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:prove=1000000,extra=16000000",
-"shard": "2/4"
+"shard": "1/20"
 },
 {
-"round": 13,
-"names": "strong:open=50,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:open=40,prove=1000000,extra=16000000",
-"shard": "2/4"
+"shard": "2/20"
 },
 {
-"round": 13,
-"names": "strong:open=30,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
-"names": "strong:open=20,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
-"names": "strong:open=0,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
-"names": "strong:open=60,wait=60,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
-"names": "strong:open=40,wait=40,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
-"names": "strong:open=20,wait=20,prove=1000000,extra=16000000",
-"shard": "2/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:prove=1000000,extra=16000000",
-"shard": "3/4"
+"shard": "2/20"
 },
 {
-"round": 13,
-"names": "strong:open=50,prove=1000000,extra=16000000",
-"shard": "3/4"
-},
-{
-"round": 13,
+"round": 12,
 "names": "strong:open=40,prove=1000000,extra=16000000",
-"shard": "3/4"
+"shard": "3/20"
 },
 {
-"round": 13,
-"names": "strong:open=30,prove=1000000,extra=16000000",
-"shard": "3/4"
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "3/20"
 },
 {
-"round": 13,
-"names": "strong:open=20,prove=1000000,extra=16000000",
-"shard": "3/4"
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "4/20"
 },
 {
-"round": 13,
-"names": "strong:open=0,prove=1000000,extra=16000000",
-"shard": "3/4"
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "4/20"
 },
 {
-"round": 13,
-"names": "strong:open=60,wait=60,prove=1000000,extra=16000000",
-"shard": "3/4"
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "5/20"
 },
 {
-"round": 13,
-"names": "strong:open=40,wait=40,prove=1000000,extra=16000000",
-"shard": "3/4"
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "5/20"
 },
 {
-"round": 13,
-"names": "strong:open=20,wait=20,prove=1000000,extra=16000000",
-"shard": "3/4"
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "6/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "6/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "7/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "7/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "8/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "8/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "9/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "9/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "10/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "10/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "11/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "11/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "12/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "12/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "13/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "13/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "14/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "14/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "15/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "15/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "16/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "16/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "17/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "17/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "18/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "18/20"
+},
+{
+"round": 12,
+"names": "strong:open=40,prove=1000000,extra=16000000",
+"shard": "19/20"
+},
+{
+"round": 12,
+"names": "strong:prove=1000000,extra=16000000",
+"shard": "19/20"
 }
 ]
 }

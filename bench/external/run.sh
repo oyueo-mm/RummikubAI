@@ -68,7 +68,7 @@ for name; do
     # As long as its own default. How its turns ended goes to a file.
     nachogoro-long) b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 120 2>>$OUT/nachogoro-long.err"; n="200 200 50000" ;;
     # Adaptive Hoarder made stronger (core/src/rival.rs).
-    strong:*)    b=$name; n="200 200 0" ;;
+    strong:*)    b=$name; n="200 200 0"; [ "$ROUND" != 12 ] || n="1000 1000 0" ;;
     nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5"; n="50 50 40000" ;;
     # The bots of this repository.
     greedy)      b=greedy;  n="1000 1000 640000" ;;
