@@ -1,47 +1,77 @@
 {
-  "note": "Report card of prove:weights/value.bin:5-2:300000:1000000:8000000",
+  "note": "Report cards of strong:open=40 (seeds from 88320000) and of ends (from 88325000, without the parts on which it plays like the web AI)",
   "parallel": 4,
   "jobs": [
     {
-      "name": "r6",
+      "name": "strong-r6",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 old:weights/r6pool.bin 400 88310000"
+        "arena strong:open=40,prove=1000000,extra=16000000 old:weights/r6pool.bin 400 88320000"
       ]
     },
     {
-      "name": "r14",
+      "name": "strong-r14",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 old:pool/r14fleet.bin 400 88311000"
+        "arena strong:open=40,prove=1000000,extra=16000000 old:pool/r14fleet.bin 400 88321000"
       ]
     },
     {
-      "name": "web26",
+      "name": "strong-web26",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 old:pool/ship3.bin 400 88312000"
+        "arena strong:open=40,prove=1000000,extra=16000000 old:pool/ship3.bin 400 88322000"
       ]
     },
     {
-      "name": "web28",
+      "name": "strong-web28",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 web19:pool/web19.bin:5-2:300000 400 88313000"
+        "arena strong:open=40,prove=1000000,extra=16000000 web19:pool/web19.bin:5-2:300000 400 88323000"
       ]
     },
     {
-      "name": "miser",
+      "name": "strong-miser",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 miser 400 88314000"
+        "arena strong:open=40,prove=1000000,extra=16000000 miser 400 88324000"
       ]
     },
     {
-      "name": "endings",
+      "name": "strong-endings",
       "args": [
-        "bench convert bench/endings.txt prove:pool/web19.bin:5-2:300000:3000000 prove:weights/value.bin:5-2:300000:1000000:8000000"
+        "bench convert bench/endings.txt prove:pool/web19.bin:5-2:300000:3000000 strong:open=40,prove=1000000,extra=16000000"
       ]
     },
     {
-      "name": "decisions",
+      "name": "strong-decisions",
       "args": [
-        "bench mid bench/decisions.txt out/moves.txt 1 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin web19:pool/web19.bin:5-2:300000 prove:weights/value.bin:5-2:300000:1000000:8000000"
+        "bench mid bench/decisions.txt out/moves.txt 1 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin web19:pool/web19.bin:5-2:300000 strong:open=40,prove=1000000,extra=16000000"
+      ]
+    },
+    {
+      "name": "ends-r6",
+      "args": [
+        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:weights/r6pool.bin 400 88325000"
+      ]
+    },
+    {
+      "name": "ends-r14",
+      "args": [
+        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/r14fleet.bin 400 88326000"
+      ]
+    },
+    {
+      "name": "ends-web26",
+      "args": [
+        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/ship3.bin 400 88327000"
+      ]
+    },
+    {
+      "name": "ends-web28",
+      "args": [
+        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 web19:pool/web19.bin:5-2:300000 400 88328000"
+      ]
+    },
+    {
+      "name": "ends-miser",
+      "args": [
+        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 miser 400 88329000"
       ]
     }
   ]
