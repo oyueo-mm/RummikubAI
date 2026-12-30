@@ -17,6 +17,15 @@
 
 준비: 위 저장소를 커밋 그대로 받고, `rummikub-master/rust`를 `maturin build --release`로 설치하고(numpy 필요), esbuild를 받고(5차 상대는 python의 pydantic, torch, ortools도 필요) `core`에서 `cargo build --release --bin versus`. 실행은 `bench/external/run.sh hoarder99 m5 ...`.
 
+## 14·15차 · 공개 AI끼리 붙인 Elo 순위표 (실행 전에 적은 방법)
+
+지금까지는 우리 AI와만 붙여서 상대끼리의 순서를 알 수 없었다. 같은 심판으로 공개 AI끼리 붙여 점수 하나로 줄을 세운다. 대진과 계산은 `league.py`.
+
+- **참가:** 공개 AI 20종(위 표의 15종과 10차의 5종), 30일 저녁의 웹 AI(`web`), 기준으로 Exact Max(`greedy`). 12차의 강화한 상대 둘(`rival-late`, `rival-prove`)도 넣되 우리가 만든 상대로 구분해 적는다. RummySolver는 원본 기본값인 한 수 120초다.
+- **선별(14차, 시드 98000000~):** 공개 AI마다 `greedy`, `lab-hoarder`와 112판씩 두어 대강의 순서만 정한다. 이 점수는 순위표에 쓰지 않는다. 강한 넷(강화한 둘, `web`, `adaptive-hoarder`)은 앞선 회차로 순서가 충분히 갈려 선별하지 않는다.
+- **순위표(15차, 시드 98100000~):** 선별 순서에서 저마다 바로 아래 셋과 560판씩 둔다(위아래로 최대 여섯 상대). 느린 RummySolver의 대국은 168판씩이다. `web`과 강화한 둘의 대결은 프로그램이 똑같은 12차의 2,000판씩을 그대로 쓴다.
+- **계산:** Bradley-Terry 최대우도, 구간은 같은 패 두 판을 한 묶음으로 1,000번 다시 뽑은 95%. 눈금은 우리 웹 AI를 [성적표](../../docs/research/STRENGTH.md)의 2,170점에 고정한다.
+
 ## 11~13차 · 2026-12-31, 상대를 일부러 강하게 만든 대결
 
 공개된 그대로의 AI가 아니므로 이 점수는 다른 표와 섞지 않는다. 우리 쪽은 30일 저녁의 웹 AI다. 방법과 시드는 실행 전에 커밋했다.
