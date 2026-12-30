@@ -35,8 +35,7 @@ impl Bar {
             let (have, mut letters) = (byte(hand, i), vec![]);
             // Any part of the tiles of this number may be laid: both copies of a colour or the first.
             for keep in 0..256 { if keep & !have == 0 && (0..4).all(|c| keep >> (2 * c) & 3 != 2) { letters.push(keep as u8); } }
-            let mut l = Layer { letters, nodes: vec![], slots: vec![0; 2048], known: vec![0; 1 << 16], shift: 16, far: vec![] };
-            if (3..11).contains(&i) { let b = if i < 9 { 19 } else { 18 }; l.known = vec![0; 1 << b]; l.shift = 32 - b as u32; }
+            let l = Layer { letters, nodes: vec![], slots: vec![0; 2048], known: vec![0; 1 << 16], shift: 16, far: vec![] };
             g.layers.push(l);
             for x in 0..8 { let v = [x; 81]; g.id(i, &v); }
         }
@@ -120,6 +119,12 @@ impl Maker {
             let x = l.slots[k] as usize - 1;
             if l.nodes[x * n..(x + 1) * n] == *v { return x as u32; }
             k = (k + 1) & (l.slots.len() - 1);
+        }
+        // A larger table of unions for more nodes; one below 2^16 would lose part of the hash.
+        let most = if (3..9).contains(&i) { 19 } else if (9..11).contains(&i) { 18 } else { 16 };
+        if l.shift > 32 - most && l.known.len() < count * 8 {
+            l.shift = (l.shift - 3).max(32 - most);
+            l.known = vec![0; 1 << (32 - l.shift)];
         }
         self.size += n;
         self.room = self.room.saturating_sub(4 + n / 2 + if count >= 1 << 16 { 60 + 2 * n } else { 0 });
