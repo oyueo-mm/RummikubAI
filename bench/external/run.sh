@@ -3,12 +3,13 @@
 # Needs: the weights (AGENTS.md), core built with `cargo build --release --bin versus`, the repositories below cloned into
 # $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild;
 # for the opponents of round 5 also python with pydantic, torch and ortools.
+# Round 10 needs setup_solvers.sh instead.
 # Every round has its own seeds and agent, committed before it ran. Never reuse a round's seeds
 # for another model; add a round. Checks and screening used 70000000-70059999.
 set -e
 cd "$(dirname "$0")/../../core"
 EXT=${EXT:-/home/claude/ext} PY=${PY:-/home/claude/venv/bin/python} ESBUILD=${ESBUILD:-/home/claude/tools/node_modules/esbuild}
-OUT=${OUT:-/tmp/versus}
+OUT=${OUT:-/tmp/versus} TOOLS=${TOOLS:-/opt/versus/tools}
 case ${ROUND:-9} in
   1) agent=net:weights/value.bin base=71000000 ;;        # r2l60
   2) agent=safe:weights/value.bin:64:8 base=73000000 ;;  # r2l60 with the go-out check
@@ -19,6 +20,7 @@ case ${ROUND:-9} in
   7) agent=safe:weights/value.bin:64:8:8 base=78000000 ;; # the same as round 6, against the AIs of round 5
   8) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=94000000 ;; # mean of ten networks and the prover of 0a5d50d, against the AIs of round 4 and the bots of this repository
   9) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=95000000 ;; # the same as round 8, against the AIs of round 5
+  10) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=96000000 ;; # the web AI of 30 December, evening, against one-turn solvers
   0) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=70050000 ;; # checks, with PAIRS=2
   *) echo "unknown round" >&2; exit 1 ;;
 esac
@@ -28,6 +30,7 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-master"
 marcos="ext:$PY -I ../bench/external/marcospt.py $EXT/MarcosPTProenca_rummikub"
 bots="ext:node ../bench/external/table_bots.mjs"
+solvers="ext:$TOOLS/solvers/bin/python -W ignore -I ../bench/external/move_solvers.py"
 failed=
 for name; do
   quick=
@@ -54,6 +57,12 @@ for name; do
     luvagu)      b="$bots luvagu $EXT/luvagu_rummikub-online 5"; n="200 200 610000" ;;
     kenequirosm) b="$bots kenequirosm $EXT/KeneQuirosM_Rummikub hard $ESBUILD"; n="200 200 620000" ;;
     monash)      b="ext:$PY -I ../bench/external/monash.py $EXT/MonashDeepNeuron_Rummikub-Simulation-with-RL"; n="100 100 630000" ;;
+    # Solvers of one turn, for round 10 (setup_solvers.sh).
+    gregorias)   b="$solvers gregorias $TOOLS/gregorias"; n="500 500 0" ;;
+    ollie-tiles) b="$solvers ollie $EXT/Ollie-Hooper_RummikubSolver tiles"; n="500 500 10000" ;;
+    ollie-value) b="$solvers ollie $EXT/Ollie-Hooper_RummikubSolver value"; n="500 500 20000" ;;
+    rostskadat)  b="$solvers rostskadat $EXT/rostskadat_rummikub all-in"; n="200 200 30000" ;;
+    nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5"; n="50 50 40000" ;;
     # The bots of this repository.
     greedy)      b=greedy;  n="1000 1000 640000" ;;
     hoarder)     b=hoarder; n="1000 1000 650000" ;;

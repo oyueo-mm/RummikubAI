@@ -1,0 +1,12 @@
+cabal-version: 2.4
+name: gregorias
+version: 0
+-- `src` is a link to the src/ of the outside repository.
+executable gregorias
+  main-is: Main.hs
+  ghc-options: -O2 -threaded
+  hs-source-dirs: ., src
+  other-modules: Closed.Extra Combinatorics Data.DefaultHashMap.Strict Game.Core Game.Set Game.TileCountArray Solver
+  build-depends: base, array, closed, containers, extra, glpk-hs, mtl, relude, text, transformers, unordered-containers
+  default-language: GHC2021
+  default-extensions: DataKinds DerivingStrategies DerivingVia DuplicateRecordFields FunctionalDependencies GADTs LambdaCase MultiWayIf NoImplicitPrelude OverloadedLabels OverloadedRecordDot OverloadedStrings QuasiQuotes TypeFamilies TypeOperators
