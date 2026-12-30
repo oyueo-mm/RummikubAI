@@ -1347,3 +1347,10 @@ Elo 2170 ±11 (고정 상대 4종)
 Miser 상대 84.9% [82.7, 87.2] · 800판 · 한 수 346ms
 필승 전환율 100.0% [100.0, 100.0]
 한 판의 실수 크기 +2.26%p ±0.45 (등록 전 +0.78 ±0.24, 더미 30장 초과 +0.23 ±0.09, 30장 이하 +1.25 ±0.37)
+
+외부 AI 10차 (ROUND=10, 2026-12-30)
+gregorias: games 1000 score 99.90% 95% CI [99.70,100.10] (pairs) ms/move 21.7 / 40.0 max 5358 / 169 ends out 1000 count 0 cap 0
+ollie-tiles: games 1000 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 20.9 / 8.6 max 3161 / 490 ends out 1000 count 0 cap 0
+ollie-value: games 1000 score 99.90% 95% CI [99.70,100.10] (pairs) ms/move 21.9 / 10.0 max 704 / 376 ends out 1000 count 0 cap 0
+rostskadat: games 400 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 29.1 / 0.5 max 3868 / 259 ends out 395 count 5 cap 0
+nachogoro: games 100 score 100.00% 95% CI [100.00,100.00] (pairs) ms/move 21.0 / 419.3 max 1645 / 10060 ends out 98 count 2 cap 0
