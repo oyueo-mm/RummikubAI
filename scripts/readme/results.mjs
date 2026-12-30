@@ -1,29 +1,36 @@
 // docs/readme/results.json으로 README의 성능 차트와 표를 다시 만든다.
-import {fill,line,read,rect,save,text} from './art.mjs';
+import {fill,measure,read,rect,save,text} from './art.mjs';
 const {groups,updated}=JSON.parse(read('docs/readme/results.json')),pct=x=>x.toFixed(1)+'%',count=n=>n.toLocaleString('en-US')+'판';
-const open=r=>r.low<=50&&r.high>=50; // 구간이 50%를 포함하면 우열을 말하지 않는다.
-const rows=groups.flatMap(g=>g.rows),from=rows.some(r=>r.low<50)?0:50;
+// 무승부는 반 판으로 센다. lost가 있으면 반올림하지 않은 실제 값이다.
+const lost=r=>r.lost??(100-r.score)*r.games/100,perfect=r=>lost(r)===0;
+const rows=groups.flatMap(g=>g.rows),COLS=50,LOSS={light:'#e0483a',dark:'#e8604e'};
 
-const picture=save('results','Value Net의 점수율. '+rows.map(r=>`${r.name} 상대 ${pct(r.score)}`).join(', '),({c,mobile:m,width})=>{
-  const pad=m?18:28,left=m?pad:300,right=width-pad-(m?0:150),step=m?68:46,x=v=>left+(right-left)*(v-from)/(100-from);let y=m?36:44,body='',i=0;
-  body+=text(pad,y,'Value Net의 점수율',{fill:c.ink,size:m?17:19,weight:700});y+=m?14:10;
+/** 점수율이 98~100%에 몰려 막대로는 차이가 안 보인다. 100판을 타일 100개로 놓고 내준 판만 색을 바꾼다. 전승한 상대는 한데 모은다. */
+const picture=save('results','Value Net이 100판을 두면 이기는 판. '+rows.map(r=>`${r.name} 상대 ${pct(r.score)}`).join(', '),({c,theme,mobile:m,width})=>{
+  const pad=m?18:28,left=m?pad:236,right=width-pad-(m?0:128),pitch=(right-left)/COLS,gap=m?1.5:2,w=pitch-gap,h=w*1.3,loss=LOSS[theme];let y=m?38:48,body='',i=0;
+  const cell=(k,fill,part=1)=>rect((COLS-1-(k>>1))*pitch+w*(1-part),(k&1)*(h+gap),w*part,h,part<1?0:w*.22,fill); // 오른쪽 끝부터 센다.
+  const board=`<defs><g id="t">${Array.from({length:2*COLS},(_,k)=>cell(k,c.mark)).join('')}</g></defs>`;
+  body+=text(pad,y,'100판을 두면 몇 판을 이길까',{fill:c.ink,size:m?19:22,weight:800});y+=m?26:28;
+  for(const [color,label,x] of [[c.mark,'이긴 판',pad],[loss,'내준 판',pad+72]])body+=rect(x,y-11,9.5,12.4,2,color)+text(x+15,y,label,{fill:c.sub,size:13});
   for(const group of groups){
-    y+=m?24:26;body+=text(pad,y,group.title,{fill:c.sub,size:14,weight:600});y+=m?10:12;
-    for(const r of group.rows){
-      const mid=y+(m?54:step/2),color=open(r)?c.muted:c.mark,textY=m?y+22:mid,start=Math.min(x(50),x(r.score));
-      body+=m?text(pad,textY,r.name,{fill:c.ink,size:16,weight:700})+text(pad,textY+17,r.about,{fill:c.sub,size:12}):text(pad,mid-3,r.name,{fill:c.ink,size:16,weight:700})+text(pad,mid+15,r.about,{fill:c.sub,size:13});
-      body+=rect(left,mid-5,right-left,10,5,c.soft)+rect(start,mid-5,Math.abs(x(r.score)-x(50)),10,5,color,` class="b" style="animation-delay:${(.06*i).toFixed(2)}s"`);
-      // 95% 신뢰구간
-      body+=line(x(r.low),mid,x(r.high),mid,c.ink,2)+[r.low,r.high].map(v=>line(x(v),mid-8,x(v),mid+8,c.ink,2)).join('');
-      body+=text(width-pad,m?textY:mid+3,pct(r.score),{fill:c.ink,size:m?18:20,weight:800,anchor:'end'})+(open(r)?text(width-pad-(m?70:76),m?textY:mid+3,'우열 불분명',{fill:c.sub,size:13,anchor:'end'}):'');
-      if(!m)body+=text(width-pad,mid+20,`${r.low.toFixed(1)}–${pct(r.high)}`,{fill:c.sub,size:12,anchor:'end'});else body+=text(width-pad,textY+17,`${r.low.toFixed(1)}–${pct(r.high)}`,{fill:c.sub,size:12,anchor:'end'});
-      y+=step;i++;
+    y+=m?36:40;body+=text(pad,y,group.title,{fill:c.sub,size:14,weight:700});y+=m?6:8;
+    for(const r of group.rows.filter(r=>!perfect(r)).sort((a,b)=>a.score-b.score)){
+      const top=m?y+30:y+10,base=m?y+20:y+22,miss=100*lost(r)/r.games,ci=`${r.low.toFixed(1)}–${pct(r.high)}`;
+      body+=text(pad,base,r.name,{fill:c.ink,size:16,weight:700})+(m?text(pad+measure(r.name,16,700)+7,base,r.about,{fill:c.sub,size:12}):text(pad,base+17,r.about,{fill:c.sub,size:13}));
+      body+=`<g transform="translate(${left} ${top})"><use href="#t"/><g class="l" style="animation-delay:${(.2+.08*i++).toFixed(2)}s">${Array.from({length:Math.ceil(miss)},(_,k)=>cell(k,loss,Math.min(1,miss-k))).join('')}</g></g>`;
+      body+=text(width-pad,m?base:base+1,pct(r.score),{fill:c.ink,size:m?18:21,weight:800,anchor:'end'})+(m?'':text(width-pad,base+18,ci,{fill:c.sub,size:12,anchor:'end'}));
+      y+=m?66:50;
     }
+    const all=group.rows.filter(perfect);if(!all.length)continue;
+    // 전승: 타일 100개가 모두 같으므로 이름과 전적만 적는다.
+    const cols=m?1:2,cw=(width-2*pad-(cols-1)*12)/cols,ch=m?34:46;y+=m?18:20;
+    body+=text(pad,y+4,`한 판도 안 진 상대${all.length>1?` ${all.length}종`:''}`,{fill:c.ink,size:m?16:17,weight:800});y+=16;
+    all.forEach((r,k)=>{const x=pad+(k%cols)*(cw+12),t=y+Math.floor(k/cols)*(ch+8),mid=t+ch/2,w=k===all.length-1&&k%cols===0?width-2*pad:cw; // 혼자 남은 마지막 칸은 줄을 채운다.
+      body+=rect(x,t,w,ch,10,c.soft)+text(x+14,mid+5,r.name,{fill:c.ink,size:15,weight:700})+text(x+14+measure(r.name,15,700)+8,mid+5,r.about,{fill:c.sub,size:12})+text(x+w-14,mid+5,`${r.games}전 전승`,{fill:c.ink,size:14,weight:700,anchor:'end'});});
+    y+=Math.ceil(all.length/cols)*(ch+8)-8;
   }
-  y+=18;
-  for(const v of from?[50,75,100]:[0,50,100])body+=text(x(v),y,v===50?'50% (대등)':v+'%',{fill:c.sub,size:13,anchor:v===from?'start':v===100?'end':'middle'});
-  y+=m?18:24;
-  return{height:y,css:'.b{transform-box:fill-box;transform-origin:0 50%;animation:b .9s cubic-bezier(.2,.8,.3,1) both}@keyframes b{from{transform:scaleX(0)}}',body:rect(.5,.5,width-1,y-1,16,c.card,` stroke="${c.edge}"`)+body};
+  y+=m?20:26;
+  return{height:y,css:'.l{animation:l .5s ease-out both}@keyframes l{from{opacity:0}}',body:board+rect(.5,.5,width-1,y-1,16,c.card,` stroke="${c.edge}"`)+body};
 });
 
 const table=g=>`**${g.title}**\n\n| 상대 | 점수율 | 95% 신뢰구간 | 대국 수 | 수당 평균 시간 (Value Net / 상대) |\n| --- | ---: | ---: | ---: | ---: |\n${g.rows.map(r=>`| ${r.name} | ${pct(r.score)} | ${r.low.toFixed(1)}–${pct(r.high)} | ${count(r.games)} | ${r.time} |`).join('\n')}\n\n${g.source}`;

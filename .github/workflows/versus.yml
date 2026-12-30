@@ -1,0 +1,59 @@
+name: Outside AIs
+# Our web AI against programs written by other people (bench/external). Runs only when the experiment file is edited, or by hand.
+on:
+  push:
+    branches: ['claude/project-thread-n5y54r', 'research/**']
+    paths: ['core/experiments/versus.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+      parallel: ${{ steps.read.outputs.parallel }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - id: read
+        run: |
+          echo "jobs=$(jq -c .jobs core/experiments/versus.json)" >> "$GITHUB_OUTPUT"
+          echo "parallel=$(jq -r .parallel core/experiments/versus.json)" >> "$GITHUB_OUTPUT"
+  versus:
+    needs: plan
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }} # leave runner slots for CI and Pages
+      matrix:
+        j: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    env:
+      EXT: /opt/versus/ext
+      TOOLS: /opt/versus/tools
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - run: sudo mkdir -p /opt/versus && sudo chown "$USER" /opt/versus && sh bench/external/setup.sh
+      - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin versus
+      - env:
+          WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}
+        run: sh scripts/harness/weights.sh
+      # The outside programs get no network, no variables of this job and a user without rights. What they print is not shown.
+      - env:
+          ROUND: ${{ matrix.j.round }}
+          SHARD: ${{ matrix.j.shard }}
+          NAMES: ${{ matrix.j.names }}
+        run: |
+          sudo useradd -m bot && sudo mkdir -p /opt/versus/out && sudo chown bot /opt/versus/out && chmod o+x "$HOME"
+          sudo unshare -n setpriv --reuid=bot --regid=bot --clear-groups env -i PATH="$PATH" HOME=/home/bot ROUND="$ROUND" SHARD="$SHARD" \
+            EXT="$EXT" PY="$TOOLS/venv/bin/python" ESBUILD="$TOOLS/node_modules/esbuild" OUT=/opt/versus/out \
+            sh bench/external/run.sh $NAMES > /opt/versus/log 2>&1 || { tail -c 1500 /opt/versus/log; exit 1; }
+      - if: always()
+        env:
+          SHARD: ${{ matrix.j.shard }}
+        run: |
+          cd /opt/versus && mkdir -p "pack/${SHARD%/*}" && cp -r out/round* "pack/${SHARD%/*}/"
+          echo PACKED; tar cJ pack | base64; echo END
