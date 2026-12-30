@@ -72,7 +72,7 @@ look() {
     nachogoro-long) b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 120 2>>$OUT/nachogoro-long.err"; n="200 200 50000" ;;
     # Adaptive Hoarder made stronger (core/src/rival.rs).
     strong:*)    b=$1; n="200 200 0"; [ "$ROUND" != 12 ] || n="1000 1000 0" ;;
-    nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5"; n="50 50 40000" ;;
+    nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5 2>>$OUT/nachogoro.err"; n="50 50 40000" ;;
     # Names for the Elo table: our web AI, and the two opponents of round 12.
     web)         b=$agent; n="0 0 0" ;;
     rival-late)  b=strong:open=40,prove=1000000,extra=16000000; n="0 0 0" ;;

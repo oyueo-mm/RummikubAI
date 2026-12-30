@@ -13,9 +13,10 @@ import numpy as np
 TOP = ["rival-late", "rival-prove", "web", "adaptive-hoarder"]
 REST = ["lab-hoarder", "greedy", "hoarder99", "tactician99", "tactician", "m5", "lab-hybrid", "luvagu", "kenequirosm",
         "marcos-saver", "marcos-net", "marcos-pimc", "monash", "rummi-online", "filiphalys02", "gregorias",
-        "ollie-tiles", "ollie-value", "rostskadat", "nachogoro-long"]
-MACHINES = 14
-SLOW = "nachogoro-long"
+        "ollie-tiles", "ollie-value", "rostskadat", "nachogoro"]
+SHARDS = 14
+PARALLEL = 8  # the thread that opens later needs the other 8 of our 16 machines
+SLOW = "nachogoro"
 KNOWN = {"web~rival-late", "web~rival-prove"}  # round 12 played these with the same three programs, 2,000 games each
 WEB = 2170  # our web AI on the scale of docs/research/STRENGTH.md
 
@@ -64,17 +65,18 @@ def plan(rnd, dirs):
     if rnd == 0:
         matches = [f"{n}~greedy@1@{9900 + i}" for i, n in enumerate(TOP[1:] + REST) if n != "greedy"]
     elif rnd == 14:
-        pairs = [(n, r) for r in ("greedy", "lab-hoarder") for n in REST if n not in ("greedy", r)]
-        matches = [f"{a}~{b}@56@{1000 * i}" for i, (a, b) in enumerate(pairs)]
+        pairs = [(n, r) for r in ("greedy", "lab-hoarder") for n in REST if n not in ("greedy", r, SLOW)] + [(SLOW, "greedy")]
+        matches = [f"{a}~{b}@{14 if SLOW == a else 56}@{1000 * i}" for i, (a, b) in enumerate(pairs)]
     else:
         # In order of the screening, everyone meets the next three below. The four of TOP come first.
         s = scores(read(dirs))
         order = TOP + sorted(REST, key=lambda n: -s[n])
         pairs = [(order[i], order[j]) for i in range(len(order)) for j in range(i + 1, min(i + 4, len(order)))]
         pairs = [p for p in pairs if not {"~".join(p), "~".join(p[::-1])} & KNOWN]
-        matches = [f"{a}~{b}@{84 if SLOW in (a, b) else 280}@{1000 * i}" for i, (a, b) in enumerate(pairs)]
-    shards = 1 if rnd == 0 else MACHINES
-    json.dump({"parallel": MACHINES, "jobs": [{"round": rnd, "names": " ".join(matches), "shard": f"{k}/{shards}"}
+        matches = [f"{a}~{b}@{28 if SLOW in (a, b) else 280}@{1000 * i}" for i, (a, b) in enumerate(pairs)]
+        matches.sort(key=lambda m: SLOW in m)
+    shards = 1 if rnd == 0 else SHARDS
+    json.dump({"parallel": PARALLEL, "jobs": [{"round": rnd, "names": " ".join(matches), "shard": f"{k}/{shards}"}
                                               for k in range(shards)]}, sys.stdout, indent=1)
     print()
 

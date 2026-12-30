@@ -1,10 +1,75 @@
 {
- "parallel": 14,
+ "parallel": 8,
  "jobs": [
   {
-   "round": 0,
-   "names": "rival-prove~greedy@1@9900 web~greedy@1@9901 adaptive-hoarder~greedy@1@9902 lab-hoarder~greedy@1@9903 hoarder99~greedy@1@9905 tactician99~greedy@1@9906 tactician~greedy@1@9907 m5~greedy@1@9908 lab-hybrid~greedy@1@9909 luvagu~greedy@1@9910 kenequirosm~greedy@1@9911 marcos-saver~greedy@1@9912 marcos-net~greedy@1@9913 marcos-pimc~greedy@1@9914 monash~greedy@1@9915 rummi-online~greedy@1@9916 filiphalys02~greedy@1@9917 gregorias~greedy@1@9918 ollie-tiles~greedy@1@9919 ollie-value~greedy@1@9920 rostskadat~greedy@1@9921 nachogoro-long~greedy@1@9922",
-   "shard": "0/1"
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "0/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "1/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "2/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "3/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "4/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "5/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "6/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "7/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "8/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "9/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "10/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "11/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "12/14"
+  },
+  {
+   "round": 14,
+   "names": "lab-hoarder~greedy@56@0 hoarder99~greedy@56@1000 tactician99~greedy@56@2000 tactician~greedy@56@3000 m5~greedy@56@4000 lab-hybrid~greedy@56@5000 luvagu~greedy@56@6000 kenequirosm~greedy@56@7000 marcos-saver~greedy@56@8000 marcos-net~greedy@56@9000 marcos-pimc~greedy@56@10000 monash~greedy@56@11000 rummi-online~greedy@56@12000 filiphalys02~greedy@56@13000 gregorias~greedy@56@14000 ollie-tiles~greedy@56@15000 ollie-value~greedy@56@16000 rostskadat~greedy@56@17000 hoarder99~lab-hoarder@56@18000 tactician99~lab-hoarder@56@19000 tactician~lab-hoarder@56@20000 m5~lab-hoarder@56@21000 lab-hybrid~lab-hoarder@56@22000 luvagu~lab-hoarder@56@23000 kenequirosm~lab-hoarder@56@24000 marcos-saver~lab-hoarder@56@25000 marcos-net~lab-hoarder@56@26000 marcos-pimc~lab-hoarder@56@27000 monash~lab-hoarder@56@28000 rummi-online~lab-hoarder@56@29000 filiphalys02~lab-hoarder@56@30000 gregorias~lab-hoarder@56@31000 ollie-tiles~lab-hoarder@56@32000 ollie-value~lab-hoarder@56@33000 rostskadat~lab-hoarder@56@34000 nachogoro~greedy@14@35000",
+   "shard": "13/14"
   }
  ]
 }
