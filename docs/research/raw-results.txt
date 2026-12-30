@@ -1285,3 +1285,14 @@ train (r6pool, core/weights/value.bin, greedy,hoarder,patient, 0.5, 36000000000,
   prove:weights/value.bin:5-2:300000:1000000:8000000 vs tactician99: games 200 score 97.50% 95% CI [95.35,99.65] (pairs) ms/move 26.9 / 2.2 max 3876 / 1522 ends out 200 count 0 cap 0
   prove:weights/value.bin:5-2:300000:1000000:8000000 vs tactician99: games 200 score 98.50% 95% CI [96.82,100.18] (pairs) ms/move 22.6 / 2.0 max 3319 / 1073 ends out 200 count 0 cap 0
 # 웹 엔진 value-net vs strategic-plus, bench/matchup.mjs, 시드 69001000 69001100 69001200 69001300, 각 100판: 100-0 네 번
+
+# 성적표, 12월 30일 아침의 웹 (prove:weights/value.bin:5-2:300000:1000000:8000000), run 52622978991, 시드 88310000~
+
+Elo 2160 ±11 (고정 상대 4종)
+6차 상대 72.3% [69.5, 75.2] · 800판 · 한 수 248ms
+14차 상대 69.9% [67.4, 72.5] · 800판 · 한 수 193ms
+12월 26일의 웹 상대 68.8% [66.0, 71.5] · 800판 · 한 수 281ms
+12월 28일의 웹 상대 62.2% [59.5, 64.9] · 800판 · 한 수 269ms
+Miser 상대 86.5% [84.5, 88.5] · 800판 · 한 수 351ms
+필승 전환율 99.9% [99.6, 100.1]
+한 판의 실수 크기 +2.26%p ±0.45 (등록 전 +0.78 ±0.24, 더미 30장 초과 +0.23 ±0.09, 30장 이하 +1.25 ±0.37)
