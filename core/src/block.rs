@@ -238,6 +238,7 @@ impl Maker {
         l.cost.push(NEVER);
         l.slots[k] = l.states.len() as u32;
         l.base.push(l.cells.len() as u32);
+        if l.cells.len() > FULL / 2 { self.room = 0; }
         if i < 13 { l.cells.extend(self.layers[i].letters.iter().map(|_| (SURE + 1, 0))); }
         // After the last number nothing is open and only the jokers count.
         l.sure.push(if i < 13 { 2 } else { (s >> 48 <= self.need) as u8 });
