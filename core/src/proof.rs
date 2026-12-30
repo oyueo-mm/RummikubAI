@@ -63,7 +63,7 @@ const MANY: usize = 1 << 18;
 #[derive(Clone, Copy, Default)]
 struct Bad { hand: Bits, foe: Bits, node: u32, set: u32, id: u32, room: i32 }
 #[derive(Clone, Copy, Default)]
-struct Low { hand: Bits, node: u32, id: u32, least: i32 }
+struct Low { hand: Bits, node: u32, id: u32, least: i32, room: i32 }
 /// The search for one hand to keep.
 struct Walk { side: usize, id: u32, hand: Bits, foe: Bits, goal: Goal, /// points: those up to `from` have been tried
     from: i32, cap: i32, jokers: u32, legal: usize, found: Option<Bits> }
@@ -138,7 +138,7 @@ impl Prover {
             self.legal = Steps::trimmed(!loose);
             self.loose = loose;
             self.bad = vec![Bad::default(); 1 << 17];
-            self.low = vec![Low::default(); 1 << 16];
+            self.low = vec![Low::default(); 1 << 18];
         }
         for i in 0..2 { if part(self, a, i) && part(self, f, 1 - i) { return i; } }
         let side = if part(self, a, 1) || part(self, f, 0) { 1 } else { 0 };
@@ -187,7 +187,7 @@ impl Prover {
         }
         let bar = self.bars[side].0.clone();
         let id = self.bars[side].1;
-        let mut w = Walk { side, id, hand, foe, goal, from: -1, cap: self.least(&bar, id, hand, 0, bar.root), jokers: 2 - byte(foe, 13).count_ones(), legal: 0, found: None };
+        let mut w = Walk { side, id, hand, foe, goal, from: -1, cap: floor, jokers: 2 - byte(foe, 13).count_ones(), legal: 0, found: None };
         if self.budget == 0 { return None; }
         while w.cap <= top {
             let next = self.walk(&bar, &mut w, 0, bar.root, byte(foe, 13).count_ones(), 0, 0);
@@ -212,24 +212,26 @@ impl Prover {
         last.truncate(47);
         last.insert(0, r);
     }
-    /// The fewest points with which a part of `hand`, the tiles from number `i` on, blocks after what led to node `x` of diagram `id`.
-    fn least(&mut self, b: &Bar, id: u32, hand: Bits, i: usize, x: u32) -> i32 {
+    /// The fewest points with which a part of `hand`, the tiles from number `i` on, blocks after what led to node `x` of diagram `id`;
+    /// when that is more than `room`, only some number above `room` that it is not below.
+    fn least(&mut self, b: &Bar, id: u32, hand: Bits, i: usize, x: u32, room: i32) -> i32 {
         let all = b.least[i][x as usize];
-        if hand == b.hand >> (8 * i) { return all; }
-        let at = (Mix::of(&[hand as u64, (hand >> 64) as u64, (x as u64) << 32 | (id as u64) << 4 | i as u64]) >> 48) as usize;
+        if all > room || hand == b.hand >> (8 * i) { return all; }
+        let at = (Mix::of(&[hand as u64, (hand >> 64) as u64, (x as u64) << 32 | (id as u64) << 4 | i as u64]) >> 46) as usize;
         let l = &self.low[at];
-        if l.hand == hand && l.node == x && l.id == id << 4 | i as u32 { return l.least; }
+        if l.hand == hand && l.node == x && l.id == id << 4 | i as u32 && (l.least > room || l.least <= l.room) { return l.least; }
         self.budget = self.budget.saturating_sub(1);
         if self.budget == 0 { return NEVER; } // means nothing: whoever asks looks at the budget too
         let (have, mut best) = (hand as usize & 255, NEVER);
         for a in b.arcs(i, x) {
             if a.least >= best { break; }
+            if a.least > room { best = a.least; break; }
             if a.keep as usize & !have != 0 { continue; }
-            best = best.min(if i == 13 { a.points } else { a.points + self.least(b, id, hand >> 8, i + 1, a.to) });
+            best = best.min(if i == 13 { a.points } else { a.points + self.least(b, id, hand >> 8, i + 1, a.to, room.min(best - 1) - a.points) });
             if best == all { break; }
         }
         if self.budget == 0 { return NEVER; }
-        self.low[at] = Low { hand, node: x, id: id << 4 | i as u32, least: best };
+        self.low[at] = Low { hand, node: x, id: id << 4 | i as u32, least: best, room };
         best
     }
     /// Goes through the parts that block, node by node, and leaves those that cannot be legal or have too many points.
@@ -241,7 +243,7 @@ impl Prover {
         let at = (Mix::of(&[hand as u64, foe as u64, (z as u64) << 32 | x as u64, id as u64]) >> 47) as usize;
         let known = &self.bad[at];
         if known.id == id && known.node == x && known.set == z && known.room >= room && known.foe == foe && hand & !known.hand == 0 { return points + known.room + 1; }
-        if i < 12 { let least = self.least(b, w.id, hand, i, x); if least > room { return points + least; } }
+        if i < 12 { let least = self.least(b, w.id, hand, i, x, room); if least > room { return points + least; } }
         let (legal, mut next) = (w.legal, points + NEVER);
         for a in b.arcs(i, x) {
             if a.least > room { next = next.min(points + a.least); break; }
