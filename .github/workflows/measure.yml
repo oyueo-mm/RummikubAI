@@ -4,7 +4,7 @@ name: Measure strength
 # `sets_run`: positions that an earlier run has collected, put together as core/in/end.txt and core/in/mid.txt.
 on:
   push:
-    branches: ['claude/project-thread-t1svsv', 'claude/project-thread-5qeya4', 'research/measure-**']
+    branches: ['claude/project-thread-t1svsv', 'claude/project-thread-5qeya4', 'claude/project-thread-sp0yc8', 'research/measure-**']
     paths: ['core/experiments/measure.json']
 permissions:
   contents: read

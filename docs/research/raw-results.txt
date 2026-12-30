@@ -1296,3 +1296,43 @@ Elo 2160 ±11 (고정 상대 4종)
 Miser 상대 86.5% [84.5, 88.5] · 800판 · 한 수 351ms
 필승 전환율 99.9% [99.6, 100.1]
 한 판의 실수 크기 +2.26%p ±0.45 (등록 전 +0.78 ±0.24, 더미 30장 초과 +0.23 ±0.09, 30장 이하 +1.25 ±0.37)
+
+# 더 빠른 결정 그래프 증명기, 선별 (run 52694747909)
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.25% 95% CI [49.59,56.91] (pairs) ms/move 245.780 / 279.234 turns 131.5 A-holds/game 44.70
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.75% 95% CI [51.58,57.92] (pairs) ms/move 255.838 / 293.688 turns 134.1 A-holds/game 45.60
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.50% 95% CI [50.47,54.53] (pairs) ms/move 249.268 / 277.505 turns 132.4 A-holds/game 45.13
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.75% 95% CI [50.79,54.71] (pairs) ms/move 191.204 / 216.180 turns 131.7 A-holds/game 44.90
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 55.25% 95% CI [52.44,58.06] (pairs) ms/move 267.037 / 312.030 turns 134.9 A-holds/game 46.19
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.75% 95% CI [50.25,55.25] (pairs) ms/move 239.721 / 273.467 turns 132.8 A-holds/game 45.45
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.00% 95% CI [51.52,56.48] (pairs) ms/move 207.370 / 238.080 turns 134.8 A-holds/game 45.48
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.00% 95% CI [50.77,55.23] (pairs) ms/move 184.484 / 208.695 turns 130.6 A-holds/game 44.92
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.50% 95% CI [49.94,55.06] (pairs) ms/move 222.972 / 258.326 turns 129.1 A-holds/game 44.70
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 51.25% 95% CI [49.36,53.14] (pairs) ms/move 250.024 / 291.429 turns 132.5 A-holds/game 45.52
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.25% 95% CI [50.27,54.23] (pairs) ms/move 262.126 / 295.063 turns 131.2 A-holds/game 44.89
+  prove:weights/value.bin:5-2:300000:1000000:12000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 55.25% 95% CI [52.35,58.15] (pairs) ms/move 254.632 / 302.211 turns 134.7 A-holds/game 45.92
+
+# 더 빠른 결정 그래프 증명기, 확정 (run 52700887055)
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.50% 95% CI [50.04,54.96] (pairs) ms/move 267.401 / 285.173 turns 133.4 A-holds/game 45.33
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 55.75% 95% CI [52.73,58.77] (pairs) ms/move 256.990 / 288.402 turns 128.2 A-holds/game 45.28
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.75% 95% CI [51.02,56.48] (pairs) ms/move 278.709 / 300.809 turns 134.0 A-holds/game 45.34
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.50% 95% CI [51.68,57.32] (pairs) ms/move 265.089 / 298.743 turns 133.3 A-holds/game 46.08
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 55.25% 95% CI [52.27,58.23] (pairs) ms/move 184.821 / 214.669 turns 131.0 A-holds/game 45.31
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.50% 95% CI [51.95,57.05] (pairs) ms/move 270.221 / 294.919 turns 133.4 A-holds/game 45.31
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 51.25% 95% CI [49.12,53.38] (pairs) ms/move 285.159 / 297.199 turns 130.6 A-holds/game 44.06
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.00% 95% CI [51.62,56.38] (pairs) ms/move 266.224 / 290.513 turns 130.0 A-holds/game 44.95
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 51.25% 95% CI [49.79,52.71] (pairs) ms/move 274.463 / 298.301 turns 135.9 A-holds/game 45.64
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.50% 95% CI [51.13,57.87] (pairs) ms/move 261.447 / 283.784 turns 131.1 A-holds/game 45.56
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.25% 95% CI [50.04,54.46] (pairs) ms/move 272.427 / 304.281 turns 130.8 A-holds/game 45.28
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 55.00% 95% CI [51.73,58.27] (pairs) ms/move 258.861 / 288.884 turns 133.1 A-holds/game 46.09
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.25% 95% CI [50.24,56.26] (pairs) ms/move 251.060 / 288.590 turns 130.4 A-holds/game 45.34
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 56.50% 95% CI [53.19,59.81] (pairs) ms/move 259.549 / 303.204 turns 130.3 A-holds/game 45.87
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 51.50% 95% CI [49.68,53.32] (pairs) ms/move 208.230 / 234.104 turns 132.6 A-holds/game 45.67
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.25% 95% CI [50.98,57.52] (pairs) ms/move 268.393 / 297.444 turns 131.3 A-holds/game 44.67
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.00% 95% CI [51.24,56.76] (pairs) ms/move 253.465 / 278.755 turns 128.5 A-holds/game 44.41
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 54.00% 95% CI [50.47,57.53] (pairs) ms/move 288.742 / 312.668 turns 132.3 A-holds/game 45.75
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 49.75% 95% CI [47.60,51.90] (pairs) ms/move 259.248 / 272.287 turns 130.1 A-holds/game 44.67
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.75% 95% CI [51.02,56.48] (pairs) ms/move 280.828 / 307.272 turns 130.8 A-holds/game 45.16
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.75% 95% CI [50.61,56.89] (pairs) ms/move 283.618 / 311.660 turns 133.8 A-holds/game 45.69
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 53.50% 95% CI [50.89,56.11] (pairs) ms/move 277.274 / 313.215 turns 133.2 A-holds/game 45.53
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.00% 95% CI [49.42,54.58] (pairs) ms/move 282.849 / 303.618 turns 133.0 A-holds/game 45.38
+  prove:weights/value.bin:5-2:300000:1000000:16000000 vs was:weights/value.bin:5-2:300000:1000000:8000000: games 200 score 52.75% 95% CI [50.56,54.94] (pairs) ms/move 207.063 / 234.409 turns 135.0 A-holds/game 45.78

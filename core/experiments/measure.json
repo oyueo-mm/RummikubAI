@@ -1,47 +1,47 @@
 {
-  "note": "Report card of prove:weights/value.bin:5-2:300000:1000000:8000000",
-  "parallel": 4,
+  "note": "Report card of prove:weights/value.bin:5-2:300000:1000000:16000000",
+  "parallel": 7,
   "jobs": [
     {
       "name": "r6",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 old:weights/r6pool.bin 400 88310000"
+        "arena prove:weights/value.bin:5-2:300000:1000000:16000000 old:weights/r6pool.bin 400 88315000"
       ]
     },
     {
       "name": "r14",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 old:pool/r14fleet.bin 400 88311000"
+        "arena prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/r14fleet.bin 400 88316000"
       ]
     },
     {
       "name": "web26",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 old:pool/ship3.bin 400 88312000"
+        "arena prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/ship3.bin 400 88317000"
       ]
     },
     {
       "name": "web28",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 web19:pool/web19.bin:5-2:300000 400 88313000"
+        "arena prove:weights/value.bin:5-2:300000:1000000:16000000 web19:pool/web19.bin:5-2:300000 400 88318000"
       ]
     },
     {
       "name": "miser",
       "args": [
-        "arena prove:weights/value.bin:5-2:300000:1000000:8000000 miser 400 88314000"
+        "arena prove:weights/value.bin:5-2:300000:1000000:16000000 miser 400 88319000"
       ]
     },
     {
       "name": "endings",
       "args": [
-        "bench convert bench/endings.txt prove:pool/web19.bin:5-2:300000:3000000 prove:weights/value.bin:5-2:300000:1000000:8000000"
+        "bench convert bench/endings.txt prove:pool/web19.bin:5-2:300000:3000000 prove:weights/value.bin:5-2:300000:1000000:16000000"
       ]
     },
     {
       "name": "decisions",
       "args": [
-        "bench mid bench/decisions.txt out/moves.txt 1 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin web19:pool/web19.bin:5-2:300000 prove:weights/value.bin:5-2:300000:1000000:8000000"
+        "bench mid bench/decisions.txt out/moves.txt 1 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin web19:pool/web19.bin:5-2:300000 prove:weights/value.bin:5-2:300000:1000000:16000000"
       ]
     }
   ]
