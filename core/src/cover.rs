@@ -46,6 +46,12 @@ fn runs() -> &'static Vec<[Vec<u64>; 3]> {
     }).collect())
 }
 
+/// The same without what fewer jokers can do too: where not all jokers have to be used, a state with more used is then no better.
+fn fresh() -> &'static Vec<[Vec<u64>; 3]> {
+    static T: OnceLock<Vec<[Vec<u64>; 3]>> = OnceLock::new();
+    T.get_or_init(|| runs().iter().map(|r| std::array::from_fn(|j| r[j].iter().filter(|p| !r[..j].iter().any(|v| v.contains(p))).copied().collect())).collect())
+}
+
 /// Numbers 1 to 6 and, from the other end, 13 to 7 are done apart and joined.
 const CUT: usize = 6;
 /// Sets of states kept in one table before all are forgotten, about 60 MB.
@@ -53,7 +59,7 @@ const ROOM: usize = 1 << 17;
 /// What a set of states becomes with the tiles of the next number is kept: the same few thousand sets come back all the time.
 /// One of these for each number of jokers that may be used, and one for each that must be.
 #[derive(Default)]
-pub struct Steps { jokers: u64, exact: bool, pub sets: Vec<Vec<u64>>, ids: HashMap<Vec<u64>, u32>, after: Vec<[u32; 81]>, one: HashMap<u64, (u32, u32), BuildHasherDefault<Mix>>, pool: Vec<u64> }
+pub struct Steps { jokers: u64, exact: bool, trim: bool, pub sets: Vec<Vec<u64>>, ids: HashMap<Vec<u64>, u32>, after: Vec<[u32; 81]>, one: HashMap<u64, (u32, u32), BuildHasherDefault<Mix>>, pool: Vec<u64> }
 #[derive(Default)]
 pub struct Cover { kinds: [Steps; 6], /// Work in units of about 0.1 microseconds.
     pub work: usize }
@@ -63,7 +69,7 @@ pub struct Mix(u64);
 impl Mix { pub fn of(v: &[u64]) -> u64 { let mut h = Mix(0); for &x in v { h.write_u64(x); } h.0.wrapping_mul(0x9e37_79b9_7f4a_7c15) } }
 impl Hasher for Mix {
     fn finish(&self) -> u64 { self.0 }
-    fn write(&mut self, _: &[u8]) { unreachable!() }
+    fn write(&mut self, x: &[u8]) { for x in x.chunks(8) { self.write_u64(x.iter().fold(0, |a, &x| a << 8 | x as u64)); } }
     fn write_u8(&mut self, x: u8) { self.write_u64(x as u64); }
     fn write_u128(&mut self, x: u128) { self.write_u64(x as u64); self.write_u64((x >> 64) as u64); }
     fn write_u64(&mut self, x: u64) { let y = (self.0.rotate_left(23) ^ x).wrapping_mul(0x9e37_79b9_7f4a_7c15); self.0 = y ^ y >> 29; }
@@ -71,6 +77,8 @@ impl Hasher for Mix {
 impl Steps {
     /// The first set, number 0, holds the state before the first number.
     pub fn new(jokers: usize, exact: bool) -> Self { let mut k = Steps { jokers: jokers as u64, exact, ..Default::default() }; k.id(vec![START]); k }
+    /// For following one side to the end: states are trimmed, and sets 0 to 2 are the first ones with so many jokers off the table.
+    pub fn trimmed(exact: bool) -> Self { let mut k = Steps { jokers: 2, exact, trim: true, ..Default::default() }; for j in 0..3 { k.id(vec![START + (j << 48)]); } k }
     fn id(&mut self, v: Vec<u64>) -> u32 {
         if let Some(&i) = self.ids.get(&v) { return i; }
         let i = self.sets.len() as u32;
@@ -91,7 +99,8 @@ impl Steps {
             let (l, h) = match self.one.get(&key) {
                 Some(&r) => r,
                 None => {
-                    let r = advance(u, x, self.jokers, self.exact, false);
+                    let mut r = advance(u, x, self.jokers, self.exact, false);
+                    if self.trim { r = r.into_iter().filter_map(trim).collect(); }
                     let at = self.pool.len() as u32;
                     self.pool.extend(&r);
                     let r = (at, self.pool.len() as u32);
@@ -108,6 +117,15 @@ impl Steps {
         t
     }
 }
+/// Two tiles of each colour a number and the jokers left: more runs than there can be tiles for are cut down to that, and a state
+/// that needs more than the jokers left is gone.
+#[inline(always)]
+pub fn trim(t: u64) -> Option<u64> {
+    let left = 2 - (t >> 48);
+    let over = |a: u64, b: u64| { let d = a + H - b; d & (((d & H) >> 3) * 7) };
+    if (over(t >> 16 & M, 0x2222) + over(t & M, 0x2222)).wrapping_mul(0x1111) >> 12 & 15 > left { return None; }
+    Some(t + (over(M - (t >> 32 & M), 0x2222 + left * 0x1111) << 32))
+}
 fn add(v: &mut Vec<u64>, n: u64, exact: bool) {
     let same = |a: u64| !exact || a >> 48 == n >> 48;
     if v.iter().any(|&a| no_worse(a, n) && same(a)) { return; }
@@ -118,24 +136,27 @@ fn add(v: &mut Vec<u64>, n: u64, exact: bool) {
 /// joker: a run of four does without it, and in one of three it can go to the other end.
 pub fn advance(st: u64, x: usize, jokers: u64, exact: bool, later: bool) -> Vec<u64> {
     let mut next = vec![];
+    for j in 0..=jokers - (st >> 48) { step(st, x, j, exact, later, |n| add(&mut next, n, exact)); }
+    next
+}
+/// The same with `j` more jokers used, whatever is no worse than what.
+#[inline(always)]
+pub fn step(st: u64, x: usize, j: u64, exact: bool, later: bool, mut to: impl FnMut(u64)) {
     let (s, r, q, used) = (st & M, st >> 16 & M, M - (st >> 32 & M), st >> 48);
     let have = [x / 27, x / 9 % 3, x / 3 % 3, x % 3].iter().enumerate().fold(0, |a, (c, &n)| a | (n as u64) << (4 * c));
-    for j in 0..=jokers - used {
-        // Short runs need a tile each at the next number: two, or three with the last joker.
-        let cap = 0x2222 + if used + j == 1 { 0x1111 } else { 0 };
-        for &p in &runs()[x][j as usize] {
-            if (p + H - r) & H != H { continue; }
-            // More runs in a colour than there were and than it has tiles.
-            if later && j > 0 && !(q + H - p) & !(have + H - p) & H != 0 { continue; }
-            let d = p + H - q;
-            let new = d & (((d & H) >> 3) * 7);
-            if (cap + H - (new + s)) & H != H { continue; }
-            let e = p + H - cap;
-            let kept = p - (e & (((e & H) >> 3) * 7));
-            add(&mut next, new + ((new + s) << 16) + ((M - kept) << 32) + ((used + j) << 48), exact);
-        }
+    // Short runs need a tile each at the next number: two, or three with the last joker.
+    let cap = 0x2222 + if used + j == 1 { 0x1111 } else { 0 };
+    for &p in &(if exact { runs() } else { fresh() })[x][j as usize] {
+        if (p + H - r) & H != H { continue; }
+        // More runs in a colour than there were and than it has tiles.
+        if later && j > 0 && !(q + H - p) & !(have + H - p) & H != 0 { continue; }
+        let d = p + H - q;
+        let new = d & (((d & H) >> 3) * 7);
+        if (cap + H - (new + s)) & H != H { continue; }
+        let e = p + H - cap;
+        let kept = p - (e & (((e & H) >> 3) * 7));
+        to(new + ((new + s) << 16) + ((M - kept) << 32) + ((used + j) << 48));
     }
-    next
 }
 impl Cover {
     /// The table for up to `jokers`, or for exactly so many.
@@ -172,7 +193,7 @@ fn joins(a: u64, b: u64, jokers: u64) -> bool {
     (a >> 48) + (b >> 48) <= jokers && (qb + H - (a >> 16 & M)) & (qa + H - (b >> 16 & M)) & (qa + H - s) & (qb + H - s) & H == H
 }
 #[inline(always)]
-fn no_worse(a: u64, b: u64) -> bool { ((b | HIGH) - a) & HIGH == HIGH }
+pub fn no_worse(a: u64, b: u64) -> bool { ((b | HIGH) - a) & HIGH == HIGH }
 
 #[cfg(test)]
 mod tests {

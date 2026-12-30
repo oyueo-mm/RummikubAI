@@ -12,7 +12,7 @@ use crate::game::{penalty, total};
 use crate::solver::{Counts, JOKER, NT};
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasherDefault;
-use std::sync::Arc;
+use std::{rc::Rc, sync::Arc};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Goal { Win, Draw }
@@ -63,9 +63,9 @@ const MANY: usize = 1 << 18;
 #[derive(Clone, Copy, Default)]
 struct Bad { hand: Bits, foe: Bits, node: u32, set: u32, id: u32, room: i32 }
 #[derive(Clone, Copy, Default)]
-struct Low { hand: Bits, node: u32, id: u32, least: i32 }
+struct Low { hand: Bits, node: u32, id: u32, least: i32, room: i32 }
 /// The search for one hand to keep.
-struct Walk { side: usize, hand: Bits, foe: Bits, goal: Goal, /// points: those up to `from` have been tried
+struct Walk { side: usize, id: u32, hand: Bits, foe: Bits, goal: Goal, /// points: those up to `from` have been tried
     from: i32, cap: i32, jokers: u32, legal: usize, found: Option<Bits> }
 
 #[derive(Default)]
@@ -84,7 +84,7 @@ pub struct Prover {
     cover: Cover,
     /// One for each player, for the hand in the first question; it serves for every part of that hand. With each: its number, the
     /// work that was not enough to make it, and answers that worked elsewhere, to be tried first.
-    bars: [(Bar, u32, usize, Vec<Bits>); 2],
+    bars: [(Rc<Bar>, u32, usize, Vec<Bits>); 2],
     made: u32,
     /// The tiles on the table so far as sets of states. `loose`: spare jokers always find a place.
     legal: Steps,
@@ -130,18 +130,19 @@ impl Prover {
     fn seat(&mut self, hand: &Counts, foe: &Counts) -> usize {
         let (a, f) = (bits(hand), bits(foe));
         // Where the diagram of a hand did not fit, that of a smaller one may.
-        let part = |p: &Self, x: Bits, i: usize| { let b = &p.bars[i]; b.1 > 0 && x & !b.0.hand == 0 && (x == b.0.hand || !b.0.least.is_empty() || (b.2 == 0 && b.0.hand.count_ones() <= MOST)) };
+        let most = worth(a).min(worth(f));
+        let part = |p: &Self, x: Bits, i: usize| { let b = &p.bars[i]; b.1 > 0 && most <= b.0.most && x & !b.0.hand == 0 && (x == b.0.hand || !b.0.least.is_empty() || (b.2 == 0 && b.0.hand.count_ones() <= MOST)) };
         // Spare jokers find a place when both copies of some tile and four more are on the table, now and with more tiles.
         let loose = hand.iter().zip(foe).take(JOKER).any(|(a, b)| a + b == 0) && total(hand) + total(foe) + 6 <= 104;
         if self.bad.is_empty() || (self.loose && !loose) || self.legal.sets.len() > MANY {
-            self.legal = Steps::new(2, !loose);
+            self.legal = Steps::trimmed(!loose);
             self.loose = loose;
             self.bad = vec![Bad::default(); 1 << 17];
-            self.low = vec![Low::default(); 1 << 16];
+            self.low = vec![Low::default(); 1 << 18];
         }
         for i in 0..2 { if part(self, a, i) && part(self, f, 1 - i) { return i; } }
         let side = if part(self, a, 1) || part(self, f, 0) { 1 } else { 0 };
-        for (x, i) in [(a, side), (f, 1 - side)] { if !part(self, x, i) { self.made += 1; self.bars[i] = (Bar { hand: x, ..Default::default() }, self.made, 0, vec![]); } }
+        for (x, i) in [(a, side), (f, 1 - side)] { if !part(self, x, i) { self.made += 1; self.bars[i] = (Rc::new(Bar { hand: x, most, ..Default::default() }), self.made, 0, vec![]); } }
         side
     }
     /// Makes the diagram when it is needed; without it there is no work left for anything else. Its fewest points with which anything blocks.
@@ -151,7 +152,7 @@ impl Prover {
             if self.budget <= b.2 || b.0.hand.count_ones() > MOST { self.spare += std::mem::take(&mut self.budget); }
             if self.budget == 0 { return None; }
             let given = self.budget;
-            match Bar::new(b.0.hand, &mut self.budget) { Some(x) => b.0 = x, None => { b.2 = given; return None; } }
+            match Bar::new(b.0.hand, b.0.most, &mut self.budget) { Some(x) => b.0 = Rc::new(x), None => { b.2 = given; return None; } }
         }
         Some(b.0.floor())
     }
@@ -161,6 +162,12 @@ impl Prover {
         let win = goal == Goal::Win;
         let top = (worth(hand) - 1).min(worth(foe) - win as i32);
         if top < 0 { return Some(None); }
+        // What worked last, when the other side has nothing cheap enough to answer it with.
+        if deep && !self.bars[1 - side].0.least.is_empty() {
+            if let Some(&r) = self.bars[side].3.first() {
+                if r & !hand == 0 && worth(r) <= top && self.bars[1 - side].0.floor() > worth(r) - !win as i32 && self.lies(r, foe) { return Some(Some(r)); }
+            }
+        }
         let key = (hand, foe, win);
         if let Some(r) = self.known.get(&key) { return Some(*r); }
         let floor = self.floor(side)?;
@@ -178,15 +185,18 @@ impl Prover {
                 match self.overtake(1 - side, foe, r, goal.against(), true) { Some(None) => { self.works(side, key, r); return Some(Some(r)); } None => return None, _ => {} }
             }
         }
-        let mut w = Walk { side, hand, foe, goal, from: -1, cap: self.least(side, hand, 0, self.bars[side].0.root), jokers: 2 - byte(foe, 13).count_ones(), legal: 0, found: None };
+        let bar = self.bars[side].0.clone();
+        let id = self.bars[side].1;
+        let mut w = Walk { side, id, hand, foe, goal, from: -1, cap: floor, jokers: 2 - byte(foe, 13).count_ones(), legal: 0, found: None };
         if self.budget == 0 { return None; }
         while w.cap <= top {
-            self.walk(&mut w, 0, self.bars[side].0.root, 0, 0, 0);
+            let next = self.walk(&bar, &mut w, 0, bar.root, byte(foe, 13).count_ones(), 0, 0);
             if self.budget == 0 { return None; }
             if let Some(r) = w.found { self.works(side, key, r); return Some(Some(r)); }
             if w.cap == top { break; }
             w.from = w.cap;
-            w.cap = top.min(w.cap + 6 + w.cap / 8);
+            if next > top { break; }
+            w.cap = top.min(next.max(w.cap + 6 + w.cap / 8));
         }
         let no = &mut self.sure.entry((foe, win)).or_default().1;
         if no.len() < 64 { no.push(hand); }
@@ -202,70 +212,71 @@ impl Prover {
         last.truncate(47);
         last.insert(0, r);
     }
-    /// The fewest points with which a part of `hand`, the tiles from number `i` on, blocks after what led to node `x`.
-    fn least(&mut self, side: usize, hand: Bits, i: usize, x: u32) -> i32 {
-        let (b, id) = (&self.bars[side].0, self.bars[side].1);
+    /// The fewest points with which a part of `hand`, the tiles from number `i` on, blocks after what led to node `x` of diagram `id`;
+    /// when that is more than `room`, only some number above `room` that it is not below.
+    fn least(&mut self, b: &Bar, id: u32, hand: Bits, i: usize, x: u32, room: i32) -> i32 {
         let all = b.least[i][x as usize];
-        if hand == b.hand >> (8 * i) { return all; }
-        let at = (Mix::of(&[hand as u64, (hand >> 64) as u64, (x as u64) << 32 | (id as u64) << 4 | i as u64]) >> 48) as usize;
+        if all > room || hand == b.hand >> (8 * i) { return all; }
+        let at = (Mix::of(&[hand as u64, (hand >> 64) as u64, (x as u64) << 32 | (id as u64) << 4 | i as u64]) >> 46) as usize;
         let l = &self.low[at];
-        if l.hand == hand && l.node == x && l.id == id << 4 | i as u32 { return l.least; }
+        if l.hand == hand && l.node == x && l.id == id << 4 | i as u32 && (l.least > room || l.least <= l.room) { return l.least; }
         self.budget = self.budget.saturating_sub(1);
         if self.budget == 0 { return NEVER; } // means nothing: whoever asks looks at the budget too
         let (have, mut best) = (hand as usize & 255, NEVER);
-        for k in 0..b.arcs(i, x).len() {
-            let a = self.bars[side].0.arcs(i, x)[k];
+        for a in b.arcs(i, x) {
             if a.least >= best { break; }
+            if a.least > room { best = a.least; break; }
             if a.keep as usize & !have != 0 { continue; }
-            best = best.min(if i == 13 { a.points } else { a.points + self.least(side, hand >> 8, i + 1, a.to) });
+            best = best.min(if i == 13 { a.points } else { a.points + self.least(b, id, hand >> 8, i + 1, a.to, room.min(best - 1) - a.points) });
             if best == all { break; }
         }
         if self.budget == 0 { return NEVER; }
-        self.low[at] = Low { hand, node: x, id: id << 4 | i as u32, least: best };
+        self.low[at] = Low { hand, node: x, id: id << 4 | i as u32, least: best, room };
         best
     }
     /// Goes through the parts that block, node by node, and leaves those that cannot be legal or have too many points.
-    /// `z`: what the tiles on the table so far come to.
-    fn walk(&mut self, w: &mut Walk, i: usize, x: u32, z: u32, points: i32, kept: Bits) {
+    /// `z`: what the tiles on the table so far come to. The answer: no legal part from here on that was left out has fewer points.
+    fn walk(&mut self, b: &Bar, w: &mut Walk, i: usize, x: u32, z: u32, points: i32, kept: Bits) -> i32 {
         self.budget = self.budget.saturating_sub(1);
-        if self.budget == 0 { return; }
-        let (hand, foe, room, id) = (w.hand >> (8 * i), w.foe >> (8 * i), w.cap - points, self.bars[w.side].1 << 4 | i as u32);
+        if self.budget == 0 { return 0; }
+        let (hand, foe, room, id) = (w.hand >> (8 * i), w.foe >> (8 * i), w.cap - points, w.id << 4 | i as u32);
         let at = (Mix::of(&[hand as u64, foe as u64, (z as u64) << 32 | x as u64, id as u64]) >> 47) as usize;
-        let b = &self.bad[at];
-        if b.id == id && b.node == x && b.set == z && b.room >= room && b.foe == foe && hand & !b.hand == 0 { return; }
-        if i < 12 && self.least(w.side, hand, i, x) > room { return; }
-        let legal = w.legal;
-        for k in 0..self.bars[w.side].0.arcs(i, x).len() {
-            let a = self.bars[w.side].0.arcs(i, x)[k];
-            if a.least > room { break; }
+        let known = &self.bad[at];
+        if known.id == id && known.node == x && known.set == z && known.room >= room && known.foe == foe && hand & !known.hand == 0 { return points + known.room + 1; }
+        if i < 12 { let least = self.least(b, w.id, hand, i, x, room); if least > room { return points + least; } }
+        let (legal, mut next) = (w.legal, points + NEVER);
+        for a in b.arcs(i, x) {
+            if a.least > room { next = next.min(points + a.least); break; }
             if a.keep as usize & !(hand as usize & 255) != 0 { continue; }
             let (points, kept) = (points + a.points, kept | (a.keep as Bits) << (8 * i));
             if i < 13 {
                 let mut work = 0;
                 let z = self.legal.next(z, 80 - digit(a.keep as usize) - digit(foe as usize & 255), &mut work);
                 self.budget = self.budget.saturating_sub(work);
-                if !self.legal.sets[z as usize].is_empty() { self.walk(w, i + 1, a.to, z, points, kept); }
+                if !self.legal.sets[z as usize].is_empty() { next = next.min(self.walk(b, w, i + 1, a.to, z, points, kept)); }
             } else {
                 let j = a.keep.count_ones();
-                if j > w.jokers || !self.ends(z, w.jokers - j) { continue; }
+                if j > w.jokers || !self.ends(z, j) { continue; }
                 w.legal += 1;
                 if points <= w.from { continue; }
                 if let Some(None) = self.overtake(1 - w.side, w.foe, kept, w.goal.against(), true) { w.found = Some(kept); }
             }
-            if w.found.is_some() || self.budget == 0 { return; }
+            if w.found.is_some() || self.budget == 0 { return 0; }
         }
-        if w.legal == legal { self.bad[at] = Bad { hand, foe, node: x, set: z, id, room }; }
+        if w.legal == legal { self.bad[at] = Bad { hand, foe, node: x, set: z, id, room: next - points - 1 }; }
+        next
     }
-    /// Whether nothing is left undone with so many jokers on the table.
-    fn ends(&self, z: u32, jokers: u32) -> bool {
-        self.legal.sets[z as usize].iter().any(|&s| s & 0xffff_ffff == 0 && if self.loose { s >> 48 <= jokers as u64 } else { s >> 48 == jokers as u64 })
+    /// Whether nothing is left undone when `kept` more jokers stay off the table.
+    fn ends(&self, z: u32, kept: u32) -> bool {
+        self.legal.sets[z as usize].iter().any(|&s| s & 0xffff_ffff == 0 && if self.loose { s >> 48 <= 2 - kept as u64 } else { s >> 48 == 2 - kept as u64 })
     }
     /// Whether everything but `r` and `foe` can be laid out.
     fn lies(&mut self, r: Bits, foe: Bits) -> bool {
-        let (mut z, mut work) = (0, 2);
+        let off = byte(foe, 13).count_ones();
+        let (mut z, mut work) = (off, 2);
         for i in 0..13 { z = self.legal.next(z, 80 - digit(byte(r, i)) - digit(byte(foe, i)), &mut work); }
         self.budget = self.budget.saturating_sub(work);
-        self.ends(z, 2 - (byte(r, 13).count_ones() + byte(foe, 13).count_ones()))
+        self.ends(z, byte(r, 13).count_ones())
     }
     /// The hand with the fewest points among all that a placement can leave without letting the opponent go out at once.
     /// Asks about every part of the hand; `None` also when there are more than `most`.
