@@ -9,18 +9,18 @@ import {CORE_MODELS,corePlan} from '../research/rummi-core.js';
 import {cleanRecord,closeRecord,dealOf,recordTurn,replayRecord,startRecord} from '../ui/record.js';
 import {encodeGame} from '../ui/share.js';
 import {dailyGame,dayStart} from '../ui/daily.js';
-import {createHandler} from '../server/handler.js';
+import {Worker} from 'node:worker_threads';
 import {useWeights} from '../server/weights.mjs';
 await useWeights();
 const engine=process.env.BROWSER||'chromium',launcher=createRequire(import.meta.url)('playwright')[engine];
 
 const site=path.resolve(process.env.SITE||path.resolve(import.meta.dirname,'..')),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
-/** The AI server runs here too: the page's copy of research/remote.js gets this address. */
-const answer=createHandler({origins:['page'],log:{error(){}}});
+/** The AI server runs here too, in its own thread: the page's copy of research/remote.js gets this address. */
+const ai=new Worker(new URL('ai.mjs',import.meta.url)),asked=new Map();let questions=0;
+ai.on('message',({id,status,text})=>{asked.get(id).writeHead(status,{'content-type':'application/json'}).end(text);asked.delete(id);});
 async function askAI(req,res){
   const parts=[];for await(const part of req)parts.push(part);
-  const reply=await answer(new Request('http://x/',{method:'POST',body:Buffer.concat(parts),headers:{origin:'page'}}));
-  res.writeHead(reply.status,{'content-type':'application/json'}).end(await reply.text());
+  asked.set(++questions,res);ai.postMessage({id:questions,body:Buffer.concat(parts)});
 }
 const server=http.createServer((req,res)=>{
   if(req.url==='/ai')return void askAI(req,res);
