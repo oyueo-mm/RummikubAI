@@ -11,5 +11,6 @@ pub mod review;
 pub mod rng;
 pub mod search;
 pub mod solver;
+pub mod was;
 #[cfg(target_arch = "wasm32")]
 pub mod wasm;

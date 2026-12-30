@@ -1,7 +1,7 @@
 //! Every kind of AI that can be measured, named by one string (listed in bin/arena.rs).
 use crate::{near::{near, Near}, endgame::{look_ahead, proven, sampled, WORK}, game::*, net::*, policy::*, rng::Rng, search::*, solver::Counts};
 
-pub enum Player { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize), Prove(Net, Vec<usize>, usize, usize, usize), Near(Box<Player>, Near) }
+pub enum Player { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize), Prove(Net, Vec<usize>, usize, usize, usize, bool), Near(Box<Player>, Near) }
 impl Player {
     pub fn parse(s: &str) -> Self {
         let x: Vec<&str> = s.split(':').collect();
@@ -14,7 +14,7 @@ impl Player {
             "think" | "peek" => { let n = |i: usize| x[i].parse::<f32>().unwrap(); Player::Think(Net::load(x[1]), Net::load(x[2]), Cfg { worlds: n(3) as usize, keep: n(4) as usize,
                         horizon: n(5) as u32, belief: false, prior: n(6), margin: n(7) }, x[0] == "peek") }
             "deep" | "web19" => Player::Deep(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap()),
-            "prove" => Player::Prove(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap(), x[4].parse().unwrap(), x.get(5).map_or(0, |b| b.parse().unwrap())),
+            "prove" | "was" => Player::Prove(Net::load(x[1]), x[2].split('-').map(|k| k.parse().unwrap()).collect(), x[3].parse().unwrap(), x[4].parse().unwrap(), x.get(5).map_or(0, |b| b.parse().unwrap()), x[0] == "was"),
             // near:BAG:KEEP:WORLDS:Z:BUDGET:prove:… is that AI with `near` while the bag holds 1 to BAG tiles; know:… is the same but sees the
             // opponent's tiles, to measure what that is worth
             "near" | "know" => Player::Near(Box::new(Player::parse(&x[6..].join(":"))), Near { bag: x[1].parse().unwrap(), keep: x[2].parse().unwrap(), worlds: x[3].parse().unwrap(), z: x[4].parse().unwrap(), budget: x[5].parse().unwrap(), peek: x[0] == "know" }),
@@ -31,7 +31,7 @@ impl Player {
         match self { Player::Greedy => greedy(&mut ag.solver, o), Player::Hoarder => hoarder(&mut ag.solver, o), Player::Patient => patient(&mut ag.solver, o), Player::Miser => miser(&mut ag.solver, o), Player::Net(n) => ag.choose(n, o), Player::Safe(n, _, _, e) if !e.is_empty() && o.bag_n == 0 => look_ahead(ag, n, o, if e.len() == 4 { &e[..1] } else { e }).0,
             Player::Safe(n, _, _, e) if e.len() == 4 && o.bag_n > 0 && o.bag_n as usize <= e[1] => sampled(ag, n, o, e[2], e[3], r).0,
             Player::Deep(n, k, w) if o.bag_n == 0 => { ag.work = *w; let m = look_ahead(ag, n, o, k).0; ag.work = WORK; m }
-            Player::Prove(n, k, w, b, extra) if o.bag_n == 0 => { ag.work = *w; let m = proven(ag, n, o, k, *b, *extra).0; ag.work = WORK; m }
+            Player::Prove(n, k, w, b, extra, was) if o.bag_n == 0 => { ag.work = *w; let m = if *was { crate::was::proven(ag, n, o, k, *b, *extra) } else { proven(ag, n, o, k, *b, *extra) }.0; ag.work = WORK; m }
             Player::Deep(n, ..) | Player::Prove(n, ..) => ag.choose_safe(n, o, 64, 8, r).0,
             Player::Near(p, c) => match &**p {
                 Player::Prove(n, ..) if o.bag_n > 0 && o.bag_n as usize <= c.bag => near(ag, n, o, c, foe, r).0,
