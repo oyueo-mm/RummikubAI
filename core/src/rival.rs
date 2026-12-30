@@ -4,6 +4,7 @@
 //! the opponent's, else play the fewest tiles without a joker. Never train against it.
 //!
 //! - `open=N`   opens only when at most N tiles are left in the bag, the opponent has opened or it goes out (92: at once)
+//! - `wait=N`   once the opponent has opened, opens only when at most N tiles are left (92: at once)
 //! - `late=N`   with 1 to N tiles in the bag it also plays, as with an empty bag, when its points are above `pct`
 //! - `pct=P`    of what the opponent holds, taken as its share of the unseen points (100)
 //! - `few=0`    plays the most tiles instead of the fewest, wherever it breaks up its hand
@@ -14,15 +15,15 @@ use rummi::{endgame::goes_out, game::*, policy::*, proof::*, solver::*};
 use std::cmp::Reverse;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Rival { pub open: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize }
+pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize }
 
 impl Rival {
     pub fn parse(s: &str) -> Self {
-        let mut r = Rival { open: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0 };
+        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0 };
         for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
             let n: usize = v.parse().unwrap();
             match k {
-                "open" => r.open = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
+                "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
                 "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n,
                 _ => panic!("unknown key {k}"),
             }
@@ -34,7 +35,7 @@ impl Rival {
         let all = greedy(&mut ag.solver, o)?;
         if total(&all) == total(&o.hand) { return Some(all); }
         if !o.opened {
-            if o.bag_n > self.open && !o.opp_opened { return None; }
+            if o.bag_n > if o.opp_opened { self.wait } else { self.open } { return None; }
             candidates(&mut ag.solver, o, &mut ag.cands);
             // Like the original it keeps its jokers, even if it cannot open without them.
             return ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied();

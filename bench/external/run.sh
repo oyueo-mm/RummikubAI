@@ -22,6 +22,7 @@ case ${ROUND:-9} in
   9) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=95000000 ;; # the same as round 8, against the AIs of round 5
   10) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=96000000 ;; # the web AI of 30 December, evening, against one-turn solvers
   11) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97000000 ;; # the same AI: only to choose the settings of strong:
+  13) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97100000 ;; # the second and last choice of settings
   12) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97500000 ;; # the same AI against opponents made stronger
   0) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=70050000 ;; # checks, with PAIRS=2
   *) echo "unknown round" >&2; exit 1 ;;
