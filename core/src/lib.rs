@@ -8,6 +8,7 @@ pub mod player;
 pub mod policy;
 pub mod proof;
 pub mod review;
+pub mod rival;
 pub mod rng;
 pub mod search;
 pub mod solver;

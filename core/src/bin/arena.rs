@@ -2,7 +2,7 @@
 //! safe:PATH:WORLDS:KEEP[:K1-K2..] (moves looked at per turn ahead once the bag is empty) | search:PATH:WORLDS:KEEP:HORIZON:BELIEF:PRIOR:MARGIN |
 //! think:PATH:QUICK:WORLDS:KEEP:HORIZON:PRIOR:MARGIN (imagined games between copies of the network QUICK, horizon even; deep:PATH:K1-K2..:WORK is
 //! safe:PATH:64:8:K1-K2.. with another limit of solver work; web19:… is the same; prove:PATH:K1-K2..:WORK:BUDGET[:EXTRA] is that with `endgame::proven`; old:PATH is safe:PATH:64:8:8 without the search
-//! for a defence among all moves; peek:… is the same but sees the
+//! for a defence among all moves; strong:KEYS and late:OPEN:LEAST:AFTER:AGENT are in rival.rs; peek:… is the same but sees the
 //! opponent's tiles, to measure what that is worth))
 use rummi::{game::*, player::Player, policy::*, rng::Rng, search::*};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};

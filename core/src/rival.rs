@@ -1,5 +1,5 @@
 //! Adaptive Hoarder (github.com/mwell45r/rummikub-strategy-lab, `AH`) written again and made stronger, to be an opponent
-//! only: `strong:KEY=VALUE,...` of `versus`. It has no neural network. With no keys it plays the rules of the original:
+//! only: `strong:KEY=VALUE,...`. It has no neural network. With no keys it plays the rules of the original:
 //! open with the fewest tiles, draw until the whole hand goes down, and with an empty bag pass while its points are below
 //! the opponent's, else play the fewest tiles without a joker. Never train against it.
 //!
@@ -11,7 +11,7 @@
 //! - `near=N`   puts down all it can while the bag lasts and the opponent holds at most N tiles (0: never)
 //! - `prove=W`  with an empty bag it asks our prover (`proof.rs`) with W work a question, and `extra=W` more a move:
 //!   it plays proven wins, avoids moves that let the opponent go out or that are proven to lose, and takes proven draws
-use rummi::{endgame::goes_out, game::*, policy::*, proof::*, solver::*};
+use crate::{endgame::goes_out, game::*, policy::*, proof::*, solver::*};
 use std::cmp::Reverse;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -119,6 +119,27 @@ impl Rival {
     }
 }
 
+/// When to wait while the bag lasts, for an AI that decides everything else itself. An experiment.
+/// - `open`: before the opponent has opened, opens only when at most this many tiles are left in the bag (92: no rule)
+/// - `least`: opens as `Rival` does, at once and with the fewest tiles
+/// - `after`: once open, plays only when at most this many tiles are left (92: no rule, 0: only draws until the bag is empty)
+/// Going out is always allowed.
+#[derive(Clone, Debug)]
+pub struct Late { pub open: u8, pub least: bool, pub after: u8 }
+impl Late {
+    /// The move that the rules demand, or `None` where they leave the choice to the AI.
+    pub fn rule(&self, ag: &mut Agent, o: &Obs) -> Option<Option<Counts>> {
+        if o.bag_n == 0 { return None; }
+        let wait = if o.opened { o.bag_n > self.after } else { !o.opp_opened && o.bag_n > self.open };
+        if !wait && (o.opened || !self.least) { return None; }
+        let all = greedy(&mut ag.solver, o);
+        if all.map_or(true, |m| total(&m) == total(&o.hand)) { return Some(all); }
+        if wait { return Some(None); }
+        candidates(&mut ag.solver, o, &mut ag.cands);
+        Some(ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,5 +179,21 @@ mod tests {
             won += if g.finished { g.score(seat) } else { 0.5 };
         }
         assert!(won > 12.0, "{won} of 24");
+    }
+    /// While the bag lasts `late:40:1:0` plays exactly like the rival with `open=40`.
+    #[test]
+    fn waiting_rules_match_the_rival() {
+        let (mut ag, a, l) = (Agent::new(), Rival::parse("open=40"), Late { open: 40, least: true, after: 0 });
+        let mut seen = 0;
+        for seed in 0..40 {
+            let mut g = Game::new(3000 + seed);
+            while !g.finished && g.turn < 400 {
+                let o = g.obs();
+                let m = a.choose(&mut ag, &o);
+                if o.bag_n > 0 { assert_eq!(l.rule(&mut ag, &o), Some(m)); seen += 1; }
+                g.play(m.as_ref());
+            }
+        }
+        assert!(seen > 1000, "{seen}");
     }
 }
