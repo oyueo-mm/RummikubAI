@@ -2,8 +2,8 @@
 //! With LOG, a run that was cut off goes on after the pairs it already holds; the times printed
 //! are then those of the new games only.
 //!
-//! Usage: versus A B PAIRS SEED [LOG]   (agent = held-mixed | held-late | held-big | ext:COMMAND |
-//! any agent of `player.rs`, such as greedy or the `prove:` of the web game)
+//! Usage: versus A B PAIRS SEED [LOG]   (agent = held-mixed | held-late | held-big | strong:KEYS (`rival.rs`) |
+//! ext:COMMAND | any agent of `player.rs`, such as greedy or the `prove:` of the web game)
 //!
 //! An `ext` program gets one JSON line per turn and answers with one line: `D` (draw or pass) or
 //! `P 1 2 3|14 27 40`, the melds of the whole table after its move (before it has opened: only
@@ -15,6 +15,9 @@
 //! - held-mixed: like `hoarder`, but on 15% of its turns puts down all it can
 //! - held-late: only draws until 10 tiles are left in the bag, then puts down all it can every turn
 //! - held-big: puts down all it can whenever that is at least 8 tiles, with an empty bag always
+#[path = "../rival.rs"]
+mod rival;
+use rival::Rival;
 use rummi::{game::*, player::Player, policy::*, rng::Rng, solver::*};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
@@ -41,10 +44,11 @@ impl Ext {
     }
 }
 
-enum P { HeldMixed, HeldLate, HeldBig, Ours(Player), Ext(String) }
+enum P { HeldMixed, HeldLate, HeldBig, Strong(Rival), Ours(Player), Ext(String) }
 fn parse(s: &str) -> P {
     match s.split_once(':') {
         Some(("ext", c)) => P::Ext(c.into()),
+        Some(("strong", c)) => P::Strong(Rival::parse(c)),
         _ => match s {
             "held-mixed" => P::HeldMixed,
             "held-late" => P::HeldLate,
@@ -177,6 +181,7 @@ fn main() {
                             P::HeldMixed => if r.f32() < 0.15 { greedy(&mut ag.solver, &o) } else { hoarder(&mut ag.solver, &o) },
                             P::HeldLate => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n <= 10 || total(m) == total(&o.hand)),
                             P::HeldBig => greedy(&mut ag.solver, &o).filter(|m| !o.opened || o.bag_n == 0 || total(m) >= 8 || total(m) == total(&o.hand)),
+                            P::Strong(a) => a.choose(&mut ag, &o),
                             // No agent used here may see the opponent's hand, so it gets an empty one.
                             P::Ours(a) => a.choose(&mut ag, &o, &[], &[0; NT], &mut r),
                             P::Ext(_) => {

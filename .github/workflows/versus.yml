@@ -37,6 +37,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
       - run: sudo mkdir -p /opt/versus && sudo chown "$USER" /opt/versus && sh bench/external/setup.sh
+      - if: contains(matrix.j.names, 'nachogoro')
+        run: sudo apt-get update -q && sh bench/external/setup_rummysolver.sh > /tmp/setup.log 2>&1 || { tail -30 /tmp/setup.log; exit 1; }
       - run: cd core && RUSTFLAGS="-C target-cpu=native" cargo build --release --bin versus
       - env:
           WEIGHTS_KEY: ${{ secrets.WEIGHTS_KEY }}

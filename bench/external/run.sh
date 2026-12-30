@@ -21,6 +21,8 @@ case ${ROUND:-9} in
   8) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=94000000 ;; # mean of ten networks and the prover of 0a5d50d, against the AIs of round 4 and the bots of this repository
   9) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=95000000 ;; # the same as round 8, against the AIs of round 5
   10) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=96000000 ;; # the web AI of 30 December, evening, against one-turn solvers
+  11) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97000000 ;; # the same AI: only to choose the settings of strong:
+  12) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97500000 ;; # the same AI against opponents made stronger
   0) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=70050000 ;; # checks, with PAIRS=2
   *) echo "unknown round" >&2; exit 1 ;;
 esac
@@ -62,6 +64,10 @@ for name; do
     ollie-tiles) b="$solvers ollie $EXT/Ollie-Hooper_RummikubSolver tiles"; n="500 500 10000" ;;
     ollie-value) b="$solvers ollie $EXT/Ollie-Hooper_RummikubSolver value"; n="500 500 20000" ;;
     rostskadat)  b="$solvers rostskadat $EXT/rostskadat_rummikub all-in"; n="200 200 30000" ;;
+    # As long as its own default. How its turns ended goes to a file.
+    nachogoro-long) b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 120 2>>$OUT/nachogoro-long.err"; n="200 200 50000" ;;
+    # Adaptive Hoarder made stronger (core/src/rival.rs).
+    strong:*)    b=$name; n="200 200 0" ;;
     nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5"; n="50 50 40000" ;;
     # The bots of this repository.
     greedy)      b=greedy;  n="1000 1000 640000" ;;

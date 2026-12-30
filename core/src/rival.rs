@@ -1,0 +1,161 @@
+//! Adaptive Hoarder (github.com/mwell45r/rummikub-strategy-lab, `AH`) written again and made stronger, to be an opponent
+//! only: `strong:KEY=VALUE,...` of `versus`. It has no neural network. With no keys it plays the rules of the original:
+//! open with the fewest tiles, draw until the whole hand goes down, and with an empty bag pass while its points are below
+//! the opponent's, else play the fewest tiles without a joker. Never train against it.
+//!
+//! - `open=N`   opens only when at most N tiles are left in the bag, the opponent has opened or it goes out (92: at once)
+//! - `late=N`   with 1 to N tiles in the bag it also plays, as with an empty bag, when its points are above `pct`
+//! - `pct=P`    of what the opponent holds, taken as its share of the unseen points (100)
+//! - `few=0`    plays the most tiles instead of the fewest, wherever it breaks up its hand
+//! - `near=N`   puts down all it can while the bag lasts and the opponent holds at most N tiles (0: never)
+//! - `prove=W`  with an empty bag it asks our prover (`proof.rs`) with W work a question, and `extra=W` more a move:
+//!   it plays proven wins, avoids moves that let the opponent go out or that are proven to lose, and takes proven draws
+use rummi::{endgame::goes_out, game::*, policy::*, proof::*, solver::*};
+use std::cmp::Reverse;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rival { pub open: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize }
+
+impl Rival {
+    pub fn parse(s: &str) -> Self {
+        let mut r = Rival { open: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0 };
+        for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
+            let n: usize = v.parse().unwrap();
+            match k {
+                "open" => r.open = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n,
+                _ => panic!("unknown key {k}"),
+            }
+        }
+        r
+    }
+
+    pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> {
+        let all = greedy(&mut ag.solver, o)?;
+        if total(&all) == total(&o.hand) { return Some(all); }
+        if !o.opened {
+            if o.bag_n > self.open && !o.opp_opened { return None; }
+            candidates(&mut ag.solver, o, &mut ag.cands);
+            // Like the original it keeps its jokers, even if it cannot open without them.
+            return ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied();
+        }
+        if o.bag_n > 0 {
+            if o.opp_n <= self.near { return Some(all); }
+            // The opponent's share of the points nobody has seen.
+            let theirs = penalty(&o.unseen()) * o.opp_n as u32 / (o.opp_n + o.bag_n) as u32;
+            if o.bag_n > self.late || penalty(&o.hand) * 100 <= theirs * self.pct { return None; }
+            return self.ranked(ag, o).into_iter().flatten().next();
+        }
+        let foe = o.unseen();
+        let ahead = penalty(&o.hand) * 100 < penalty(&foe) * self.pct;
+        // Its own order of preference, best first; `None` is to pass.
+        let mut order = self.ranked(ag, o);
+        order.insert(if ahead { 0 } else { order.iter().take_while(|m| m.map_or(false, |m| m[JOKER] == 0)).count() }, None);
+        if self.prove == 0 { return order[0]; }
+        self.settle(ag, o, &foe, order)
+    }
+
+    /// All plays considered: without jokers first, then in the order of its rule.
+    fn ranked(&self, ag: &mut Agent, o: &Obs) -> Vec<Option<Counts>> {
+        candidates(&mut ag.solver, o, &mut ag.cands);
+        let mut c = ag.cands.clone();
+        let few = self.few;
+        c.sort_by_key(|m| (m[JOKER] > 0, if few { total(m) as i32 } else { -(total(m) as i32) }, Reverse(penalty(m))));
+        c.into_iter().map(Some).collect()
+    }
+
+    /// The first move of `order` that is not known to lose, unless the prover has something better.
+    fn settle(&self, ag: &mut Agent, o: &Obs, foe: &Counts, order: Vec<Option<Counts>>) -> Option<Counts> {
+        let passed = o.passes > 0;
+        // Passing after a pass ends the game, so its value is known.
+        let count = (penalty(&o.hand), total(&o.hand)).cmp(&(penalty(foe), total(foe)));
+        if passed && count.is_lt() { return None; }
+        let after = |m: &Option<Counts>| match m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a } };
+        let both = o.opp_opened;
+        let mut extra = self.extra;
+        let mut given = self.prove + extra / 2;
+        let mut p = Prover::new(given);
+        // One question may use half of what is left beyond its own share.
+        let mut next = |p: &mut Prover| {
+            extra -= (given - p.budget).saturating_sub(self.prove).min(extra);
+            given = self.prove + extra / 2;
+            p.budget = given;
+        };
+        let laid = |r: Counts| -> Counts { std::array::from_fn(|t| o.hand[t] - r[t]) };
+        let mut draw = None;
+        if both {
+            match p.force(&o.hand, foe, passed, Goal::Win) {
+                Some(Some(Way::Keep(r))) => return Some(laid(r)),
+                Some(Some(Way::Pass)) => return None,
+                _ => {}
+            }
+            next(&mut p);
+            draw = match p.force(&o.hand, foe, passed, Goal::Draw) {
+                Some(Some(Way::Keep(r))) => Some(Some(laid(r))),
+                Some(Some(Way::Pass)) => Some(None),
+                _ => None,
+            };
+        }
+        let mut safe = vec![];
+        for m in &order {
+            if m.is_none() && passed { continue; } // it loses or ties the count
+            if goes_out(&mut ag.solver, &after(m), foe) { continue; }
+            safe.push(*m);
+            if both {
+                next(&mut p);
+                let kept = m.map_or(o.hand, laid);
+                if let Some(Some(_)) = p.force(foe, &kept, m.is_none(), Goal::Win) { continue; }
+            }
+            return *m;
+        }
+        if let Some(d) = draw { return d; }
+        if let Some(m) = safe.first() { return *m; }
+        if passed && count.is_eq() { return None; }
+        // Every move looked at lets the opponent go out: is there any that does not?
+        next(&mut p);
+        if both { if let Some(r) = p.defence(&o.hand, foe, 1 << 17) { return Some(laid(r)); } }
+        order[0]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Without keys it plays the original's rules, seen here on the ones that are easy to state.
+    #[test]
+    fn no_keys_are_the_rules_of_adaptive_hoarder() {
+        let (mut ag, plain) = (Agent::new(), Rival::parse(""));
+        let mut played = 0;
+        for seed in 0..40 {
+            let mut g = Game::new(seed);
+            while !g.finished && g.turn < 400 {
+                let o = g.obs();
+                let a = plain.choose(&mut ag, &o);
+                if let Some(m) = a.filter(|m| total(m) < total(&o.hand)) {
+                    assert_eq!(m[JOKER], 0);
+                    if o.opened { played += 1; assert!(o.bag_n == 0 && penalty(&o.hand) >= penalty(&o.unseen())); }
+                }
+                g.play(a.as_ref());
+            }
+        }
+        assert!(played > 40, "{played}");
+    }
+    /// With the prover it always finishes a legal game and wins more than half against itself without it.
+    #[test]
+    fn the_prover_helps() {
+        let mut ag = Agent::new();
+        let ps = [Rival::parse("prove=30000,extra=60000"), Rival::parse("")];
+        let mut won = 0.0;
+        for k in 0..24 {
+            let mut g = Game::new(900 + k / 2);
+            let seat = (k % 2) as usize;
+            while !g.finished && g.turn < 1000 {
+                let m = ps[g.active ^ seat].choose(&mut ag, &g.obs());
+                g.play(m.as_ref());
+            }
+            won += if g.finished { g.score(seat) } else { 0.5 };
+        }
+        assert!(won > 12.0, "{won} of 24");
+    }
+}

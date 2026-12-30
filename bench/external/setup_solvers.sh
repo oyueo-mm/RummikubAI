@@ -8,7 +8,6 @@ while read -r repo commit; do
   d=$EXT/$(echo "$repo" | tr / _); git clone -q "https://github.com/$repo" "$d"; git -C "$d" -c advice.detachedHead=false checkout -q "$commit"
 done <<L
 gregorias/rummikubsolver af2d04c
-nachogoro/RummySolver dd2d5de
 Ollie-Hooper/RummikubSolver cd74abc
 rostskadat/rummikub 4160b92
 L
@@ -16,9 +15,7 @@ apt-get install -y -q ghc cabal-install libglpk-dev libboost-program-options-dev
   libghc-unordered-containers-dev libghc-extra-dev libghc-aeson-dev libghc-cassava-dev libghc-persistent-dev libghc-quickcheck2-dev libghc-hashable-dev libghc-random-dev
 python3 -m venv "$TOOLS/solvers"
 "$TOOLS/solvers/bin/pip" -q install cvxpy==1.10.0 cvxopt==1.3.3 numpy==2.6.0 emoji==2.16.0 textual==8.2.8
-python3 "$here/rummy_solver_patch.py" "$EXT/nachogoro_RummySolver"
-cmake -S "$EXT/nachogoro_RummySolver" -B "$EXT/nachogoro_RummySolver/bin" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-include cstdint -include algorithm -include iterator"
-make -C "$EXT/nachogoro_RummySolver/bin"
+sh "$here/setup_rummysolver.sh"
 # It gives tiles of the hand no lower bound, so its answer may take a tile off the table. Zero is the bound its paper has.
 sed -i 's/varLeq (0, fromEnum t) (tileCount t rackArg)/(if tileCount t rackArg == 0 then varEq (0, fromEnum t) 0 else varBds (0, fromEnum t) 0 (tileCount t rackArg))/; s/^  varBds,$/  varBds, varEq,/' "$EXT/gregorias_rummikubsolver/src/Solver.hs"
 cd "$TOOLS/hs"

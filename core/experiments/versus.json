@@ -1,200 +1,195 @@
 {
-"parallel": 12,
+"parallel": 14,
 "jobs": [
 {
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "0/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "1/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "2/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "3/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "4/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "5/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "6/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "7/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "8/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "9/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "10/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "11/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "12/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "13/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "14/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "15/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "16/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "17/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "18/20"
-},
-{
-"round": 9,
-"names": "adaptive-hoarder",
-"shard": "19/20"
-},
-{
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "0/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "1/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "2/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "3/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "4/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "5/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "6/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "7/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "8/10"
 },
 {
-"round": 8,
-"names": "tactician m5 hoarder99 tactician99 filiphalys02 rummi-online greedy hoarder patient",
+"round": 12,
+"names": "nachogoro-long",
 "shard": "9/10"
 },
 {
-"round": 9,
-"names": "lab-hoarder lab-hybrid marcos-saver marcos-net marcos-pimc luvagu kenequirosm monash",
-"shard": "0/5"
+"round": 11,
+"names": "strong:prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "lab-hoarder lab-hybrid marcos-saver marcos-net marcos-pimc luvagu kenequirosm monash",
-"shard": "1/5"
+"round": 11,
+"names": "strong:open=75,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "lab-hoarder lab-hybrid marcos-saver marcos-net marcos-pimc luvagu kenequirosm monash",
-"shard": "2/5"
+"round": 11,
+"names": "strong:open=60,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "lab-hoarder lab-hybrid marcos-saver marcos-net marcos-pimc luvagu kenequirosm monash",
-"shard": "3/5"
+"round": 11,
+"names": "strong:open=40,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "lab-hoarder lab-hybrid marcos-saver marcos-net marcos-pimc luvagu kenequirosm monash",
-"shard": "4/5"
+"round": 11,
+"names": "strong:near=3,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "adaptive-hoarder-quick",
-"shard": "0/4"
+"round": 11,
+"names": "strong:near=6,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "adaptive-hoarder-quick",
-"shard": "1/4"
+"round": 11,
+"names": "strong:late=10,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "adaptive-hoarder-quick",
-"shard": "2/4"
+"round": 11,
+"names": "strong:late=20,prove=100000,extra=1000000",
+"shard": "0/2"
 },
 {
-"round": 9,
-"names": "adaptive-hoarder-quick",
-"shard": "3/4"
+"round": 11,
+"names": "strong:late=10,pct=150,prove=100000,extra=1000000",
+"shard": "0/2"
+},
+{
+"round": 11,
+"names": "strong:pct=90,prove=100000,extra=1000000",
+"shard": "0/2"
+},
+{
+"round": 11,
+"names": "strong:pct=120,prove=100000,extra=1000000",
+"shard": "0/2"
+},
+{
+"round": 11,
+"names": "strong:few=0,prove=100000,extra=1000000",
+"shard": "0/2"
+},
+{
+"round": 11,
+"names": "strong:few=0,late=10,prove=100000,extra=1000000",
+"shard": "0/2"
+},
+{
+"round": 11,
+"names": "strong:prove=0",
+"shard": "0/2"
+},
+{
+"round": 11,
+"names": "strong:prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:open=75,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:open=60,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:open=40,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:near=3,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:near=6,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:late=10,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:late=20,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:late=10,pct=150,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:pct=90,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:pct=120,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:few=0,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:few=0,late=10,prove=100000,extra=1000000",
+"shard": "1/2"
+},
+{
+"round": 11,
+"names": "strong:prove=0",
+"shard": "1/2"
 }
 ]
 }
