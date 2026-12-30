@@ -14,14 +14,14 @@
 <a href="https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml"><img src="https://github.com/oyueo-mm/RummikubAI/actions/workflows/pages.yml/badge.svg?branch=main" alt="Pages"></a>
 </p>
 
-<p align="center"><b>직접 붙여 본 공개 AI 15종을 모두 이긴 2인용 최고 성능 루미큐브 인공지능입니다.</b><br>
+<p align="center"><b>직접 붙여 본 공개 AI 15종을 모두 이긴 2인용 최고 성능(SOTA) 루미큐브 인공지능입니다.</b><br>
 브라우저에서 바로 둘 수 있고, 설치와 가입이 필요 없습니다.</p>
 
 <p align="center"><a href="#-얼마나-강한가">얼마나 강한가</a> · <a href="#-수를-고르는-방법">수를 고르는 방법</a> · <a href="#-할-수-있는-것">할 수 있는 것</a> · <a href="#-조작법">조작법</a> · <a href="#-직접-실행하기">직접 실행하기</a></p>
 
-<p align="center">읽을거리: <a href="https://oyueo-mm.github.io/RummikubAI/strategy/">루미큐브 이기는 법</a> · <a href="https://oyueo-mm.github.io/RummikubAI/rules/">루미큐브 규칙</a> · <a href="https://oyueo-mm.github.io/RummikubAI/ai/">AI의 실력</a> · <a href="https://oyueo-mm.github.io/RummikubAI/en/">English</a></p>
+<p align="center">읽을거리: <a href="https://oyueo-mm.github.io/RummikubAI/strategy/">루미큐브 잘하는 법</a> · <a href="https://oyueo-mm.github.io/RummikubAI/rules/">루미큐브 규칙</a> · <a href="https://oyueo-mm.github.io/RummikubAI/ai/">AI의 실력</a> · <a href="https://oyueo-mm.github.io/RummikubAI/en/">English</a></p>
 
-> **English:** RummikubAI is a free, unofficial two-player Rummikub AI you can [play in your browser](https://oyueo-mm.github.io/RummikubAI/). It beat all 15 public Rummikub bots we could run, scoring 84.8–100.0% over 11,000 games. See [how it plays and the odds of a 30-point opening](https://oyueo-mm.github.io/RummikubAI/en/).
+> **English:** RummikubAI is a free, unofficial two-player Rummikub AI you can [play in your browser](https://oyueo-mm.github.io/RummikubAI/). We call it state of the art (SOTA) because it beat all 15 public Rummikub bots we could run, scoring 84.8–100.0% over 11,000 games. See [how it plays and the odds of a 30-point opening](https://oyueo-mm.github.io/RummikubAI/en/).
 
 ## <img src="docs/readme/art/h1.svg" height="30" align="top" alt=""> 얼마나 강한가
 
