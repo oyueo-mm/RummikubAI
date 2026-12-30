@@ -136,25 +136,27 @@ fn add(v: &mut Vec<u64>, n: u64, exact: bool) {
 /// joker: a run of four does without it, and in one of three it can go to the other end.
 pub fn advance(st: u64, x: usize, jokers: u64, exact: bool, later: bool) -> Vec<u64> {
     let mut next = vec![];
+    for j in 0..=jokers - (st >> 48) { step(st, x, j, exact, later, |n| add(&mut next, n, exact)); }
+    next
+}
+/// The same with `j` more jokers used, whatever is no worse than what.
+#[inline(always)]
+pub fn step(st: u64, x: usize, j: u64, exact: bool, later: bool, mut to: impl FnMut(u64)) {
     let (s, r, q, used) = (st & M, st >> 16 & M, M - (st >> 32 & M), st >> 48);
     let have = [x / 27, x / 9 % 3, x / 3 % 3, x % 3].iter().enumerate().fold(0, |a, (c, &n)| a | (n as u64) << (4 * c));
-    let ways = &(if exact { runs() } else { fresh() })[x];
-    for j in 0..=jokers - used {
-        // Short runs need a tile each at the next number: two, or three with the last joker.
-        let cap = 0x2222 + if used + j == 1 { 0x1111 } else { 0 };
-        for &p in &ways[j as usize] {
-            if (p + H - r) & H != H { continue; }
-            // More runs in a colour than there were and than it has tiles.
-            if later && j > 0 && !(q + H - p) & !(have + H - p) & H != 0 { continue; }
-            let d = p + H - q;
-            let new = d & (((d & H) >> 3) * 7);
-            if (cap + H - (new + s)) & H != H { continue; }
-            let e = p + H - cap;
-            let kept = p - (e & (((e & H) >> 3) * 7));
-            add(&mut next, new + ((new + s) << 16) + ((M - kept) << 32) + ((used + j) << 48), exact);
-        }
+    // Short runs need a tile each at the next number: two, or three with the last joker.
+    let cap = 0x2222 + if used + j == 1 { 0x1111 } else { 0 };
+    for &p in &(if exact { runs() } else { fresh() })[x][j as usize] {
+        if (p + H - r) & H != H { continue; }
+        // More runs in a colour than there were and than it has tiles.
+        if later && j > 0 && !(q + H - p) & !(have + H - p) & H != 0 { continue; }
+        let d = p + H - q;
+        let new = d & (((d & H) >> 3) * 7);
+        if (cap + H - (new + s)) & H != H { continue; }
+        let e = p + H - cap;
+        let kept = p - (e & (((e & H) >> 3) * 7));
+        to(new + ((new + s) << 16) + ((M - kept) << 32) + ((used + j) << 48));
     }
-    next
 }
 impl Cover {
     /// The table for up to `jokers`, or for exactly so many.

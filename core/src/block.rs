@@ -3,7 +3,7 @@
 //!
 //! What can still be laid out is followed through the states of `cover`. A node stands for a function from the tiles kept at the
 //! numbers to come to the jokers that have to be laid as well; nodes with the same function are one.
-use crate::cover::{advance, no_worse, trim, Mix, START};
+use crate::cover::{step, no_worse, trim, Mix, START};
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
@@ -184,27 +184,31 @@ impl Maker {
         }
         r
     }
-    /// Where state `x` before number `i` can go with letter `k`: a piece of `seen[i].ways`.
+    /// Where state `x` before number `i` can go with letter `k`: a piece of `seen[i].ways`. `None` when one of these states is sure;
+    /// the others are then not looked for.
     #[inline(always)]
-    fn grow(&mut self, i: usize, x: u32, k: usize) -> (usize, usize) {
+    fn grow(&mut self, i: usize, x: u32, k: usize) -> Option<(usize, usize)> {
         let (from, to) = self.seen[i].cells[self.seen[i].base[x as usize] as usize + k];
-        if from != u32::MAX { return (from as usize, to as usize); }
-        self.fresh(i, x, k)
+        if from < SURE { Some((from as usize, to as usize)) } else if from == SURE { None } else { self.fresh(i, x, k) }
     }
     #[inline(never)]
-    fn fresh(&mut self, i: usize, x: u32, k: usize) -> (usize, usize) {
-        self.room = self.room.saturating_sub(12);
-        let (s, row, mut v) = (self.seen[i].states[x as usize], 80 - digit(self.layers[i].letters[k] as usize), vec![]);
-        for t in advance(s, row, 2, false, i < 10) {
-            let Some(t) = trim(t) else { continue };
-            if i == 11 && t & 0x7777 > 0 || i == 12 && t & 0xffff_ffff > 0 { continue; }
-            add(&mut v, t);
+    fn fresh(&mut self, i: usize, x: u32, k: usize) -> Option<(usize, usize)> {
+        let (s, row, mut v, mut sure) = (self.seen[i].states[x as usize], 80 - digit(self.layers[i].letters[k] as usize), vec![], false);
+        // What needs more jokers never makes a state with fewer unnecessary.
+        for j in 0..=2 - (s >> 48) {
+            self.room = self.room.saturating_sub(4);
+            let from = v.len();
+            step(s, row, j, false, i < 10, |t| if let Some(t) = trim(t) {
+                if !(i == 11 && t & 0x7777 > 0 || i == 12 && t & 0xffff_ffff > 0) { add(&mut v, t); }
+            });
+            sure = (from..v.len()).any(|t| { let y = self.state(i + 1, v[t]); self.sure(i + 1, y) });
+            if sure { break; }
         }
         let from = self.seen[i].ways.len();
-        for t in v { let y = self.state(i + 1, t); self.seen[i].ways.push(y); }
+        if !sure { for t in v { let y = self.state(i + 1, t); self.seen[i].ways.push(y); } }
         let (to, l) = (self.seen[i].ways.len(), &mut self.seen[i]);
-        l.cells[l.base[x as usize] as usize + k] = (from as u32, to as u32);
-        (from, to)
+        l.cells[l.base[x as usize] as usize + k] = (if sure { SURE } else { from as u32 }, to as u32);
+        (!sure).then_some((from, to))
     }
     /// The number of a state before number `i`.
     fn state(&mut self, i: usize, s: u64) -> u32 {
@@ -229,7 +233,7 @@ impl Maker {
         l.cost.push(NEVER);
         l.slots[k] = l.states.len() as u32;
         l.base.push(l.cells.len() as u32);
-        if i < 13 { l.cells.extend(self.layers[i].letters.iter().map(|_| (u32::MAX, 0))); }
+        if i < 13 { l.cells.extend(self.layers[i].letters.iter().map(|_| (SURE + 1, 0))); }
         // After the last number nothing is open and only the jokers count.
         l.sure.push(if i < 13 { 2 } else { (s >> 48 <= self.need) as u8 });
         l.node.push(if i < 13 { u32::MAX } else { 7 << (s >> 48).saturating_sub(self.need) & 7 });
@@ -242,15 +246,9 @@ impl Maker {
         if r < 2 { return r == 1; }
         self.room = self.room.saturating_sub(1);
         // With the fewest tiles laid it fails first.
-        let r = self.room > 0 && (0..self.layers[i].letters.len()).rev().all(|k| self.passes(i, x, k));
+        let r = self.room > 0 && (0..self.layers[i].letters.len()).rev().all(|k| self.grow(i, x, k).is_none());
         self.seen[i].sure[x as usize] = r as u8;
         r
-    }
-    /// Whether one of the states after `x` with letter `k` is sure.
-    #[inline(always)]
-    fn passes(&mut self, i: usize, x: u32, k: usize) -> bool {
-        let (from, to) = self.grow(i, x, k);
-        (from..to).any(|t| self.sure(i + 1, self.seen[i].ways[t]))
     }
     /// Points of what letter `k` keeps.
     fn points(&self, i: usize, k: usize) -> i32 { (i as i32 + 1) * self.layers[i].letters[k].count_ones() as i32 }
@@ -263,8 +261,8 @@ impl Maker {
             let mut v = [0; 81];
             for k in 0..self.layers[i].letters.len() {
                 // Whatever led here kept no fewer points.
-                if self.seen[i].cost[x as usize] + self.points(i, k) > self.most || self.passes(i, x, k) { v[k] = 7; continue; }
-                let (from, to) = self.grow(i, x, k);
+                if self.seen[i].cost[x as usize] + self.points(i, k) > self.most { v[k] = 7; continue; }
+                let Some((from, to)) = self.grow(i, x, k) else { v[k] = 7; continue };
                 for t in from..to {
                     let a = self.node(i + 1, self.seen[i].ways[t]);
                     v[k] = self.union(i + 1, v[k], a);
@@ -290,10 +288,10 @@ impl Maker {
             let (mut next, mut way, mut w): (Vec<(Vec<u32>, i32)>, _, _) = (vec![], vec![], vec![]);
             for (z, cost) in &sets { for k in 0..self.layers[i].letters.len() {
                 let cost = cost + self.points(i, k);
-                if cost > self.most || z.iter().any(|&s| self.passes(i, s, k)) { way.push(u32::MAX); continue; }
+                if cost > self.most || z.iter().any(|&s| self.grow(i, s, k).is_none()) { way.push(u32::MAX); continue; }
                 w.clear();
                 for &s in z {
-                    let (from, to) = self.grow(i, s, k);
+                    let (from, to) = self.grow(i, s, k).unwrap();
                     for t in from..to { add(&mut w, self.seen[i + 1].states[self.seen[i].ways[t] as usize]); }
                 }
                 self.room = self.room.saturating_sub(1 + w.len());
@@ -315,8 +313,8 @@ impl Maker {
             if cost > self.most || self.sure(i, x) { continue; }
             for k in 0..self.layers[i].letters.len() {
                 let cost = cost + self.points(i, k);
-                if cost > self.most || self.passes(i, x, k) { continue; }
-                let (from, to) = self.grow(i, x, k);
+                if cost > self.most { continue; }
+                let Some((from, to)) = self.grow(i, x, k) else { continue };
                 for t in from..to { let y = self.seen[i].ways[t]; let c = &mut self.seen[i + 1].cost[y as usize]; *c = cost.min(*c); }
             }
             if self.room == 0 { return 0; }
@@ -333,6 +331,8 @@ impl Maker {
 /// The states before one number. For each: whether it is sure (2: not known yet), its node, and where its letters begin in `cells`.
 #[derive(Default)]
 struct Seen { states: Vec<u64>, slots: Vec<u32>, sure: Vec<u8>, cost: Vec<i32>, node: Vec<u32>, base: Vec<u32>, cells: Vec<(u32, u32)>, ways: Vec<u32> }
+/// In place of where a letter leads: to a sure state. One more: not known yet.
+const SURE: u32 = u32::MAX - 1;
 /// Adds a state unless one of them is no worse, and takes out what it makes unnecessary.
 #[inline(always)]
 fn add(v: &mut Vec<u64>, n: u64) {
