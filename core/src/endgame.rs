@@ -4,6 +4,7 @@ use crate::game::*;
 use crate::net::Net;
 use crate::policy::{after_play, argmax, best_first, ends_by_passing, Agent};
 use crate::proof::{Goal, Prover, Way};
+use crate::rival::Rival;
 use crate::rng::Rng;
 use crate::solver::{Counts, Solver, JOKER, NT};
 
@@ -18,14 +19,17 @@ const EXACT: usize = 3;
 /// Solver work after which no further move is followed (two always are). Two jokers in a large hand cost the most.
 pub const WORK: usize = 120_000;
 
-/// What the shipped AI does once the bag is empty: with a network for this part (`Net::end`) it follows our 5 best moves,
-/// the 2 best replies to each and then our best answer, but plays what `proof` can settle; without one the `keep` best moves and the best reply.
-pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize) -> (Option<Counts>, f32) {
+/// What the shipped AI does once the bag is empty, with a network for this part (`Net::end`): the rules of `Rival`, which pass while the
+/// points are ahead and else give away as little as they can, together with `proof`; without one the `keep` best moves and the best reply.
+/// The rules do not say what a move is worth. That comes from the network: at a glance, or with `fine` as `weigh` sees it.
+pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, fine: bool) -> (Option<Counts>, f32) {
     if net.end.is_none() { return look_ahead(ag, net, o, &[keep]); }
-    let before = std::mem::replace(&mut ag.work, DEEP_WORK);
-    let r = proven(ag, net, o, &[5, 2], PROOF, EXTRA);
-    ag.work = before;
-    r
+    let (m, known) = Rival::shipped().judge(ag, o);
+    let v = known.unwrap_or_else(|| {
+        let a = match &m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
+        if fine { weigh(ag, net, &a, o.unseen()) } else { 1.0 - look_ahead(ag, net, &turned(&a, o.unseen()), &[]).1 }
+    });
+    (m, v)
 }
 /// What a move that led to the afterstate `a` is worth to `play_out`, which need not have followed it.
 pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
@@ -252,7 +256,7 @@ mod tests {
         let (net, mut ag) = (Net::load("weights/value.bin"), Agent::new());
         // Seven tiles must stay; all the others together bring the points from 154 below the opponent's 40.
         let o = last_tiles("A1 A1 B1 B1 C2 C2 J A6 B7 C8 D9 A10 B11 C12 D13 B6 C7 D8 A9 B10", "C1 C1 D1 D1 A3 A3 J", 0);
-        let (m, v) = play_out(&mut ag, &net, &o, 8);
+        let (m, v) = play_out(&mut ag, &net, &o, 8, false);
         let a = after_play(&o, &m.unwrap());
         assert!(v == 1.0 && penalty(&a.hand) < 40 && !goes_out(&mut ag.solver, &a, &o.unseen()));
         assert_eq!(weigh(&mut ag, &net, &a, o.unseen()), 1.0);
@@ -261,16 +265,16 @@ mod tests {
         assert_eq!(weigh(&mut ag, &net, &after_play(&o, &one), o.unseen()), 0.0);
         // Each of the 71,470 placements lets the opponent go out: only passing wins.
         let o = last_tiles("A2 A2 A3 A4 A6 A6 A7 A7 A9 B3 B3 B7 B7 B8 B8 C4 C8 D3 D5 D6", "A5 A8 A8 A10 A10 A11 A12 A12 B2 B4 B6 B9 B10 B12 B13 C3 C13 D4 D9 D13 D13", 0);
-        assert_eq!(play_out(&mut ag, &net, &o, 8), (None, 1.0));
+        assert_eq!(play_out(&mut ag, &net, &o, 8, false), (None, 1.0));
         // From a game of this AI with itself, which it lost: only one placement does not lose at once, and it wins, but it is not
         // among the candidates and too deep for a proof within `PROOF`.
         let o = last_tiles("A1 A2 B2 B2 B3 B3 B6 C1 C2 C3 C4 C4 C6 D4 D5 D8 D8 J", "A4 A4 A5 A5 A6 B1 B4 C2 C5 D1 D2 D2 D3 D4 D6 D6 J", 1);
         let mut twos = [0; NT];
         for c in 0..3 { twos[c * 13 + 1] = 1; }
-        assert_eq!(play_out(&mut ag, &net, &o, 8).0, Some(twos));
+        assert_eq!(play_out(&mut ag, &net, &o, 8, false).0, Some(twos));
         // The verifier's position: the defence that sheds the most points loses, another placement draws. With no hope from the network.
         let o = last_tiles("A7 A12 A12 B13 B13 C12 D9 D13 D13 J", "A13 A13 B12 C11 C13 C13 D12 D12 J", 1);
-        let (m, v) = play_out(&mut ag, &net, &o, 8);
+        let (m, v) = play_out(&mut ag, &net, &o, 8, true);
         assert!(v >= 0.5 && weigh(&mut ag, &net, &after_play(&o, &m.unwrap()), o.unseen()) >= 0.5);
     }
 }

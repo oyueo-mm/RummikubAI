@@ -11,8 +11,7 @@
 //! - `near=N`   puts down all it can while the bag lasts and the opponent holds at most N tiles (0: never)
 //! - `prove=W`  with an empty bag it asks our prover (`proof.rs`) with W work a question, and `extra=W` more a move:
 //!   it plays proven wins, avoids moves that let the opponent go out or that are proven to lose, and takes proven draws
-use crate::{endgame::goes_out, game::*, policy::*, proof::*, solver::*};
-use std::cmp::Reverse;
+use crate::{endgame::{goes_out, EXTRA, PROOF}, game::*, policy::*, proof::*, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize }
@@ -31,46 +30,59 @@ impl Rival {
         r
     }
 
-    pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> {
-        let all = greedy(&mut ag.solver, o)?;
-        if total(&all) == total(&o.hand) { return Some(all); }
+    /// The empty bag of the web AI (`endgame::play_out`).
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA } }
+
+    pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, o).0 }
+    /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
+    pub fn judge(&self, ag: &mut Agent, o: &Obs) -> (Option<Counts>, Option<f32>) {
+        let sure = |m: Option<Counts>| {
+            let count = penalty(&o.hand).cmp(&penalty(&o.unseen()));
+            (m, if m.is_none() && ends_by_passing(o) { Some(if count.is_lt() { 1.0 } else if count.is_eq() { 0.5 } else { 0.0 }) } else { None })
+        };
+        let Some(all) = greedy(&mut ag.solver, o) else { return sure(None) };
+        if total(&all) == total(&o.hand) { return (Some(all), Some(1.0)); }
         if !o.opened {
-            if o.bag_n > if o.opp_opened { self.wait } else { self.open } { return None; }
+            if o.bag_n > if o.opp_opened { self.wait } else { self.open } { return sure(None); }
             candidates(&mut ag.solver, o, &mut ag.cands);
             // Like the original it keeps its jokers, even if it cannot open without them.
-            return ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied();
+            return sure(ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied());
         }
         if o.bag_n > 0 {
-            if o.opp_n <= self.near { return Some(all); }
+            if o.opp_n <= self.near { return (Some(all), None); }
             // The opponent's share of the points nobody has seen.
             let theirs = penalty(&o.unseen()) * o.opp_n as u32 / (o.opp_n + o.bag_n) as u32;
-            if o.bag_n > self.late || penalty(&o.hand) * 100 <= theirs * self.pct { return None; }
-            return self.ranked(ag, o).into_iter().flatten().next();
+            if o.bag_n > self.late || penalty(&o.hand) * 100 <= theirs * self.pct { return (None, None); }
+            return (self.ranked(ag, o).into_iter().flatten().next(), None);
         }
         let foe = o.unseen();
         let ahead = penalty(&o.hand) * 100 < penalty(&foe) * self.pct;
         // Its own order of preference, best first; `None` is to pass.
         let mut order = self.ranked(ag, o);
         order.insert(if ahead { 0 } else { order.iter().take_while(|m| m.map_or(false, |m| m[JOKER] == 0)).count() }, None);
-        if self.prove == 0 { return order[0]; }
-        self.settle(ag, o, &foe, order)
+        if self.prove == 0 { return sure(order[0]); }
+        let (m, v) = self.settle(ag, o, &foe, order);
+        (m, v.or(sure(m).1))
     }
 
     /// All plays considered: without jokers first, then in the order of its rule.
     fn ranked(&self, ag: &mut Agent, o: &Obs) -> Vec<Option<Counts>> {
         candidates(&mut ag.solver, o, &mut ag.cands);
-        let mut c = ag.cands.clone();
-        let few = self.few;
-        c.sort_by_key(|m| (m[JOKER] > 0, if few { total(m) as i32 } else { -(total(m) as i32) }, Reverse(penalty(m))));
-        c.into_iter().map(Some).collect()
+        let v: Vec<f32> = ag.cands.iter().map(|m| {
+            let n = total(m) as f32;
+            penalty(m) as f32 - if m[JOKER] > 0 { 4e6 } else { 0.0 } + if self.few { -1e4 * n } else { 1e4 * n }
+        }).collect();
+        let mut order: Vec<usize> = (0..v.len()).collect();
+        best_first(&mut order, &v);
+        order.into_iter().map(|i| Some(ag.cands[i])).collect()
     }
 
     /// The first move of `order` that is not known to lose, unless the prover has something better.
-    fn settle(&self, ag: &mut Agent, o: &Obs, foe: &Counts, order: Vec<Option<Counts>>) -> Option<Counts> {
+    fn settle(&self, ag: &mut Agent, o: &Obs, foe: &Counts, order: Vec<Option<Counts>>) -> (Option<Counts>, Option<f32>) {
         let passed = o.passes > 0;
         // Passing after a pass ends the game, so its value is known.
         let count = (penalty(&o.hand), total(&o.hand)).cmp(&(penalty(foe), total(foe)));
-        if passed && count.is_lt() { return None; }
+        if passed && count.is_lt() { return (None, None); } // `judge` counts
         let after = |m: &Option<Counts>| match m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a } };
         let both = o.opp_opened;
         let mut extra = self.extra;
@@ -86,8 +98,8 @@ impl Rival {
         let mut draw = None;
         if both {
             match p.force(&o.hand, foe, passed, Goal::Win) {
-                Some(Some(Way::Keep(r))) => return Some(laid(r)),
-                Some(Some(Way::Pass)) => return None,
+                Some(Some(Way::Keep(r))) => return (Some(laid(r)), Some(1.0)),
+                Some(Some(Way::Pass)) => return (None, Some(1.0)),
                 _ => {}
             }
             next(&mut p);
@@ -107,15 +119,15 @@ impl Rival {
                 let kept = m.map_or(o.hand, laid);
                 if let Some(Some(_)) = p.force(foe, &kept, m.is_none(), Goal::Win) { continue; }
             }
-            return *m;
+            return (*m, None);
         }
-        if let Some(d) = draw { return d; }
-        if let Some(m) = safe.first() { return *m; }
-        if passed && count.is_eq() { return None; }
+        if let Some(d) = draw { return (d, Some(0.5)); }
+        if let Some(m) = safe.first() { return (*m, None); }
+        if passed && count.is_eq() { return (None, None); }
         // Every move looked at lets the opponent go out: is there any that does not?
         next(&mut p);
-        if both { if let Some(r) = p.defence(&o.hand, foe, 1 << 17) { return Some(laid(r)); } }
-        order[0]
+        if both { if let Some(r) = p.defence(&o.hand, foe, 1 << 17) { return (Some(laid(r)), None); } }
+        (order[0], None)
     }
 }
 
