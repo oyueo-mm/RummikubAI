@@ -1,7 +1,7 @@
 //! Every kind of AI that can be measured, named by one string (listed in bin/arena.rs).
 use crate::{near::{near, Near}, endgame::{look_ahead, proven, sampled, WORK}, game::*, net::*, policy::*, rival::{Late, Rival}, rng::Rng, search::*, solver::Counts};
 
-pub enum Player { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize), Prove(Net, Vec<usize>, usize, usize, usize), Near(Box<Player>, Near), Strong(Rival), Late(Box<Player>, Late) }
+pub enum Player { Greedy, Hoarder, Patient, Miser, Net(Net), Safe(Net, usize, usize, Vec<usize>), Search(Net, Cfg), Think(Net, Net, Cfg, bool), Old(Net), Deep(Net, Vec<usize>, usize), Prove(Net, Vec<usize>, usize, usize, usize), Near(Box<Player>, Near), Strong(Rival), Late(Box<Player>, Late), Ends(Box<Player>, Rival, bool) }
 impl Player {
     pub fn parse(s: &str) -> Self {
         let x: Vec<&str> = s.split(':').collect();
@@ -21,6 +21,8 @@ impl Player {
             // strong:KEY=VALUE,... : `Rival`. late:OPEN:PICK:AFTER:prove:... : that AI with the waiting rules of `Late`
             "strong" => Player::Strong(Rival::parse(x[1])),
             "late" => Player::Late(Box::new(Player::parse(&x[4..].join(":"))), Late { open: x[1].parse().unwrap(), least: x[2] == "1", after: x[3].parse().unwrap() }),
+            // ends:KEYS:BOTH:prove:... : that AI until the bag is empty and then `Rival` with KEYS, with BOTH=1 only if both have opened
+            "ends" => Player::Ends(Box::new(Player::parse(&x[3..].join(":"))), Rival::parse(x[1]), x[2] == "1"),
             "old" => Player::Old(Net::load(x[1])),
             "greedy" => Player::Greedy,
             "hoarder" => Player::Hoarder,
@@ -41,6 +43,8 @@ impl Player {
                 p => p.choose(ag, o, ev, foe, r) },
             Player::Strong(a) => a.choose(ag, o),
             Player::Late(p, l) => match l.rule(ag, o) { Some(m) => m, None => p.choose(ag, o, ev, foe, r) },
+            Player::Ends(_, a, both) if o.bag_n == 0 && (!both || o.opened && o.opp_opened) => a.choose(ag, o),
+            Player::Ends(p, ..) => p.choose(ag, o, ev, foe, r),
             Player::Old(n) if o.bag_n == 0 => { ag.rescue = false; let m = look_ahead(ag, n, o, &[8]).0; ag.rescue = true; m }
             Player::Old(n) => ag.choose_safe(n, o, 64, 8, r).0,
             Player::Safe(n, w, k, _) => ag.choose_safe(n, o, *w, *k, r).0,
