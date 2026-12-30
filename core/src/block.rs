@@ -3,7 +3,7 @@
 //!
 //! What can still be laid out is followed through the states of `cover`. A node stands for a function from the tiles kept at the
 //! numbers to come to the jokers that have to be laid as well; nodes with the same function are one.
-use crate::cover::{advance, Mix, START};
+use crate::cover::{advance, no_worse, trim, Mix, START};
 use std::collections::HashMap;
 use std::hash::BuildHasherDefault;
 
@@ -29,17 +29,17 @@ impl Bar {
     pub fn floor(&self) -> i32 { self.least[0][self.root as usize] }
     /// `None` when `room`, work in units of about 0.1 microseconds, or memory runs out. The hand has at most `DENSE` tiles.
     pub fn new(hand: Bits, room: &mut usize) -> Option<Bar> {
-        let mut g = Maker { need: 2 - byte(hand, 13).count_ones() as u64, room: room.saturating_mul(4), size: 0, layers: vec![], states: Default::default(), pool: vec![] };
+        let mut g = Maker { need: 2 - byte(hand, 13).count_ones() as u64, room: room.saturating_mul(4), size: 0, layers: vec![], seen: (0..14).map(|_| Seen::default()).collect() };
         for i in 0..13 {
             let (have, mut letters) = (byte(hand, i), vec![]);
             // Any part of the tiles of this number may be laid: both copies of a colour or the first.
             for keep in 0..256 { if keep & !have == 0 && (0..4).all(|c| keep >> (2 * c) & 3 != 2) { letters.push(keep as u8); } }
-            let mut l = Layer { letters, nodes: vec![], slots: vec![0; 2048], known: vec![0; 1 << 16], shift: 16, far: vec![], after: Default::default() };
+            let mut l = Layer { letters, nodes: vec![], slots: vec![0; 2048], known: vec![0; 1 << 16], shift: 16, far: vec![] };
             if (3..11).contains(&i) { let b = if i < 9 { 19 } else { 18 }; l.known = vec![0; 1 << b]; l.shift = 32 - b as u32; }
             g.layers.push(l);
             for x in 0..8 { let v = [x; 81]; g.id(i, &v); }
         }
-        let top = g.node(0, START);
+        let top = g.top();
         *room = g.room / 4;
         if g.room == 0 { return None; }
         // Only what the root reaches is kept, numbered anew; from the last layer up, with the fewest points still to keep.
@@ -90,14 +90,14 @@ impl Bar {
 /// that j jokers of the hand laid too are enough.
 struct Layer { letters: Vec<u8>, nodes: Vec<u32>, slots: Vec<u32>, /// unions by a hash that loses nothing: the number's upper half is the place, the lower half is kept
     known: Vec<u32>, shift: u32, /// the same for large numbers
-    far: Vec<u64>, after: HashMap<u64, u32, BuildHasherDefault<Mix>> }
+    far: Vec<u64> }
 impl Layer {
     fn count(&self) -> usize { self.nodes.len() / self.letters.len() }
     fn node(&self, x: u32) -> &[u32] { &self.nodes[x as usize * self.letters.len()..(x as usize + 1) * self.letters.len()] }
 }
 /// Most numbers in all nodes, 100 MB.
 const FULL: usize = 24_000_000;
-struct Maker { need: u64, room: usize, size: usize, layers: Vec<Layer>, states: HashMap<(u64, u8), (u32, u32), BuildHasherDefault<Mix>>, pool: Vec<u64> }
+struct Maker { need: u64, room: usize, size: usize, layers: Vec<Layer>, seen: Vec<Seen> }
 impl Maker {
     fn id(&mut self, i: usize, v: &[u32; 81]) -> u32 {
         let l = &mut self.layers[i];
@@ -183,46 +183,143 @@ impl Maker {
         }
         r
     }
-    /// The node of one state before number `i`.
-    fn node(&mut self, i: usize, s: u64) -> u32 {
-        if self.room == 0 { return 0; }
-        if i == 13 { return if s & 0xffff_ffff > 0 { 0 } else { 7 << (s >> 48).saturating_sub(self.need) & 7 }; }
-        // Two tiles of each colour a number and the jokers left: more runs than that are no use, and what needs more is lost.
-        let left = 2 - (s >> 48);
-        let over = |a: u64, b: u64| { let d = a + 0x8888 - b; d & (((d & 0x8888) >> 3) * 7) };
-        let (short, long) = (s & 0x7777, 0x7777 - (s >> 32 & 0x7777));
-        if short > 0 && i == 12 || (over(s >> 16 & 0x7777, 0x2222) + over(short, 0x2222)).wrapping_mul(0x1111) >> 12 & 15 > left { return 0; }
-        let s = s + (over(long, 0x2222 + left * 0x1111) << 32);
-        if let Some(&x) = self.layers[i].after.get(&s) { return x; }
-        let mut v = [0; 81];
-        for k in 0..self.layers[i].letters.len() {
-            let row = 80 - digit(self.layers[i].letters[k] as usize);
-            let key = (s, (row + 81 * (i < 10) as usize) as u8);
-            let (from, to) = match self.states.get(&key) {
-                Some(&x) => x,
-                None => {
-                    self.room = self.room.saturating_sub(20);
-                    let at = self.pool.len() as u32;
-                    self.pool.extend(advance(s, row, 2, false, i < 10));
-                    self.states.insert(key, (at, self.pool.len() as u32));
-                    (at, self.pool.len() as u32)
-                }
-            };
-            for t in from..to {
-                let t = self.pool[t as usize];
-                if i == 12 && t & 0xffff_ffff > 0 { continue; }
-                let a = self.node(i + 1, t);
-                v[k] = self.union(i + 1, v[k], a);
-                if v[k] == 7 { break; }
-            }
-            self.room = self.room.saturating_sub(1);
-            if self.room == 0 { return 0; }
+    /// Where state `x` before number `i` can go with letter `k`: a piece of `seen[i].ways`.
+    #[inline(always)]
+    fn grow(&mut self, i: usize, x: u32, k: usize) -> (usize, usize) {
+        let (from, to) = self.seen[i].cells[self.seen[i].base[x as usize] as usize + k];
+        if from != u32::MAX { return (from as usize, to as usize); }
+        self.fresh(i, x, k)
+    }
+    #[inline(never)]
+    fn fresh(&mut self, i: usize, x: u32, k: usize) -> (usize, usize) {
+        self.room = self.room.saturating_sub(12);
+        let (s, row, mut v) = (self.seen[i].states[x as usize], 80 - digit(self.layers[i].letters[k] as usize), vec![]);
+        for t in advance(s, row, 2, false, i < 10) {
+            let Some(t) = trim(t) else { continue };
+            if i == 11 && t & 0x7777 > 0 || i == 12 && t & 0xffff_ffff > 0 { continue; }
+            add(&mut v, t);
         }
-        let x = self.id(i, &v);
-        self.layers[i].after.insert(s, x);
-        x
+        let from = self.seen[i].ways.len();
+        for t in v { let y = self.state(i + 1, t); self.seen[i].ways.push(y); }
+        let (to, l) = (self.seen[i].ways.len(), &mut self.seen[i]);
+        l.cells[l.base[x as usize] as usize + k] = (from as u32, to as u32);
+        (from, to)
+    }
+    /// The number of a state before number `i`.
+    fn state(&mut self, i: usize, s: u64) -> u32 {
+        let l = &mut self.seen[i];
+        let place = |s: u64| { let h = (s ^ s >> 29).wrapping_mul(0x9e37_79b9_7f4a_7c15); (h ^ h >> 32) as usize };
+        if (l.states.len() + 1) * 2 > l.slots.len() {
+            let size = (l.slots.len() * 2).max(256);
+            l.slots = vec![0; size];
+            for (x, &s) in l.states.iter().enumerate() {
+                let mut k = place(s) & (size - 1);
+                while l.slots[k] > 0 { k = (k + 1) & (size - 1); }
+                l.slots[k] = x as u32 + 1;
+            }
+        }
+        let mut k = place(s) & (l.slots.len() - 1);
+        while l.slots[k] > 0 {
+            let x = l.slots[k] - 1;
+            if l.states[x as usize] == s { return x; }
+            k = (k + 1) & (l.slots.len() - 1);
+        }
+        l.states.push(s);
+        l.slots[k] = l.states.len() as u32;
+        l.base.push(l.cells.len() as u32);
+        if i < 13 { l.cells.extend(self.layers[i].letters.iter().map(|_| (u32::MAX, 0))); }
+        // After the last number nothing is open and only the jokers count.
+        l.sure.push(if i < 13 { 2 } else { (s >> 48 <= self.need) as u8 });
+        l.node.push(if i < 13 { u32::MAX } else { 7 << (s >> 48).saturating_sub(self.need) & 7 });
+        l.states.len() as u32 - 1
+    }
+    /// Whether state `x` before number `i` goes on to the end whatever is kept, even when the tiles to come are seen only one
+    /// number at a time. Then its node is 7. Hardly any other state has that node.
+    fn sure(&mut self, i: usize, x: u32) -> bool {
+        let r = self.seen[i].sure[x as usize];
+        if r < 2 { return r == 1; }
+        self.room = self.room.saturating_sub(1);
+        // With the fewest tiles laid it fails first.
+        let r = self.room > 0 && (0..self.layers[i].letters.len()).rev().all(|k| self.passes(i, x, k));
+        self.seen[i].sure[x as usize] = r as u8;
+        r
+    }
+    /// Whether one of the states after `x` with letter `k` is sure.
+    #[inline(always)]
+    fn passes(&mut self, i: usize, x: u32, k: usize) -> bool {
+        let (from, to) = self.grow(i, x, k);
+        (from..to).any(|t| self.sure(i + 1, self.seen[i].ways[t]))
+    }
+    /// The node of one state before number `i`.
+    fn node(&mut self, i: usize, x: u32) -> u32 {
+        if self.room == 0 { return 0; }
+        let r = self.seen[i].node[x as usize];
+        if r != u32::MAX { return r; }
+        let r = if self.sure(i, x) { 7 } else {
+            let mut v = [0; 81];
+            for k in 0..self.layers[i].letters.len() {
+                if self.passes(i, x, k) { v[k] = 7; continue; }
+                let (from, to) = self.grow(i, x, k);
+                for t in from..to {
+                    let a = self.node(i + 1, self.seen[i].ways[t]);
+                    v[k] = self.union(i + 1, v[k], a);
+                    if v[k] == 7 { break; }
+                }
+                self.room = self.room.saturating_sub(1);
+                if self.room == 0 { return 0; }
+            }
+            self.id(i, &v)
+        };
+        self.seen[i].node[x as usize] = r;
+        r
+    }
+    /// The first node. As long as they are few, the sets of states that some tiles kept lead to are followed: most have a sure state
+    /// and need no more. Only the states in the others get nodes.
+    fn top(&mut self) -> u32 {
+        // For each number the sets before it, and where each letter leads: a set or `u32::MAX`.
+        let first = self.state(0, START);
+        let (mut sets, mut ways): (Vec<Vec<u32>>, Vec<Vec<u32>>) = (vec![vec![first]], vec![]);
+        while ways.len() < 13 && sets.len() <= WIDE {
+            let i = ways.len();
+            let mut ids: HashMap<Vec<u32>, u32, BuildHasherDefault<Mix>> = HashMap::default();
+            let (mut next, mut way, mut w) = (vec![], vec![], vec![]);
+            for z in &sets { for k in 0..self.layers[i].letters.len() {
+                if z.iter().any(|&s| self.passes(i, s, k)) { way.push(u32::MAX); continue; }
+                w.clear();
+                for &s in z {
+                    let (from, to) = self.grow(i, s, k);
+                    for t in from..to { add(&mut w, self.seen[i + 1].states[self.seen[i].ways[t] as usize]); }
+                }
+                self.room = self.room.saturating_sub(1 + w.len());
+                if self.room == 0 { return 0; }
+                w.sort_unstable();
+                let z: Vec<u32> = w.iter().map(|&s| self.state(i + 1, s)).collect();
+                way.push(match ids.get(&z) { Some(&x) => x, None => { let x = next.len() as u32; ids.insert(z.clone(), x); next.push(z); x } });
+            } }
+            sets = next;
+            ways.push(way);
+        }
+        let i = ways.len();
+        let mut names: Vec<u32> = sets.iter().map(|z| z.iter().fold(0, |a, &s| { let b = self.node(i, s); if i < 13 { self.union(i, a, b) } else { a | b } })).collect();
+        for i in (0..i).rev() {
+            let n = self.layers[i].letters.len();
+            names = ways[i].chunks(n).map(|w| { let mut v = [0; 81]; for (v, &x) in v.iter_mut().zip(w) { *v = if x == u32::MAX { 7 } else { names[x as usize] }; } self.id(i, &v) }).collect();
+        }
+        names[0]
     }
 }
+/// The states before one number. For each: whether it is sure (2: not known yet), its node, and where its letters begin in `cells`.
+#[derive(Default)]
+struct Seen { states: Vec<u64>, slots: Vec<u32>, sure: Vec<u8>, node: Vec<u32>, base: Vec<u32>, cells: Vec<(u32, u32)>, ways: Vec<u32> }
+/// Adds a state unless one of them is no worse, and takes out what it makes unnecessary.
+#[inline(always)]
+fn add(v: &mut Vec<u64>, n: u64) {
+    if v.iter().any(|&a| no_worse(a, n)) { return; }
+    v.retain(|&a| !no_worse(n, a));
+    v.push(n);
+}
+/// Most sets of states before one number to follow.
+const WIDE: usize = 1000;
 
 #[cfg(test)]
 mod tests {
