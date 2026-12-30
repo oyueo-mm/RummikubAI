@@ -130,7 +130,8 @@ impl Prover {
     fn seat(&mut self, hand: &Counts, foe: &Counts) -> usize {
         let (a, f) = (bits(hand), bits(foe));
         // Where the diagram of a hand did not fit, that of a smaller one may.
-        let part = |p: &Self, x: Bits, i: usize| { let b = &p.bars[i]; b.1 > 0 && x & !b.0.hand == 0 && (x == b.0.hand || !b.0.least.is_empty() || (b.2 == 0 && b.0.hand.count_ones() <= MOST)) };
+        let most = worth(a).min(worth(f));
+        let part = |p: &Self, x: Bits, i: usize| { let b = &p.bars[i]; b.1 > 0 && most <= b.0.most && x & !b.0.hand == 0 && (x == b.0.hand || !b.0.least.is_empty() || (b.2 == 0 && b.0.hand.count_ones() <= MOST)) };
         // Spare jokers find a place when both copies of some tile and four more are on the table, now and with more tiles.
         let loose = hand.iter().zip(foe).take(JOKER).any(|(a, b)| a + b == 0) && total(hand) + total(foe) + 6 <= 104;
         if self.bad.is_empty() || (self.loose && !loose) || self.legal.sets.len() > MANY {
@@ -141,7 +142,7 @@ impl Prover {
         }
         for i in 0..2 { if part(self, a, i) && part(self, f, 1 - i) { return i; } }
         let side = if part(self, a, 1) || part(self, f, 0) { 1 } else { 0 };
-        for (x, i) in [(a, side), (f, 1 - side)] { if !part(self, x, i) { self.made += 1; self.bars[i] = (Rc::new(Bar { hand: x, ..Default::default() }), self.made, 0, vec![]); } }
+        for (x, i) in [(a, side), (f, 1 - side)] { if !part(self, x, i) { self.made += 1; self.bars[i] = (Rc::new(Bar { hand: x, most, ..Default::default() }), self.made, 0, vec![]); } }
         side
     }
     /// Makes the diagram when it is needed; without it there is no work left for anything else. Its fewest points with which anything blocks.
@@ -151,7 +152,7 @@ impl Prover {
             if self.budget <= b.2 || b.0.hand.count_ones() > MOST { self.spare += std::mem::take(&mut self.budget); }
             if self.budget == 0 { return None; }
             let given = self.budget;
-            match Bar::new(b.0.hand, &mut self.budget) { Some(x) => b.0 = Rc::new(x), None => { b.2 = given; return None; } }
+            match Bar::new(b.0.hand, b.0.most, &mut self.budget) { Some(x) => b.0 = Rc::new(x), None => { b.2 = given; return None; } }
         }
         Some(b.0.floor())
     }

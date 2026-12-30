@@ -22,14 +22,15 @@ pub struct Arc { pub keep: u8, pub points: i32, pub to: u32, /// fewest points k
     pub least: i32 }
 /// The diagram of one hand. Layer 13 is about the jokers.
 #[derive(Default)]
-pub struct Bar { pub hand: Bits, pub root: u32, pub first: Vec<Vec<u32>>, pub arcs: Vec<Vec<Arc>>, pub least: Vec<Vec<i32>> }
+pub struct Bar { pub hand: Bits, pub most: i32, pub root: u32, pub first: Vec<Vec<u32>>, pub arcs: Vec<Vec<Arc>>, pub least: Vec<Vec<i32>> }
 impl Bar {
     pub fn arcs(&self, i: usize, x: u32) -> &[Arc] { &self.arcs[i][self.first[i][x as usize] as usize..self.first[i][x as usize + 1] as usize] }
     /// The fewest points with which any part of the hand blocks.
     pub fn floor(&self) -> i32 { self.least[0][self.root as usize] }
     /// `None` when `room`, work in units of about 0.1 microseconds, or memory runs out. The hand has at most `DENSE` tiles.
-    pub fn new(hand: Bits, room: &mut usize) -> Option<Bar> {
-        let mut g = Maker { need: 2 - byte(hand, 13).count_ones() as u64, room: room.saturating_mul(4), size: 0, layers: vec![], seen: (0..14).map(|_| Seen::default()).collect() };
+    /// Parts with more than `most` points may be missing.
+    pub fn new(hand: Bits, most: i32, room: &mut usize) -> Option<Bar> {
+        let mut g = Maker { most, need: 2 - byte(hand, 13).count_ones() as u64, room: room.saturating_mul(4), size: 0, layers: vec![], seen: (0..14).map(|_| Seen::default()).collect() };
         for i in 0..13 {
             let (have, mut letters) = (byte(hand, i), vec![]);
             // Any part of the tiles of this number may be laid: both copies of a colour or the first.
@@ -43,7 +44,7 @@ impl Bar {
         *room = g.room / 4;
         if g.room == 0 { return None; }
         // Only what the root reaches is kept, numbered anew; from the last layer up, with the fewest points still to keep.
-        let mut b = Bar { hand, root: 0, first: vec![], arcs: vec![], least: vec![] };
+        let mut b = Bar { hand, most, root: 0, first: vec![], arcs: vec![], least: vec![] };
         let mut order: Vec<Vec<u32>> = vec![vec![top]];
         let mut names: Vec<Vec<u32>> = vec![];
         for i in 0..13 {
@@ -97,7 +98,7 @@ impl Layer {
 }
 /// Most numbers in all nodes, 100 MB.
 const FULL: usize = 24_000_000;
-struct Maker { need: u64, room: usize, size: usize, layers: Vec<Layer>, seen: Vec<Seen> }
+struct Maker { most: i32, need: u64, room: usize, size: usize, layers: Vec<Layer>, seen: Vec<Seen> }
 impl Maker {
     fn id(&mut self, i: usize, v: &[u32; 81]) -> u32 {
         let l = &mut self.layers[i];
@@ -225,6 +226,7 @@ impl Maker {
             k = (k + 1) & (l.slots.len() - 1);
         }
         l.states.push(s);
+        l.cost.push(NEVER);
         l.slots[k] = l.states.len() as u32;
         l.base.push(l.cells.len() as u32);
         if i < 13 { l.cells.extend(self.layers[i].letters.iter().map(|_| (u32::MAX, 0))); }
@@ -250,6 +252,8 @@ impl Maker {
         let (from, to) = self.grow(i, x, k);
         (from..to).any(|t| self.sure(i + 1, self.seen[i].ways[t]))
     }
+    /// Points of what letter `k` keeps.
+    fn points(&self, i: usize, k: usize) -> i32 { (i as i32 + 1) * self.layers[i].letters[k].count_ones() as i32 }
     /// The node of one state before number `i`.
     fn node(&mut self, i: usize, x: u32) -> u32 {
         if self.room == 0 { return 0; }
@@ -258,7 +262,8 @@ impl Maker {
         let r = if self.sure(i, x) { 7 } else {
             let mut v = [0; 81];
             for k in 0..self.layers[i].letters.len() {
-                if self.passes(i, x, k) { v[k] = 7; continue; }
+                // Whatever led here kept no fewer points.
+                if self.seen[i].cost[x as usize] + self.points(i, k) > self.most || self.passes(i, x, k) { v[k] = 7; continue; }
                 let (from, to) = self.grow(i, x, k);
                 for t in from..to {
                     let a = self.node(i + 1, self.seen[i].ways[t]);
@@ -276,15 +281,16 @@ impl Maker {
     /// The first node. As long as they are few, the sets of states that some tiles kept lead to are followed: most have a sure state
     /// and need no more. Only the states in the others get nodes.
     fn top(&mut self) -> u32 {
-        // For each number the sets before it, and where each letter leads: a set or `u32::MAX`.
+        // For each number the sets before it with the fewest points kept so far, and where each letter leads: a set or `u32::MAX`.
         let first = self.state(0, START);
-        let (mut sets, mut ways): (Vec<Vec<u32>>, Vec<Vec<u32>>) = (vec![vec![first]], vec![]);
+        let (mut sets, mut ways): (Vec<(Vec<u32>, i32)>, Vec<Vec<u32>>) = (vec![(vec![first], 0)], vec![]);
         while ways.len() < 13 && sets.len() <= WIDE {
             let i = ways.len();
             let mut ids: HashMap<Vec<u32>, u32, BuildHasherDefault<Mix>> = HashMap::default();
-            let (mut next, mut way, mut w) = (vec![], vec![], vec![]);
-            for z in &sets { for k in 0..self.layers[i].letters.len() {
-                if z.iter().any(|&s| self.passes(i, s, k)) { way.push(u32::MAX); continue; }
+            let (mut next, mut way, mut w): (Vec<(Vec<u32>, i32)>, _, _) = (vec![], vec![], vec![]);
+            for (z, cost) in &sets { for k in 0..self.layers[i].letters.len() {
+                let cost = cost + self.points(i, k);
+                if cost > self.most || z.iter().any(|&s| self.passes(i, s, k)) { way.push(u32::MAX); continue; }
                 w.clear();
                 for &s in z {
                     let (from, to) = self.grow(i, s, k);
@@ -294,13 +300,29 @@ impl Maker {
                 if self.room == 0 { return 0; }
                 w.sort_unstable();
                 let z: Vec<u32> = w.iter().map(|&s| self.state(i + 1, s)).collect();
-                way.push(match ids.get(&z) { Some(&x) => x, None => { let x = next.len() as u32; ids.insert(z.clone(), x); next.push(z); x } });
+                way.push(match ids.get(&z) {
+                    Some(&x) => { let c = &mut next[x as usize].1; *c = cost.min(*c); x }
+                    None => { let x = next.len() as u32; ids.insert(z.clone(), x); next.push((z, cost)); x }
+                });
             } }
             sets = next;
             ways.push(way);
         }
+        // The fewest points kept before each state that still matters.
+        for &(ref z, cost) in &sets { for &x in z { let c = &mut self.seen[ways.len()].cost[x as usize]; *c = cost.min(*c); } }
+        for i in ways.len()..13 { for x in 0..self.seen[i].states.len() as u32 {
+            let cost = self.seen[i].cost[x as usize];
+            if cost > self.most || self.sure(i, x) { continue; }
+            for k in 0..self.layers[i].letters.len() {
+                let cost = cost + self.points(i, k);
+                if cost > self.most || self.passes(i, x, k) { continue; }
+                let (from, to) = self.grow(i, x, k);
+                for t in from..to { let y = self.seen[i].ways[t]; let c = &mut self.seen[i + 1].cost[y as usize]; *c = cost.min(*c); }
+            }
+            if self.room == 0 { return 0; }
+        } }
         let i = ways.len();
-        let mut names: Vec<u32> = sets.iter().map(|z| z.iter().fold(0, |a, &s| { let b = self.node(i, s); if i < 13 { self.union(i, a, b) } else { a | b } })).collect();
+        let mut names: Vec<u32> = sets.iter().map(|z| z.0.iter().fold(0, |a, &s| { let b = self.node(i, s); if i < 13 { self.union(i, a, b) } else { a | b } })).collect();
         for i in (0..i).rev() {
             let n = self.layers[i].letters.len();
             names = ways[i].chunks(n).map(|w| { let mut v = [0; 81]; for (v, &x) in v.iter_mut().zip(w) { *v = if x == u32::MAX { 7 } else { names[x as usize] }; } self.id(i, &v) }).collect();
@@ -310,7 +332,7 @@ impl Maker {
 }
 /// The states before one number. For each: whether it is sure (2: not known yet), its node, and where its letters begin in `cells`.
 #[derive(Default)]
-struct Seen { states: Vec<u64>, slots: Vec<u32>, sure: Vec<u8>, node: Vec<u32>, base: Vec<u32>, cells: Vec<(u32, u32)>, ways: Vec<u32> }
+struct Seen { states: Vec<u64>, slots: Vec<u32>, sure: Vec<u8>, cost: Vec<i32>, node: Vec<u32>, base: Vec<u32>, cells: Vec<(u32, u32)>, ways: Vec<u32> }
 /// Adds a state unless one of them is no worse, and takes out what it makes unnecessary.
 #[inline(always)]
 fn add(v: &mut Vec<u64>, n: u64) {
@@ -339,12 +361,15 @@ mod tests {
             let mut x: Counts = [0; NT];
             x[JOKER] = (i % 3) as u8;
             for _ in 0..8 + r.below(24) { let t = r.below(NT - 1); if x[t] < 2 { x[t] += 1; } }
-            let b = Bar::new(bits(&x), &mut 40_000_000).unwrap();
+            let most = if i % 2 == 0 { NEVER } else { penalty(&x) as i32 * (2 + i % 5) / 7 };
+            let b = Bar::new(bits(&x), most, &mut 40_000_000).unwrap();
             for _ in 0..400 {
-                let most = 1 + r.below(100);
-                let y: Counts = std::array::from_fn(|t| (0..x[t]).filter(|_| r.below(100) < most).count() as u8);
+                let share = 1 + r.below(100);
+                let y: Counts = std::array::from_fn(|t| (0..x[t]).filter(|_| r.below(100) < share).count() as u8);
                 let blocks = !c.without(&y);
-                assert_eq!(find(&b, bits(&y)), blocks.then(|| penalty(&y) as i32), "{x:?} {y:?}");
+                let got = find(&b, bits(&y));
+                if penalty(&y) as i32 > most && got.is_none() { continue; }
+                assert_eq!(got, blocks.then(|| penalty(&y) as i32), "{x:?} {y:?}");
                 if blocks { assert!(b.floor() <= penalty(&y) as i32); }
                 n[blocks as usize] += 1;
             }
