@@ -1,174 +1,198 @@
 {
-  "note": "Confirmation of the endgame rules with more proof work, new deals, seeds 58949000-58951399: 4,800 games each against the web AI and the stronger Adaptive Hoarder (strong:open=40 with our prover), 800 each against Miser and the plain rules of Adaptive Hoarder. The run before this (seeds from 58946000, extra=32000000) was stopped after a few minutes and not read: on 501 real positions its longest answer was 21.4 s against 8.9 s of the web AI. Now extra=20000000, and after three moves proven to lose the next is played unasked (most=3). Rule, written before the run: it goes to the web if the whole 95% interval is above 50% against the web AI, the whole interval against the stronger Adaptive Hoarder is above the 46.6% that the web AI reached at most, and neither its mean time nor its longest answer on the same positions is above the web AI's. It is said to beat the stronger Adaptive Hoarder only if that whole interval is above 50%. No bar against Miser: every candidate that gains against the strong opponents scores 4 to 6 points less against Miser and the plain Adaptive Hoarder, and 호호 asked on 31 December for the loss to the stronger one to be fixed; to be reported.",
+  "note": "Confirmation of the mix: the rules of the endgame, but the network's look ahead where it expects 5% more (mix=3,by=5), new deals, seeds 58953000-58955399. The rules alone (prove=2000000,extra=20000000,most=3; seeds from 58949000) met every bar written for them: web AI 54.5% [53.8, 55.2], stronger Adaptive Hoarder 50.0% [48.9, 51.1], but took only 72.6% from the plain rules of Adaptive Hoarder and 76.2% from Miser, where the web AI takes 83% and 85%. That is too much to give away against the public AIs, so they are not shipped although their rule would allow it. The mix kept 83% and 82% in the screenings, 52% and 51% against the strong two. Its proofs are capped so that a move takes no longer than now (908 against 1071 ms on 141 real positions with an empty bag). Rule, written before the run: it goes to the web if the whole 95% interval is above 50% against the web AI and above 46.6% against the stronger Adaptive Hoarder, its score on the same deals is at most 3 points below the web AI's against the plain rules of Adaptive Hoarder and at most 4 below against Miser, and neither its mean time nor its longest answer is above the web AI's.",
   "parallel": 14,
   "matches": [
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58949000
+      "seed": 58953000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58949000
+      "seed": 58953000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58949200
+      "seed": 58953200
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58949200
+      "seed": 58953200
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58949400
+      "seed": 58953400
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58949400
+      "seed": 58953400
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58949600
+      "seed": 58953600
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58949600
+      "seed": 58953600
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58949800
+      "seed": 58953800
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58949800
+      "seed": 58953800
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58950000
+      "seed": 58954000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58950000
+      "seed": 58954000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58950200
+      "seed": 58954200
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58950200
+      "seed": 58954200
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58950400
+      "seed": 58954400
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58950400
+      "seed": 58954400
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58950600
+      "seed": 58954600
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58950600
+      "seed": 58954600
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58950800
+      "seed": 58954800
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58950800
+      "seed": 58954800
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58951000
+      "seed": 58955000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58951000
+      "seed": 58955000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "prove:weights/value.bin:5-2:300000:1000000:16000000",
       "pairs": 200,
-      "seed": 58951200
+      "seed": 58955200
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=40,prove=1000000,extra=16000000",
       "pairs": 200,
-      "seed": 58951200
+      "seed": 58955200
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "miser",
-      "pairs": 200,
-      "seed": 58949000
-    },
-    {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "miser",
-      "pairs": 200,
-      "seed": 58949200
-    },
-    {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=92",
-      "pairs": 200,
-      "seed": 58949000
+      "pairs": 400,
+      "seed": 58953000
     },
     {
-      "a": "ends:prove=2000000,extra=20000000,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
       "b": "strong:open=92",
-      "pairs": 200,
-      "seed": 58949200
+      "pairs": 400,
+      "seed": 58953400
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "strong:open=92",
+      "pairs": 400,
+      "seed": 58953000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "strong:open=92",
+      "pairs": 400,
+      "seed": 58953400
+    },
+    {
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "miser",
+      "pairs": 400,
+      "seed": 58953000
+    },
+    {
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "miser",
+      "pairs": 400,
+      "seed": 58953400
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "miser",
+      "pairs": 400,
+      "seed": 58953000
+    },
+    {
+      "a": "prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "miser",
+      "pairs": 400,
+      "seed": 58953400
     }
   ]
 }
