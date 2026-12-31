@@ -43,7 +43,7 @@ impl Player {
                 p => p.choose(ag, o, ev, foe, r) },
             Player::Strong(a) => a.choose(ag, o),
             Player::Late(p, l) => match l.rule(ag, o) { Some(m) => m, None => p.choose(ag, o, ev, foe, r) },
-            Player::Ends(_, a, both) if o.bag_n == 0 && (!both || o.opened && o.opp_opened) => a.choose(ag, o),
+            Player::Ends(p, a, both) if o.bag_n == 0 && (!both || o.opened && o.opp_opened) => a.judge(ag, if let Player::Prove(n, ..) | Player::Old(n) = &**p { Some(n) } else { None }, o).0,
             Player::Ends(p, ..) => p.choose(ag, o, ev, foe, r),
             Player::Old(n) if o.bag_n == 0 => { ag.rescue = false; let m = look_ahead(ag, n, o, &[8]).0; ag.rescue = true; m }
             Player::Old(n) => ag.choose_safe(n, o, 64, 8, r).0,

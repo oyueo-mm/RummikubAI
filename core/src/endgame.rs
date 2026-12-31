@@ -24,7 +24,7 @@ pub const WORK: usize = 120_000;
 /// The rules do not say what a move is worth. That comes from the network: at a glance, or with `fine` as `weigh` sees it.
 pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, fine: bool) -> (Option<Counts>, f32) {
     if net.end.is_none() { return look_ahead(ag, net, o, &[keep]); }
-    let (m, known) = Rival::shipped().judge(ag, o);
+    let (m, known) = Rival::shipped().judge(ag, Some(net), o);
     let v = known.unwrap_or_else(|| {
         let a = match &m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
         if fine { weigh(ag, net, &a, o.unseen()) } else { 1.0 - look_ahead(ag, net, &turned(&a, o.unseen()), &[]).1 }

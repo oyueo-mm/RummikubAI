@@ -11,19 +11,21 @@
 //! - `near=N`   puts down all it can while the bag lasts and the opponent holds at most N tiles (0: never)
 //! - `prove=W`  with an empty bag it asks our prover (`proof.rs`) with W work a question, and `extra=W` more a move:
 //!   it plays proven wins, avoids moves that let the opponent go out or that are proven to lose, and takes proven draws
-use crate::{endgame::{goes_out, EXTRA, PROOF}, game::*, policy::*, proof::*, solver::*};
+//! - `mix=M`   with a network (`ends:` of player.rs) and no proven win, `endgame::look_ahead` has a say in the order of the moves: 1 all but
+//!   to pass while ahead, 2 while ahead, 3 where it expects at least `by` percent more than from the move of the rules
+use crate::{endgame::{goes_out, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize }
+pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32 }
 
 impl Rival {
     pub fn parse(s: &str) -> Self {
-        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0 };
+        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0 };
         for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
             let n: usize = v.parse().unwrap();
             match k {
                 "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
-                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => r.mix = n as u8, "by" => r.by = n as u32,
                 _ => panic!("unknown key {k}"),
             }
         }
@@ -31,11 +33,11 @@ impl Rival {
     }
 
     /// The empty bag of the web AI (`endgame::play_out`).
-    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA } }
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 0, by: 0 } }
 
-    pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, o).0 }
+    pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
-    pub fn judge(&self, ag: &mut Agent, o: &Obs) -> (Option<Counts>, Option<f32>) {
+    pub fn judge(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs) -> (Option<Counts>, Option<f32>) {
         let sure = |m: Option<Counts>| {
             let count = penalty(&o.hand).cmp(&penalty(&o.unseen()));
             (m, if m.is_none() && ends_by_passing(o) { Some(if count.is_lt() { 1.0 } else if count.is_eq() { 0.5 } else { 0.0 }) } else { None })
@@ -61,7 +63,7 @@ impl Rival {
         let mut order = self.ranked(ag, o);
         order.insert(if ahead { 0 } else { order.iter().take_while(|m| m.map_or(false, |m| m[JOKER] == 0)).count() }, None);
         if self.prove == 0 { return sure(order[0]); }
-        let (m, v) = self.settle(ag, o, &foe, order);
+        let (m, v) = self.settle(ag, net, o, &foe, ahead, order);
         (m, v.or(sure(m).1))
     }
 
@@ -77,8 +79,34 @@ impl Rival {
         order.into_iter().map(|i| Some(ag.cands[i])).collect()
     }
 
+    /// Puts the moves that the network has followed first, best first (see `mix`).
+    fn advise(&self, ag: &mut Agent, net: &Net, o: &Obs, foe: &Counts, order: &mut Vec<Option<Counts>>) {
+        let before = std::mem::replace(&mut ag.work, DEEP_WORK);
+        let (m, v) = look_ahead(ag, net, o, &[5, 2]);
+        let mut others = ag.followed.clone();
+        others.retain(|x| x.0 != m);
+        others.sort_by(|a, b| b.1.total_cmp(&a.1));
+        others.insert(0, (m, v));
+        let mut take = true;
+        if self.mix == 3 {
+            let mine = order[0];
+            let known = others.iter().find(|x| x.0 == mine).map(|x| x.1);
+            let worth = known.unwrap_or_else(|| {
+                let a = match &mine { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
+                if mine.is_none() && o.passes > 0 { return 0.0; } // it does not win the count
+                1.0 - look_ahead(ag, net, &turned(&a, *foe), &[2]).1
+            });
+            take = v - worth > self.by as f32 / 100.0;
+        }
+        ag.work = before;
+        if take {
+            order.retain(|m| others.iter().all(|x| x.0 != *m));
+            order.splice(0..0, others.into_iter().map(|x| x.0));
+        }
+    }
+
     /// The first move of `order` that is not known to lose, unless the prover has something better.
-    fn settle(&self, ag: &mut Agent, o: &Obs, foe: &Counts, order: Vec<Option<Counts>>) -> (Option<Counts>, Option<f32>) {
+    fn settle(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs, foe: &Counts, ahead: bool, mut order: Vec<Option<Counts>>) -> (Option<Counts>, Option<f32>) {
         let passed = o.passes > 0;
         // Passing after a pass ends the game, so its value is known.
         let count = (penalty(&o.hand), total(&o.hand)).cmp(&(penalty(foe), total(foe)));
@@ -112,6 +140,7 @@ impl Rival {
                 _ => None,
             };
         }
+        if let Some(n) = net.filter(|_| self.mix > 0 && !(self.mix == 1 && ahead) && !(self.mix == 2 && !ahead)) { self.advise(ag, n, o, foe, &mut order); }
         let mut safe = vec![];
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count
@@ -184,7 +213,7 @@ mod tests {
         let t = |s: &str| { let mut h = [0; NT]; for x in s.split(' ') { h[if x == "J" { JOKER } else { (x.as_bytes()[0] - b'A') as usize * 13 + x[1..].parse::<usize>().unwrap() - 1 }] += 1; } h };
         let (hand, foe) = (t("A13 A13 C13 C13 D7 D11 D11 J"), t("B13 B13 C2 C12 C12 D3 D13 D13 J"));
         let o = Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: 9, bag_n: 0, opened: true, opp_opened: true, passes: 1, streak: 0, opp_streak: 1 };
-        let (m, v) = Rival::shipped().judge(&mut Agent::new(), &o);
+        let (m, v) = Rival::shipped().judge(&mut Agent::new(), None, &o);
         assert!(m.is_some() && v == Some(1.0));
     }
     /// With the prover it always finishes a legal game and wins more than half against itself without it.
