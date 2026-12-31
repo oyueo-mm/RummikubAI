@@ -12,6 +12,11 @@
 - 배포는 `.github/workflows/server.yml`(비밀값 `VERCEL_TOKEN`, 프로젝트 `tile-ai-server`만 건드린다). 배포할 때마다 `server/check.mjs`가 실제 서버의 수를 이 저장소의 AI와 대조한다. **AI를 바꾸면 웹보다 서버가 먼저 바뀐다.**
 - **실제 서버 확인(2026-12-26):** `https://tile-ai-server.vercel.app/api/move`, 서울(icn1). 세 판 92수에서 기기의 AI와 다른 답 0, 미국 러너에서 잰 왕복 중앙값 0.31초, 가장 길 때 1.4초. 가중치가 든 서버 파일 경로는 모두 404, `/_src`는 로그인 화면으로 넘어간다. Firebase `cpu` 규칙은 콘솔에 게시했다. 콘솔이 삼항식에 형 경고를 보이지만 게시와 기록은 된다.
 
+## 2026-12-31 더미가 빈 뒤를 규칙과 증명기로 둠 (웹 AI 교체)
+
+- `Rival::shipped`(`core/src/rival.rs`)를 `endgame::play_out`이 쓴다. 직전 웹에게 52.5% [51.9, 53.1]와 52.0% [51.2, 52.8](4,800판과 2,394판), 강화한 Adaptive Hoarder에게 44.9%에서 49.5~50.6%로. 원본 규칙(84.4→79.6%)과 Miser(86.6→79.7%)에게는 내려갔다. 가중치와 화면은 그대로다.
+- `npm test`, `cargo test`, `npm run test:browser`, 따로 맡긴 검증 두 번 통과. 리드미와 외부 대결 표의 점수는 30일의 웹 AI로 잰 것이고 새 AI로는 아직 다시 재지 않았다.
+
 ## 2026-12-31 공개 AI 20종의 Elo 순위표
 
 - 공개 AI끼리도 붙여(새 대국 34,328판) 한 눈금에 놓았다. 강화한 Adaptive Hoarder 2,196, 우리 웹 AI 2,170, 원본 Adaptive Hoarder 1,937, 그다음 1,609. `bench/external/README.md`의 14·15차, 대진과 계산은 `bench/external/league.py`. 웹 AI와 화면은 바꾸지 않았다.

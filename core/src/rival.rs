@@ -1,5 +1,5 @@
-//! Adaptive Hoarder (github.com/mwell45r/rummikub-strategy-lab, `AH`) written again and made stronger, to be an opponent
-//! only: `strong:KEY=VALUE,...`. It has no neural network. With no keys it plays the rules of the original:
+//! Adaptive Hoarder (github.com/mwell45r/rummikub-strategy-lab, `AH`) written again and made stronger. An opponent
+//! (`strong:KEY=VALUE,...`), and with the network's advice what the web AI does once the bag is empty (`Rival::shipped`). It has no neural network. With no keys it plays the rules of the original:
 //! open with the fewest tiles, draw until the whole hand goes down, and with an empty bag pass while its points are below
 //! the opponent's, else play the fewest tiles without a joker. Never train against it.
 //!
