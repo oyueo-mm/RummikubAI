@@ -1,7 +1,13 @@
 {
-  "note": "Report cards of strong:open=40 (seeds from 88320000) and of ends (from 88325000, without the parts on which it plays like the web AI)",
-  "parallel": 4,
+  "note": "Report cards of strong:open=40 (seeds from 88320000) and of ends (from 88325000, without the parts on which it plays like the web AI). Built with the tie fix of rival.rs (a win is asked for before a draw by equal points), which the confirmation does not have.",
+  "parallel": 5,
   "jobs": [
+    {
+      "name": "ends-miser",
+      "args": [
+        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 miser 400 88329000"
+      ]
+    },
     {
       "name": "strong-r6",
       "args": [
@@ -66,12 +72,6 @@
       "name": "ends-web28",
       "args": [
         "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 web19:pool/web19.bin:5-2:300000 400 88328000"
-      ]
-    },
-    {
-      "name": "ends-miser",
-      "args": [
-        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 miser 400 88329000"
       ]
     }
   ]

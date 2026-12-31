@@ -82,7 +82,9 @@ impl Rival {
         let passed = o.passes > 0;
         // Passing after a pass ends the game, so its value is known.
         let count = (penalty(&o.hand), total(&o.hand)).cmp(&(penalty(foe), total(foe)));
-        if passed && count.is_lt() { return (None, None); } // `judge` counts
+        // `judge` counts. Equal points only draw, whatever the number of tiles: first ask for a win.
+        let tie = passed && penalty(&o.hand) == penalty(foe) && count.is_lt();
+        if passed && count.is_lt() && !(tie && o.opp_opened) { return (None, None); }
         let after = |m: &Option<Counts>| match m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a } };
         let both = o.opp_opened;
         let mut extra = self.extra;
@@ -102,6 +104,7 @@ impl Rival {
                 Some(Some(Way::Pass)) => return (None, Some(1.0)),
                 _ => {}
             }
+            if tie { return (None, None); }
             next(&mut p);
             draw = match p.force(&o.hand, foe, passed, Goal::Draw) {
                 Some(Some(Way::Keep(r))) => Some(Some(laid(r))),
@@ -174,6 +177,15 @@ mod tests {
             }
         }
         assert!(played > 40, "{played}");
+    }
+    /// Equal points after a pass would draw, but D7 wins (found by the reviewer of 31 December and by trying everything).
+    #[test]
+    fn a_tie_is_not_taken_where_a_win_is_proven() {
+        let t = |s: &str| { let mut h = [0; NT]; for x in s.split(' ') { h[if x == "J" { JOKER } else { (x.as_bytes()[0] - b'A') as usize * 13 + x[1..].parse::<usize>().unwrap() - 1 }] += 1; } h };
+        let (hand, foe) = (t("A13 A13 C13 C13 D7 D11 D11 J"), t("B13 B13 C2 C12 C12 D3 D13 D13 J"));
+        let o = Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: 9, bag_n: 0, opened: true, opp_opened: true, passes: 1, streak: 0, opp_streak: 1 };
+        let (m, v) = Rival::shipped().judge(&mut Agent::new(), &o);
+        assert!(m.is_some() && v == Some(1.0));
     }
     /// With the prover it always finishes a legal game and wins more than half against itself without it.
     #[test]
