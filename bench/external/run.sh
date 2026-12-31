@@ -4,6 +4,7 @@
 # $EXT at the commits in README.md, python with numpy and rummikub-master's rust/ package, esbuild;
 # for the opponents of round 5 also python with pydantic, torch and ortools.
 # Round 10 needs setup_solvers.sh instead.
+# LEFT~RIGHT@PAIRS@OFFSET plays two of the names below against each other (the Elo table, rounds 14 and 15).
 # Every round has its own seeds and agent, committed before it ran. Never reuse a round's seeds
 # for another model; add a round. Checks and screening used 70000000-70059999.
 set -e
@@ -24,6 +25,8 @@ case ${ROUND:-9} in
   11) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97000000 ;; # the same AI: only to choose the settings of strong:
   13) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97100000 ;; # the second and last choice of settings
   12) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97500000 ;; # the same AI against opponents made stronger
+  14) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=98000000 ;; # the same AI; the outside AIs play each other, only to choose who meets whom
+  15) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=98100000 ;; # the games of the Elo table
   0) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=70050000 ;; # checks, with PAIRS=2
   *) echo "unknown round" >&2; exit 1 ;;
 esac
@@ -34,10 +37,10 @@ master="ext:$PY -I ../bench/external/rummikub_master.py $EXT/ngh3651_rummikub-ma
 marcos="ext:$PY -I ../bench/external/marcospt.py $EXT/MarcosPTProenca_rummikub"
 bots="ext:node ../bench/external/table_bots.mjs"
 solvers="ext:$TOOLS/solvers/bin/python -W ignore -I ../bench/external/move_solvers.py"
-failed=
-for name; do
+# Sets the program (b), its pairs and offset (n), and our agent for this opponent (quick).
+look() {
   quick=
-  case $name in  # pairs of round 1, pairs of later rounds, seed offset
+  case $1 in  # pairs of round 1, pairs of later rounds, seed offset
     hoarder99)   b="$master hoarder99";                          n="1500 1000 0" ;;
     tactician99) b="$master tactician99";                        n="1500 1000 100000" ;;
     tactician)   b="$master tactician";                          n="500 300 200000" ;;
@@ -68,8 +71,12 @@ for name; do
     # As long as its own default. How its turns ended goes to a file.
     nachogoro-long) b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 120 2>>$OUT/nachogoro-long.err"; n="200 200 50000" ;;
     # Adaptive Hoarder made stronger (core/src/rival.rs).
-    strong:*)    b=$name; n="200 200 0"; [ "$ROUND" != 12 ] || n="1000 1000 0" ;;
-    nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5"; n="50 50 40000" ;;
+    strong:*)    b=$1; n="200 200 0"; [ "$ROUND" != 12 ] || n="1000 1000 0" ;;
+    nachogoro)   b="$solvers nachogoro $EXT/nachogoro_RummySolver/bin/RummySolver 5 2>>$OUT/nachogoro.err"; n="50 50 40000" ;;
+    # Names for the Elo table: our web AI, and the two opponents of round 12.
+    web)         b=$agent; n="0 0 0" ;;
+    rival-late)  b=strong:open=40,prove=1000000,extra=16000000; n="0 0 0" ;;
+    rival-prove) b=strong:prove=1000000,extra=16000000; n="0 0 0" ;;
     # The bots of this repository.
     greedy)      b=greedy;  n="1000 1000 640000" ;;
     hoarder)     b=hoarder; n="1000 1000 650000" ;;
@@ -77,7 +84,17 @@ for name; do
     held-mixed)  b=held-mixed; n="1000 1000 600000" ;;
     held-late)   b=held-late;  n="1000 1000 700000" ;;
     held-big)    b=held-big;   n="1000 1000 800000" ;;
-    *) echo "unknown: $name" >&2; exit 1 ;;
+    *) echo "unknown: $1" >&2; exit 1 ;;
+  esac
+}
+failed=
+for name; do
+  case $name in
+    *~*@*@*)
+      match=${name%%@*} rest=${name#*@}
+      look "${match%~*}"; left=$b
+      look "${match#*~}"; quick=$left n="0 ${rest%@*} ${rest#*@}" name=$match ;;
+    *) look "$name" ;;
   esac
   set -- $n
   [ "${ROUND:-9}" = 1 ] && pairs=$1 || pairs=${PAIRS:-$2}
