@@ -163,3 +163,71 @@ impl Roll {
         v.into_iter().enumerate().map(|(i, play)| Try { play, prior: if n == 1 { 1.0 } else if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{endgame::goes_out, game::{total, Game, Obs}, policy::Agent, rival::Rival, review::after};
+
+    /// Positions with an empty bag where both have opened, from games between rule players.
+    fn positions(n: u64) -> Vec<Obs> {
+        let (mut ag, p) = (Agent::new(), Rival::parse(""));
+        let mut v = vec![];
+        for seed in 0..n {
+            let mut g = Game::new(5000 + seed);
+            while !g.finished && g.turn < 400 {
+                let o = g.obs();
+                if o.bag_n == 0 && o.opened && o.opp_opened { v.push(o.clone()); }
+                let m = p.choose(&mut ag, &o);
+                g.play(m.as_ref());
+            }
+        }
+        v
+    }
+    /// The quick rules lay as many tiles and points as those of `Rival`, wherever these lay up to three; a safe move is safe.
+    #[test]
+    fn quick_rules_are_the_rules() {
+        let (mut ag, mut r, p) = (Agent::new(), Roll::default(), Rival::parse(""));
+        let (mut laid, mut passed, mut safe) = (0, 0, 0);
+        for o in positions(12) {
+            let foe = o.unseen();
+            let slow = p.choose(&mut ag, &o);
+            if slow.map_or(false, |m| total(&m) == total(&o.hand)) { assert!(r.lies(&foe)); continue; }
+            assert!(!r.lies(&foe));
+            let quick = r.rule(&o.hand, &foe, Style::Plain);
+            match (slow, quick) {
+                // `candidates` leaves some pairs out, so these may find a higher one.
+                (Some(a), Some(b)) if total(&a) <= 2 => { assert!(total(&b) < total(&a) || total(&b) == total(&a) && penalty(&b) >= penalty(&a), "{a:?} {b:?}"); if total(&b) == 1 { assert_eq!(penalty(&a), penalty(&b)); } laid += 1; }
+                (None, None) => passed += 1,
+                (None, Some(_)) => panic!("lays where the rules pass"),
+                _ => {}
+            }
+            for (i, t) in r.moves(&o.hand, &foe).iter().enumerate() {
+                if let Some(m) = t.play {
+                    assert!((0..NT).all(|k| m[k] <= o.hand[k]));
+                    assert!(r.lies(&std::array::from_fn(|k| o.hand[k] - m[k] + foe[k])));
+                    if i > 0 { assert!(!goes_out(&mut ag.solver, &after(&o, &t.play), &foe)); safe += 1; }
+                }
+            }
+        }
+        assert!(laid > 60 && passed > 30 && safe > 300, "{laid} {passed} {safe}");
+    }
+    /// `ends` is the score of the game that two plain players play.
+    #[test]
+    fn a_quick_game_ends_like_the_real_one() {
+        let (mut ag, mut r, p) = (Agent::new(), Roll::default(), Rival::parse(""));
+        let (mut same, mut all) = (0, 0);
+        for seed in 0..16 {
+            let mut g = Game::new(7000 + seed);
+            let mut said = None;
+            while !g.finished && g.turn < 400 {
+                let o = g.obs();
+                if said.is_none() && o.bag_n == 0 && o.opened && o.opp_opened { said = Some((g.active, r.ends(&o.hand, &o.unseen(), o.passes > 0, [Style::Plain; 2]))); }
+                let m = p.choose(&mut ag, &o);
+                g.play(m.as_ref());
+            }
+            if let Some((who, v)) = said { all += 1; same += (v == g.score(who)) as usize; }
+        }
+        assert!(all > 10 && same * 10 >= all * 9, "{same} of {all}"); // tiles of equal points may be laid in another order
+    }
+}
