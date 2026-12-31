@@ -27,6 +27,8 @@ case ${ROUND:-9} in
   12) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=97500000 ;; # the same AI against opponents made stronger
   14) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=98000000 ;; # the same AI; the outside AIs play each other, only to choose who meets whom
   15) agent=prove:weights/value.bin:5-2:300000:1000000:16000000 base=98100000 ;; # the games of the Elo table
+  16) agent=ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 base=99000000 ;; # the web AI of 31 December, against the opponents of round 8
+  17) agent=ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 base=100000000 ;; # the same, against the opponents of round 9
   0) agent=prove:weights/value.bin:5-2:300000:1000000:8000000 base=70050000 ;; # checks, with PAIRS=2
   *) echo "unknown round" >&2; exit 1 ;;
 esac

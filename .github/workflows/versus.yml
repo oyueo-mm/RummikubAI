@@ -2,7 +2,7 @@ name: Outside AIs
 # Our web AI against programs written by other people (bench/external). Runs only when the experiment file is edited, or by hand.
 on:
   push:
-    branches: ['claude/project-thread-n5y54r', 'research/**']
+    branches: ['claude/project-thread-n5y54r', 'claude/project-thread-prldil', 'research/**']
     paths: ['core/experiments/versus.json']
   workflow_dispatch:
 permissions:
