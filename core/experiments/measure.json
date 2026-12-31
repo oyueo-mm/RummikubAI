@@ -1,77 +1,47 @@
 {
-  "note": "Report cards of strong:open=40 (seeds from 88320000) and of ends (from 88325000, without the parts on which it plays like the web AI). Built with the tie fix of rival.rs (a win is asked for before a draw by equal points), which the confirmation does not have.",
-  "parallel": 5,
+  "note": "Report card of ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+  "parallel": 4,
   "jobs": [
     {
-      "name": "ends-miser",
+      "name": "r6",
       "args": [
-        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 miser 400 88329000"
+        "arena ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:weights/r6pool.bin 400 88330000"
       ]
     },
     {
-      "name": "strong-r6",
+      "name": "r14",
       "args": [
-        "arena strong:open=40,prove=1000000,extra=16000000 old:weights/r6pool.bin 400 88320000"
+        "arena ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/r14fleet.bin 400 88331000"
       ]
     },
     {
-      "name": "strong-r14",
+      "name": "web26",
       "args": [
-        "arena strong:open=40,prove=1000000,extra=16000000 old:pool/r14fleet.bin 400 88321000"
+        "arena ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/ship3.bin 400 88332000"
       ]
     },
     {
-      "name": "strong-web26",
+      "name": "web28",
       "args": [
-        "arena strong:open=40,prove=1000000,extra=16000000 old:pool/ship3.bin 400 88322000"
+        "arena ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 web19:pool/web19.bin:5-2:300000 400 88333000"
       ]
     },
     {
-      "name": "strong-web28",
+      "name": "miser",
       "args": [
-        "arena strong:open=40,prove=1000000,extra=16000000 web19:pool/web19.bin:5-2:300000 400 88323000"
+        "arena ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000 miser 400 88334000"
       ]
     },
     {
-      "name": "strong-miser",
+      "name": "endings",
       "args": [
-        "arena strong:open=40,prove=1000000,extra=16000000 miser 400 88324000"
+        "bench convert bench/endings.txt prove:pool/web19.bin:5-2:300000:3000000 ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000"
       ]
     },
     {
-      "name": "strong-endings",
+      "name": "decisions",
       "args": [
-        "bench convert bench/endings.txt prove:pool/web19.bin:5-2:300000:3000000 strong:open=40,prove=1000000,extra=16000000"
-      ]
-    },
-    {
-      "name": "strong-decisions",
-      "args": [
-        "bench mid bench/decisions.txt out/moves.txt 1 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin web19:pool/web19.bin:5-2:300000 strong:open=40,prove=1000000,extra=16000000"
-      ]
-    },
-    {
-      "name": "ends-r6",
-      "args": [
-        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:weights/r6pool.bin 400 88325000"
-      ]
-    },
-    {
-      "name": "ends-r14",
-      "args": [
-        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/r14fleet.bin 400 88326000"
-      ]
-    },
-    {
-      "name": "ends-web26",
-      "args": [
-        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 old:pool/ship3.bin 400 88327000"
-      ]
-    },
-    {
-      "name": "ends-web28",
-      "args": [
-        "arena ends:prove=1000000,extra=16000000:0:prove:weights/value.bin:5-2:300000:1000000:16000000 web19:pool/web19.bin:5-2:300000 400 88328000"
+        "bench mid bench/decisions.txt out/moves.txt 1 judge:pool/r15fleet.bin+pool/r16fleet.bin+pool/r18fleet.bin+pool/r20a.bin web19:pool/web19.bin:5-2:300000 ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000"
       ]
     }
   ]
