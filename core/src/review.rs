@@ -22,7 +22,9 @@ pub struct Judged {
     pub options: usize,
 }
 
-fn after(o: &Obs, m: &Option<Counts>) -> Obs {
+/// What a turn leads to with an empty bag.
+#[inline(never)]
+pub(crate) fn after(o: &Obs, m: &Option<Counts>) -> Obs {
     match m {
         Some(m) => after_play(o, m),
         None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a }

@@ -5,7 +5,9 @@ use std::cmp::Ordering;
 use crate::rng::Rng;
 use crate::solver::{has_partners, Counts, Job, Solver, JOKER, NO_EXTRA, NO_FLOOR, NT};
 
-pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>>,
+pub struct Agent { pub solver: Solver, pub cands: Vec<Counts>,
+    /// Hand, table and whether open for which `cands` holds the candidates already; good for one `evaluate`.
+    pub ready: Option<(Counts, Counts, bool)>, f: Vec<u16>, found: Vec<Option<(i32, Counts)>>,
     /// Off only to measure what `look_ahead` gains by searching all moves for a defence.
     pub rescue: bool,
     /// Solver work after which `look_ahead` follows no further move (two always are).
@@ -27,7 +29,7 @@ pub fn after_play(o: &Obs, m: &Counts) -> Obs {
 pub fn ends_by_passing(o: &Obs) -> bool { o.bag_n == 0 && o.passes > 0 }
 
 impl Agent {
-    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK, followed: vec![], exact: false } }
+    pub fn new() -> Self { Agent { solver: Solver::new(), cands: vec![], ready: None, f: vec![], found: vec![], rescue: true, work: crate::endgame::WORK, followed: vec![], exact: false } }
     /// Tiles left in hand after the largest legal placement.
     pub fn left(&mut self, o: &Obs) -> usize {
         total(&o.hand) - greedy(&mut self.solver, o).map_or(0, |m| total(&m))
@@ -135,7 +137,7 @@ impl Agent {
     /// others -1. What can be added to the table alone, the slowest input, is first taken from the table before the play.
     pub fn evaluate_best(&mut self, net: &Net, o: &Obs, exact: usize) -> Vec<f32> {
         let mut c = std::mem::take(&mut self.cands);
-        candidates(&mut self.solver, o, &mut c);
+        if self.ready.take() != Some((o.hand, o.table, o.opened)) { candidates(&mut self.solver, o, &mut c); }
         let (hand, most) = (total(&o.hand), c.first().map_or(0, |m| total(m)));
         // Tiles left after the largest play that contains each candidate.
         let mut left = vec![usize::MAX; c.len()];

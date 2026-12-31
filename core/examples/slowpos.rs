@@ -23,6 +23,6 @@ fn main() {
     }
     for (t, s) in t.iter_mut().zip(&a[4..]) {
         t.sort_by(|a, b| a.0.total_cmp(&b.0));
-        println!("{s}: {} positions, mean {:.0} ms, 90% {:.0}, 99% {:.0}, longest {:.0?}", t.len(), t.iter().map(|x| x.0).sum::<f64>() / t.len() as f64, t[t.len() * 9 / 10].0, t[t.len() * 99 / 100].0, &t[t.len() - 3..]);
+        println!("{s}: {} positions, mean {:.0} ms, 90% {:.0}, 99% {:.0}, longest {:.0?}", t.len(), t.iter().map(|x| x.0).sum::<f64>() / t.len() as f64, t[t.len() * 9 / 10].0, t[t.len() * 99 / 100].0, &t[t.len().saturating_sub(3)..]);
     }
 }

@@ -12,9 +12,9 @@
 //! - `prove=W`  with an empty bag it asks our prover (`proof.rs`) with W work a question, and `extra=W` more a move:
 //!   it plays proven wins, avoids moves that let the opponent go out or that are proven to lose, and takes proven draws
 //! - `most=N`   after N moves that are proven to lose the next one is played without a question, for with large hands each takes long
-//! - `mix=M`   with a network (`ends:` of player.rs) and no proven win, `endgame::look_ahead` has a say in the order of the moves: 1 all but
-//!   to pass while ahead, 2 while ahead, 3 where it expects at least `by` percent more than from the move of the rules
-use crate::{endgame::{goes_out, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, solver::*};
+//! - `mix=3`    with a network (`ends:` of player.rs) and no proven win, the moves of `endgame::look_ahead` come first where it expects at
+//!   least `by` percent more than from the move of the rules
+use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, review::after, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize }
@@ -26,7 +26,7 @@ impl Rival {
             let n: usize = v.parse().unwrap();
             match k {
                 "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
-                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => r.mix = n as u8, "by" => r.by = n as u32, "most" => r.most = n,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n,
                 _ => panic!("unknown key {k}"),
             }
         }
@@ -38,7 +38,14 @@ impl Rival {
 
     pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
-    pub fn judge(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs) -> (Option<Counts>, Option<f32>) {
+    pub fn judge(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs) -> (Option<Counts>, Option<f32>) { let r = self.weighed(ag, net, o); (r.0, r.1) }
+    /// The same and what the network said of the move, if it was asked.
+    pub fn weighed(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs) -> (Option<Counts>, Option<f32>, Option<f32>) {
+        let mut said = vec![];
+        let (m, v) = self.pick(ag, net, o, &mut said);
+        (m, v, said.iter().find(|x| x.0 == m).map(|x| x.1))
+    }
+    fn pick(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs, said: &mut Vec<(Option<Counts>, f32)>) -> (Option<Counts>, Option<f32>) {
         let sure = |m: Option<Counts>| {
             let count = penalty(&o.hand).cmp(&penalty(&o.unseen()));
             (m, if m.is_none() && ends_by_passing(o) { Some(if count.is_lt() { 1.0 } else if count.is_eq() { 0.5 } else { 0.0 }) } else { None })
@@ -47,6 +54,7 @@ impl Rival {
         if total(&all) == total(&o.hand) { return (Some(all), Some(1.0)); }
         if !o.opened {
             if o.bag_n > if o.opp_opened { self.wait } else { self.open } { return sure(None); }
+            ag.ready = None;
             candidates(&mut ag.solver, o, &mut ag.cands);
             // Like the original it keeps its jokers, even if it cannot open without them.
             return sure(ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied());
@@ -64,13 +72,14 @@ impl Rival {
         let mut order = self.ranked(ag, o);
         order.insert(if ahead { 0 } else { order.iter().take_while(|m| m.map_or(false, |m| m[JOKER] == 0)).count() }, None);
         if self.prove == 0 { return sure(order[0]); }
-        let (m, v) = self.settle(ag, net, o, &foe, ahead, order);
+        let (m, v) = self.settle(ag, net, o, &foe, order, said);
         (m, v.or(sure(m).1))
     }
 
     /// All plays considered: without jokers first, then in the order of its rule.
     fn ranked(&self, ag: &mut Agent, o: &Obs) -> Vec<Option<Counts>> {
         candidates(&mut ag.solver, o, &mut ag.cands);
+        ag.ready = Some((o.hand, o.table, o.opened));
         let v: Vec<f32> = ag.cands.iter().map(|m| {
             let n = total(m) as f32;
             penalty(m) as f32 - if m[JOKER] > 0 { 4e6 } else { 0.0 } + if self.few { -1e4 * n } else { 1e4 * n }
@@ -81,42 +90,43 @@ impl Rival {
     }
 
     /// Puts the moves that the network has followed first, best first (see `mix`).
-    fn advise(&self, ag: &mut Agent, net: &Net, o: &Obs, foe: &Counts, order: &mut Vec<Option<Counts>>) {
+    fn advise(&self, ag: &mut Agent, net: &Net, o: &Obs, foe: &Counts, order: &mut Vec<Option<Counts>>) -> Vec<(Option<Counts>, f32)> {
         let before = std::mem::replace(&mut ag.work, DEEP_WORK);
+        let start = ag.solver.work;
         let (m, v) = look_ahead(ag, net, o, &[5, 2]);
+        let long = ag.solver.work - start > DEEP_WORK;
         let f = &ag.followed;
         let worth: Vec<f32> = f.iter().map(|x| x.1).collect();
         let mut by: Vec<usize> = (0..f.len()).filter(|&i| f[i].0 != m).collect();
         best_first(&mut by, &worth);
         let mut others = vec![(m, v)];
         others.extend(by.into_iter().map(|i| f[i]));
-        let mut take = true;
-        if self.mix == 3 {
-            let mine = order[0];
-            let known = others.iter().find(|x| x.0 == mine).map(|x| x.1);
-            let worth = known.unwrap_or_else(|| {
-                let a = match &mine { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
-                if mine.is_none() && o.passes > 0 { return 0.0; } // it does not win the count
-                1.0 - look_ahead(ag, net, &turned(&a, *foe), &[2]).1
-            });
-            take = v - worth > self.by as f32 / 100.0;
-        }
+        let mine = order[0];
+        let known = others.iter().find(|x| x.0 == mine).map(|x| x.1);
+        let worth = known.unwrap_or_else(|| {
+            let a = after(o, &mine);
+            if mine.is_none() && o.passes > 0 { return 0.0; } // it does not win the count
+            if long { return v; } // a second look would take too long: keep to the rules
+            // Stops at the first reply that makes it worse than what is asked for.
+            1.0 - follow(ag, net.end.as_deref().unwrap_or(net), &turned(&a, *foe), &[2], v - self.by as f32 / 100.0).1
+        });
+        let take = v - worth > self.by as f32 / 100.0;
         ag.work = before;
         if take {
             let rest = std::mem::replace(order, others.iter().map(|x| x.0).collect());
             order.extend(rest.into_iter().filter(|m| others.iter().all(|x| x.0 != *m)));
         }
+        others
     }
 
     /// The first move of `order` that is not known to lose, unless the prover has something better.
-    fn settle(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs, foe: &Counts, ahead: bool, mut order: Vec<Option<Counts>>) -> (Option<Counts>, Option<f32>) {
+    fn settle(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs, foe: &Counts, mut order: Vec<Option<Counts>>, said: &mut Vec<(Option<Counts>, f32)>) -> (Option<Counts>, Option<f32>) {
         let passed = o.passes > 0;
         // Passing after a pass ends the game, so its value is known.
         let count = (penalty(&o.hand), total(&o.hand)).cmp(&(penalty(foe), total(foe)));
         // `judge` counts. Equal points only draw, whatever the number of tiles: first ask for a win.
         let tie = passed && penalty(&o.hand) == penalty(foe) && count.is_lt();
         if passed && count.is_lt() && !(tie && o.opp_opened) { return (None, None); }
-        let after = |m: &Option<Counts>| match m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a } };
         let both = o.opp_opened;
         let mut extra = self.extra;
         let mut given = self.prove + extra / 2;
@@ -143,11 +153,11 @@ impl Rival {
                 _ => None,
             };
         }
-        if let Some(n) = net.filter(|_| self.mix > 0 && !(self.mix == 1 && ahead) && !(self.mix == 2 && !ahead)) { self.advise(ag, n, o, foe, &mut order); }
+        if let Some(n) = net.filter(|_| self.mix > 0) { *said = self.advise(ag, n, o, foe, &mut order); }
         let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count
-            if goes_out(&mut ag.solver, &after(m), foe) { continue; }
+            if goes_out(&mut ag.solver, &after(o, m), foe) { continue; }
             safe.push(*m);
             if both && lost < self.most {
                 next(&mut p);
@@ -182,6 +192,7 @@ impl Late {
         let all = greedy(&mut ag.solver, o);
         if all.map_or(true, |m| total(&m) == total(&o.hand)) { return Some(all); }
         if wait { return Some(None); }
+        ag.ready = None;
         candidates(&mut ag.solver, o, &mut ag.cands);
         Some(ag.cands.iter().filter(|m| m[JOKER] == 0).min_by_key(|m| (total(m), penalty(m))).copied())
     }
