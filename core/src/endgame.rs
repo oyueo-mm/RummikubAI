@@ -20,11 +20,11 @@ const EXACT: usize = 3;
 pub const WORK: usize = 120_000;
 
 /// What the shipped AI does once the bag is empty, with a network for this part (`Net::end`): the rules of `Rival`, which pass while the
-/// points are ahead and else give away as little as they can, together with `proof`; without one the `keep` best moves and the best reply.
+/// points are ahead and else give away as little as they can, unless looking ahead promises 5% more, together with `proof`; without one the `keep` best moves and the best reply.
 /// The rules do not say what a move is worth. That comes from the network: at a glance, or with `fine` as `weigh` sees it.
 pub fn play_out(ag: &mut Agent, net: &Net, o: &Obs, keep: usize, fine: bool) -> (Option<Counts>, f32) {
     if net.end.is_none() { return look_ahead(ag, net, o, &[keep]); }
-    let (m, known) = Rival::shipped().judge(ag, None, o);
+    let (m, known) = Rival::shipped().judge(ag, Some(net), o);
     let v = known.unwrap_or_else(|| {
         let a = match &m { Some(m) => after_play(o, m), None => { let mut a = o.clone(); a.passes = 1; a.streak = a.streak.saturating_add(1); a } };
         if fine { weigh(ag, net, &a, o.unseen()) } else { 1.0 - look_ahead(ag, net, &turned(&a, o.unseen()), &[]).1 }
@@ -48,11 +48,11 @@ pub fn weigh(ag: &mut Agent, net: &Net, a: &Obs, foe: Counts) -> f32 {
 /// `WORK` for the deeper search.
 pub const DEEP_WORK: usize = 300_000;
 /// Work of `proof` on one question.
-pub const PROOF: usize = 2_000_000;
+pub const PROOF: usize = 1_500_000;
 /// The same for one move to be weighed, where the diagrams serve only two questions.
 const JUDGE: usize = 3_000_000;
 /// Work of the questions of one move beyond that.
-pub const EXTRA: usize = 20_000_000;
+pub const EXTRA: usize = 12_000_000;
 
 /// Best move for `o`, whose bag is empty, and its estimated chance to win. `keep[0]` moves are
 /// followed by a reply, `keep[1]` of the opponent's replies by our next move, and so on.

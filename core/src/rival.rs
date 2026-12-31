@@ -34,7 +34,7 @@ impl Rival {
     }
 
     /// The empty bag of the web AI (`endgame::play_out`).
-    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 0, by: 0, most: 3 } }
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3 } }
 
     pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
@@ -84,10 +84,12 @@ impl Rival {
     fn advise(&self, ag: &mut Agent, net: &Net, o: &Obs, foe: &Counts, order: &mut Vec<Option<Counts>>) {
         let before = std::mem::replace(&mut ag.work, DEEP_WORK);
         let (m, v) = look_ahead(ag, net, o, &[5, 2]);
-        let mut others = ag.followed.clone();
-        others.retain(|x| x.0 != m);
-        others.sort_by(|a, b| b.1.total_cmp(&a.1));
-        others.insert(0, (m, v));
+        let f = &ag.followed;
+        let worth: Vec<f32> = f.iter().map(|x| x.1).collect();
+        let mut by: Vec<usize> = (0..f.len()).filter(|&i| f[i].0 != m).collect();
+        best_first(&mut by, &worth);
+        let mut others = vec![(m, v)];
+        others.extend(by.into_iter().map(|i| f[i]));
         let mut take = true;
         if self.mix == 3 {
             let mine = order[0];
@@ -101,8 +103,8 @@ impl Rival {
         }
         ag.work = before;
         if take {
-            order.retain(|m| others.iter().all(|x| x.0 != *m));
-            order.splice(0..0, others.into_iter().map(|x| x.0));
+            let rest = std::mem::replace(order, others.iter().map(|x| x.0).collect());
+            order.extend(rest.into_iter().filter(|m| others.iter().all(|x| x.0 != *m)));
         }
     }
 
@@ -141,8 +143,7 @@ impl Rival {
                 _ => None,
             };
         }
-        // Only an experiment, left out of the web's file, which must stay small.
-        if let Some(n) = net.filter(|_| cfg!(not(target_arch = "wasm32")) && self.mix > 0 && !(self.mix == 1 && ahead) && !(self.mix == 2 && !ahead)) { self.advise(ag, n, o, foe, &mut order); }
+        if let Some(n) = net.filter(|_| self.mix > 0 && !(self.mix == 1 && ahead) && !(self.mix == 2 && !ahead)) { self.advise(ag, n, o, foe, &mut order); }
         let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count
@@ -208,6 +209,11 @@ mod tests {
             }
         }
         assert!(played > 40, "{played}");
+    }
+    /// The keys under which `arena` has measured the web AI's endgame.
+    #[test]
+    fn the_shipped_rules_are_the_measured_ones() {
+        assert_eq!(Rival::shipped(), Rival::parse("prove=1500000,extra=12000000,mix=3,by=5,most=3"));
     }
     /// Equal points after a pass would draw, but D7 wins (found by the reviewer of 31 December and by trying everything).
     #[test]
