@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-30",
-  "weights": "신경망 10개 평균 + 끝내기 확률 계산 + 더미가 빈 뒤 증명기와 r19b (main 0a5d50d)",
+  "updated": "2026-12-31",
+  "weights": "신경망 10개 평균 + 끝내기 확률 계산 + 더미가 빈 뒤 규칙과 증명기 (main d78287b)",
   "groups": [
     {
       "title": "다른 사람이 만든 AI",
@@ -9,61 +9,61 @@
           "name": "adaptive-hoarder",
           "about": "참는 봇 + 더미가 빈 뒤 버티기",
           "games": 2000,
-          "score": 84.8,
-          "low": 83.2,
-          "high": 86.3,
-          "time": "346ms / 126ms",
-          "lost": 304.5
+          "score": 77.6,
+          "low": 75.9,
+          "high": 79.3,
+          "time": "235ms / 89ms",
+          "lost": 448.0
         },
         {
           "name": "lab-hoarder",
           "about": "다 낼 수 있을 때까지 참음",
           "games": 400,
-          "score": 98.0,
-          "low": 96.7,
-          "high": 99.3,
-          "time": "18ms / 0.8ms",
-          "lost": 8.0
+          "score": 97.0,
+          "low": 95.5,
+          "high": 98.5,
+          "time": "24ms / 0.9ms",
+          "lost": 12.0
         },
         {
           "name": "tactician99",
           "about": "참는 봇 + 조커 아끼기",
           "games": 2000,
-          "score": 98.2,
-          "low": 97.6,
-          "high": 98.7,
-          "time": "24ms / 2ms",
-          "lost": 37.0
+          "score": 98.0,
+          "low": 97.4,
+          "high": 98.6,
+          "time": "21ms / 2ms",
+          "lost": 40.0
         },
         {
           "name": "hoarder99",
           "about": "다 낼 수 있을 때까지 참음",
           "games": 2000,
-          "score": 98.5,
-          "low": 98.0,
-          "high": 99.0,
-          "time": "26ms / 1ms",
-          "lost": 30.0
+          "score": 98.0,
+          "low": 97.4,
+          "high": 98.6,
+          "time": "16ms / 1.0ms",
+          "lost": 40.0
         },
         {
           "name": "m5",
           "about": "신경망 + 끝내기 계산",
           "games": 800,
-          "score": 99.4,
-          "low": 98.9,
-          "high": 99.9,
-          "time": "67ms / 8ms",
-          "lost": 5.0
+          "score": 98.1,
+          "low": 97.2,
+          "high": 99.0,
+          "time": "87ms / 9ms",
+          "lost": 15.5
         },
         {
-          "name": "luvagu",
-          "about": "한 턴 최대 배치 탐색",
-          "games": 400,
+          "name": "monash",
+          "about": "강화학습 신경망",
+          "games": 200,
           "score": 99.5,
-          "low": 98.8,
+          "low": 98.5,
           "high": 100,
-          "time": "17ms / 14ms",
-          "lost": 2.0
+          "time": "17ms / 238ms",
+          "lost": 1.0
         },
         {
           "name": "tactician",
@@ -72,7 +72,7 @@
           "score": 99.7,
           "low": 99.2,
           "high": 100,
-          "time": "16ms / 0.5ms",
+          "time": "15ms / 0.5ms",
           "lost": 2.0
         },
         {
@@ -82,8 +82,18 @@
           "score": 99.8,
           "low": 99.3,
           "high": 100,
-          "time": "16ms / 3ms",
+          "time": "23ms / 3ms",
           "lost": 1.0
+        },
+        {
+          "name": "luvagu",
+          "about": "한 턴 최대 배치 탐색",
+          "games": 400,
+          "score": 100.0,
+          "low": 99.0,
+          "high": 100,
+          "time": "19ms / 19ms",
+          "lost": 0.0
         },
         {
           "name": "kenequirosm",
@@ -92,7 +102,7 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100,
-          "time": "16ms / 4ms",
+          "time": "19ms / 5ms",
           "lost": 0.0
         },
         {
@@ -102,17 +112,7 @@
           "score": 100.0,
           "low": 98.1,
           "high": 100,
-          "time": "18ms / 427ms",
-          "lost": 0.0
-        },
-        {
-          "name": "monash",
-          "about": "강화학습 신경망",
-          "games": 200,
-          "score": 100.0,
-          "low": 98.1,
-          "high": 100,
-          "time": "16ms / 213ms",
+          "time": "19ms / 461ms",
           "lost": 0.0
         },
         {
@@ -122,7 +122,7 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100,
-          "time": "18ms / 19ms",
+          "time": "18ms / 18ms",
           "lost": 0.0
         },
         {
@@ -132,7 +132,7 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100,
-          "time": "20ms / 43ms",
+          "time": "18ms / 48ms",
           "lost": 0.0
         },
         {
@@ -142,7 +142,7 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100,
-          "time": "14ms / 4ms",
+          "time": "14ms / 5ms",
           "lost": 0.0
         },
         {
@@ -152,11 +152,11 @@
           "score": 100.0,
           "low": 99.0,
           "high": 100,
-          "time": "17ms / 2ms",
+          "time": "18ms / 2ms",
           "lost": 0.0
         }
       ],
-      "source": "네이티브, 시드 94000000부터(6종)와 95000000부터(9종), [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52625186537). 전승한 상대의 구간은 Wilson 방식입니다. 웹의 신경망 10개 가운데 여럿은 adaptive-hoarder와 비슷하게 두는 연습 봇(Miser)과 함께 학습했으므로, 이 상대는 처음 보는 방식이 아닙니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
+      "source": "네이티브, 시드 99000000부터(6종)와 100000000부터(9종), [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52965810278). 전승한 상대의 구간은 Wilson 방식입니다. 웹의 신경망 10개 가운데 여럿은 adaptive-hoarder와 비슷하게 두는 연습 봇(Miser)과 함께 학습했으므로, 이 상대는 처음 보는 방식이 아닙니다. 상대의 출처, 규칙 차이, 재현 방법은 [외부 AI와 대결](bench/external/README.md)에 있습니다."
     },
     {
       "title": "이 저장소의 AI",
@@ -165,44 +165,44 @@
           "name": "Patient",
           "about": "더미가 비어도 참음",
           "games": 2000,
-          "score": 97.5,
-          "low": 96.9,
-          "high": 98.1,
-          "time": "24ms / 0.1ms",
-          "lost": 50.0
+          "score": 97.0,
+          "low": 96.3,
+          "high": 97.6,
+          "time": "29ms / 0.1ms",
+          "lost": 60.5
         },
         {
           "name": "Hoarder",
           "about": "다 낼 수 있을 때까지 참음",
           "games": 2000,
-          "score": 98.3,
-          "low": 97.7,
-          "high": 98.9,
-          "time": "25ms / 0.1ms",
-          "lost": 34.0
+          "score": 97.9,
+          "low": 97.2,
+          "high": 98.6,
+          "time": "16ms / 0.1ms",
+          "lost": 42.0
         },
         {
           "name": "Exact Max",
           "about": "난이도 ‘어려움’",
           "games": 2000,
-          "score": 99.9,
-          "low": 99.8,
+          "score": 99.8,
+          "low": 99.7,
           "high": 100,
-          "time": "17ms / 0.1ms",
-          "lost": 2.0
+          "time": "18ms / 0.1ms",
+          "lost": 3.0
         },
         {
           "name": "Strategic+",
           "about": "난이도 ‘보통’",
           "games": 400,
-          "score": 100.0,
-          "low": 99.0,
-          "high": 100,
-          "time": "30ms / 13ms",
-          "lost": 0.0
+          "score": 99.8,
+          "low": 98.6,
+          "high": 100.0,
+          "time": "35ms / 14ms",
+          "lost": 1.0
         }
       ],
-      "source": "Strategic+는 웹 엔진, 시드 69001000·69001100·69001200·69001300부터 각 100판이고 구간은 Wilson 방식입니다. 나머지는 네이티브, 시드 94640000·94650000·94660000부터입니다([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52625186537)). 네 상대 중 Strategic+를 뺀 셋은 학습 때도 만난 상대입니다. 지금 AI에 들어간 두 가지 개선은 각각 바로 앞의 웹 AI와 맞붙어 확인했습니다. 신경망 10개 평균은 51.8% [51.0, 52.6](9,600판), 새 종반 계산법은 52.2% [51.4, 52.9](4,800판)입니다([실험 기록](docs/research/EXPERIMENTS.md))."
+      "source": "Strategic+는 웹 엔진, 시드 69001400·69001500·69001600·69001700부터 각 100판이고 구간은 Wilson 방식입니다. 나머지는 네이티브, 시드 99640000·99650000·99660000부터입니다([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52965810278)). 네 상대 중 Strategic+를 뺀 셋은 학습 때도 만난 상대입니다. 지금 AI는 바로 앞의 웹 AI와 맞붙어 52.0% [51.2, 52.8](2,394판)로 이겼습니다. 다만 이 표의 상대들에게는 전보다 덜 이깁니다([실험 기록](docs/research/EXPERIMENTS.md))."
     }
   ]
 }

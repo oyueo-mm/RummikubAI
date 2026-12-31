@@ -693,6 +693,7 @@ r19b에서 이어 배웠다. 교사는 4-2 내다보기에 `sheds`를 넣은 것
 - **5차에서 멈춘 대결:** Adaptive Hoarder는 1,997판, Monash 강화학습 봇은 129판에서 상대의 탐색이 끝나지 않아 멈췄다. 연결 프로그램을 고치고 남은 판을 이어서 뒀다. 처리 방법과 붙이지 못한 AI는 [bench/external](../../bench/external/README.md)에 있다.
 - **6·7차** (신경망 3개 평균, 77000000~과 78000000~, 모두 확정): 15종 11,000판, 모두 이김. hoarder99 98.4% [97.9, 99.0], tactician99 98.5% [98.0, 99.0], m5 98.4% [97.5, 99.3], Adaptive Hoarder 81.1% [79.4, 82.8]. Adaptive Hoarder는 r14fleet이 비슷한 봇(Miser)과 연습했는데도 직전(81.0%)과 같다. 우리가 더 짧게 생각하면(60ms 대 88ms) 58.5% [53.4, 63.6]. 시간을 더 준 m5(169ms, 우리 52ms) 상대 98.1% [97.2, 99.1]. 검증용 봇 3종 상대 99.2–99.8%.
 - **8·9차** (신경망 10개 평균과 새 증명기, 94000000~과 95000000~, 모두 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52625186537)): 15종 11,000판, 모두 이김. Adaptive Hoarder 84.8% [83.2, 86.3](직전 81.1% [79.4, 82.8]), 나머지 98.0–100%. 우리가 더 짧게 생각해도(71ms 대 115ms) 82.5% [78.8, 86.2]. 저장소 AI는 Strategic+ 400전 전승, Exact Max 99.9%, Hoarder 98.3%, Patient 97.5%.
+- **16·17차** (더미가 빈 뒤를 규칙으로 두는 웹 AI, 99000000~과 100000000~, 모두 확정, [실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52965810278)): 15종 11,000판, 모두 이김. Adaptive Hoarder 77.6% [75.9, 79.3](직전 84.8% [83.2, 86.3]), m5 98.1%(직전 99.4%), 나머지 97.0–100%. Adaptive Hoarder에게 잃은 448점 중 373점이 남은 점수로 끝난 391판에서 나왔다(직전 AI는 그런 판이 23판). 저장소 AI는 Strategic+ 99.8%, Exact Max 99.8%, Hoarder 97.9%, Patient 97.0%.
 - **웹사이트 AI** (얼웨이즈 루미큐브, 2026-12-29, 화면을 조작해 5판): 5승. 95% 구간 56.6~100%라 약하다는 방향만 말할 수 있다. 방식과 규칙 차이는 `bench/external/README.md`.
 
 아래는 r2l60이 진 이유를 찾으려고 1차의 8,200판을 같은 시드로 다시 둔 분석이다.
@@ -1012,6 +1013,7 @@ r19b에서 이어, 더미가 빈 뒤만 맡는 신경망을 다시 가르쳤다.
 - **시드:** 선별 37020000~37023199, 확정 58942000~58944399, 58949000~58951399, 58953000~58955399, 58957000~58958196. 58946000~은 가장 긴 수가 21초라 읽지 않고 멈췄다. 선별 점수는 고르는 데 썼으니 성능으로 쓰지 않는다.
 - **실행:** 선별 [1](https://github.com/oyueo-mm/RummikubAI/actions/runs/52843926121), [2](https://github.com/oyueo-mm/RummikubAI/actions/runs/52852454119), [3](https://github.com/oyueo-mm/RummikubAI/actions/runs/52887178901), [4](https://github.com/oyueo-mm/RummikubAI/actions/runs/52896161622). 확정 [규칙](https://github.com/oyueo-mm/RummikubAI/actions/runs/52861906249), [두 배](https://github.com/oyueo-mm/RummikubAI/actions/runs/52912528293), [섞음](https://github.com/oyueo-mm/RummikubAI/actions/runs/52929248425), [배포한 것](https://github.com/oyueo-mm/RummikubAI/actions/runs/52954454166). [성적표](https://github.com/oyueo-mm/RummikubAI/actions/runs/52876830098).
 - **성적표(고정 상대 넷, 각 800판):** 규칙 + 증명기 2,184 ±12, 강화한 Adaptive Hoarder 2,182 ±12(필승 전환율 100%, Miser 76.1%, 실수 크기 -33%p인데 대부분 등록 전이다. 이 심판은 등록을 미루는 수를 크게 나쁘게 본다).
+- **배포한 AI의 성적표:** Elo 2,153 ±11(직전 2,170 ±11), Miser 77.4% [75.1, 79.8], 필승 전환율 100%, 실수 크기 +2.3%p([실행](https://github.com/oyueo-mm/RummikubAI/actions/runs/52965086099), 시드 88330000~). 공개 AI와의 재대결은 [외부 AI와 대결](../../bench/external/README.md)의 16·17차.
 - 이득이 없던 것: 앞설 때만 또는 뒤질 때만 신경망에 맡기기(`mix` 1과 2, 코드에서 지움), 앞섰다고 보는 기준 바꾸기(`pct` 85, 115).
 
 ## 실력을 재는 방법 (2026-12-29)

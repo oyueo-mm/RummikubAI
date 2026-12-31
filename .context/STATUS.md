@@ -15,7 +15,7 @@
 ## 2026-12-31 더미가 빈 뒤를 규칙과 증명기로 둠 (웹 AI 교체)
 
 - `Rival::shipped`(`core/src/rival.rs`)를 `endgame::play_out`이 쓴다. 직전 웹에게 52.5% [51.9, 53.1]와 52.0% [51.2, 52.8](4,800판과 2,394판), 강화한 Adaptive Hoarder에게 44.9%에서 49.5~50.6%로. 원본 규칙(84.4→79.6%)과 Miser(86.6→79.7%)에게는 내려갔다. 가중치와 화면은 그대로다.
-- `npm test`, `cargo test`, `npm run test:browser`, 따로 맡긴 검증 두 번 통과. 리드미와 외부 대결 표의 점수는 30일의 웹 AI로 잰 것이고 새 AI로는 아직 다시 재지 않았다.
+- `npm test`, `cargo test`, `npm run test:browser`, 따로 맡긴 검증 두 번 통과. **다시 잰 결과:** Elo 2,153 ±11(직전 2,170), Miser 77.4%, 공개 AI 15종을 모두 이기지만 원본 Adaptive Hoarder는 84.8%에서 77.6% [75.9, 79.3]로 내려갔다. 리드미, 사이트, 실력 점수(`ui/rating.js`)는 이 값을 쓴다.
 
 ## 2026-12-31 공개 AI 20종의 Elo 순위표
 
