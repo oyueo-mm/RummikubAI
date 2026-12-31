@@ -1,7 +1,7 @@
 //! The rest of a game with an empty bag played to its end by the rules of `Rival`, both hands known: pass while the points are ahead,
 //! else lay the fewest tiles, the highest first, no joker. Without a network and with the tables of `cover` a whole game takes well under
 //! a millisecond, so every move can be asked how it ends. Both players must have opened.
-use crate::{cover::Cover, cover::Mix, game::{penalty, value_of}, solver::{Counts, JOKER, NT}};
+use crate::{cover::Cover, cover::Mix, game::{penalty, total, value_of}, proof::{Goal, Prover}, solver::{Counts, JOKER, NT}};
 use std::{collections::HashMap, hash::BuildHasherDefault};
 
 /// How a player of the rules lays tiles: `Plain` like the original, `Safe` never a move after which the other goes out if there is another one.
@@ -81,6 +81,36 @@ impl Roll {
             if self.lies(&h[1 - who]) { return win; }
             match self.rule(&h[who], &h[1 - who], styles[who]) {
                 None if passed => { let (a, b) = (penalty(&h[who]), penalty(&h[1 - who])); return if a == b { 0.5 } else if a < b { win } else { 1.0 - win }; }
+                None => passed = true,
+                Some(m) => { for t in 0..NT { h[who][t] -= m[t]; } passed = false; }
+            }
+            who = 1 - who;
+        }
+    }
+    /// `ends` for two players who also ask the prover, `budget` work a question: they play proven wins and avoid moves that are proven to lose.
+    pub fn proved(&mut self, p: &mut Prover, me: &Counts, foe: &Counts, mut passed: bool, budget: usize) -> f32 {
+        let mut h = [*me, *foe];
+        let mut who = 0;
+        let mut asked = false; // whether the move before was chosen because this player cannot prove a win now
+        loop {
+            let (win, a, b) = (if who == 0 { 1.0 } else { 0.0 }, h[who], h[1 - who]);
+            p.budget = budget;
+            if !asked { if let Some(Some(_)) = p.force(&a, &b, passed, Goal::Win) { return win; } }
+            let (x, y) = (penalty(&a), penalty(&b));
+            let mut m = None;
+            asked = false;
+            if x >= y {
+                let v = self.moves(&a, &b);
+                let mut all: Vec<Option<Counts>> = v.into_iter().map(|t| t.play).filter(|m| m.is_some()).collect();
+                all.sort_by_key(|m| m.map_or((0, 0), |m| (total(&m), u32::MAX - penalty(&m))));
+                m = all.first().copied().flatten();
+                for n in all.into_iter().flatten().take(3) {
+                    p.budget = budget;
+                    if !matches!(p.force(&b, &std::array::from_fn(|t| a[t] - n[t]), false, Goal::Win), Some(Some(_))) { m = Some(n); asked = true; break; }
+                }
+            }
+            match m {
+                None if passed => return if x == y { 0.5 } else if x < y { win } else { 1.0 - win },
                 None => passed = true,
                 Some(m) => { for t in 0..NT { h[who][t] -= m[t]; } passed = false; }
             }
@@ -167,7 +197,7 @@ impl Roll {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{endgame::goes_out, game::{total, Game, Obs}, policy::Agent, rival::Rival, review::after};
+    use crate::{endgame::goes_out, game::{Game, Obs}, policy::Agent, rival::Rival, review::after};
 
     /// Positions with an empty bag where both have opened, from games between rule players.
     fn positions(n: u64) -> Vec<Obs> {
