@@ -11,21 +11,22 @@
 //! - `near=N`   puts down all it can while the bag lasts and the opponent holds at most N tiles (0: never)
 //! - `prove=W`  with an empty bag it asks our prover (`proof.rs`) with W work a question, and `extra=W` more a move:
 //!   it plays proven wins, avoids moves that let the opponent go out or that are proven to lose, and takes proven draws
+//! - `most=N`   after N moves that are proven to lose the next one is played without a question, for with large hands each takes long
 //! - `mix=M`   with a network (`ends:` of player.rs) and no proven win, `endgame::look_ahead` has a say in the order of the moves: 1 all but
 //!   to pass while ahead, 2 while ahead, 3 where it expects at least `by` percent more than from the move of the rules
 use crate::{endgame::{goes_out, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32 }
+pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize }
 
 impl Rival {
     pub fn parse(s: &str) -> Self {
-        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0 };
+        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX };
         for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
             let n: usize = v.parse().unwrap();
             match k {
                 "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
-                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => r.mix = n as u8, "by" => r.by = n as u32,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => r.mix = n as u8, "by" => r.by = n as u32, "most" => r.most = n,
                 _ => panic!("unknown key {k}"),
             }
         }
@@ -33,7 +34,7 @@ impl Rival {
     }
 
     /// The empty bag of the web AI (`endgame::play_out`).
-    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 0, by: 0 } }
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 0, by: 0, most: 3 } }
 
     pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
@@ -140,16 +141,17 @@ impl Rival {
                 _ => None,
             };
         }
-        if let Some(n) = net.filter(|_| self.mix > 0 && !(self.mix == 1 && ahead) && !(self.mix == 2 && !ahead)) { self.advise(ag, n, o, foe, &mut order); }
-        let mut safe = vec![];
+        // Only an experiment, left out of the web's file, which must stay small.
+        if let Some(n) = net.filter(|_| cfg!(not(target_arch = "wasm32")) && self.mix > 0 && !(self.mix == 1 && ahead) && !(self.mix == 2 && !ahead)) { self.advise(ag, n, o, foe, &mut order); }
+        let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count
             if goes_out(&mut ag.solver, &after(m), foe) { continue; }
             safe.push(*m);
-            if both {
+            if both && lost < self.most {
                 next(&mut p);
                 let kept = m.map_or(o.hand, laid);
-                if let Some(Some(_)) = p.force(foe, &kept, m.is_none(), Goal::Win) { continue; }
+                if let Some(Some(_)) = p.force(foe, &kept, m.is_none(), Goal::Win) { lost += 1; continue; }
             }
             return (*m, None);
         }
