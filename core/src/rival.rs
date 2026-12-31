@@ -14,19 +14,19 @@
 //! - `most=N`   after N moves that are proven to lose the next one is played without a question, for with large hands each takes long
 //! - `mix=3`    with a network (`ends:` of player.rs) and no proven win, the moves of `endgame::look_ahead` come first where it expects at
 //!   least `by` percent more than from the move of the rules
-use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, review::after, solver::*};
+use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, roll::Style, review::after, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize }
+pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize, pub roll: u8, pub sims: usize, pub wide: u32 }
 
 impl Rival {
     pub fn parse(s: &str) -> Self {
-        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX };
+        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX, roll: 0, sims: 0, wide: 100 };
         for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
             let n: usize = v.parse().unwrap();
             match k {
                 "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
-                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n, "roll" => r.roll = n as u8, "sims" => r.sims = n, "wide" => r.wide = n as u32,
                 _ => panic!("unknown key {k}"),
             }
         }
@@ -34,7 +34,7 @@ impl Rival {
     }
 
     /// The empty bag of the web AI (`endgame::play_out`).
-    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3 } }
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3, roll: 0, sims: 0, wide: 100 } }
 
     pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
@@ -119,6 +119,28 @@ impl Rival {
         others
     }
 
+    /// Puts the moves first after which the rules of both players lead to a win. `roll` adds 1: against the plain rules, 2: against safe ones.
+    fn ask_ends(&self, ag: &mut Agent, o: &Obs, foe: &Counts, order: &mut Vec<Option<Counts>>) {
+        let worth: Vec<f32> = order.iter().map(|m| {
+            if m.is_none() && o.passes > 0 { return -1.0; }
+            let kept = m.map_or(o.hand, |m| std::array::from_fn(|t| o.hand[t] - m[t]));
+            [Style::Plain, Style::Safe].iter().enumerate().filter(|x| self.roll >> x.0 & 1 == 1).map(|x| 1.0 - ag.roll.ends(foe, &kept, m.is_none(), [*x.1, Style::Safe])).sum()
+        }).collect();
+        let mut by: Vec<usize> = (0..order.len()).collect();
+        best_first(&mut by, &worth);
+        *order = by.into_iter().map(|i| order[i]).collect();
+        if self.sims > 0 {
+            let first: Vec<Option<Counts>> = order.iter().copied().filter(|m| (m.is_some() || o.passes == 0) && !goes_out(&mut ag.solver, &after(o, m), foe)).collect();
+            if first.len() < 2 { return; }
+            let seen = ag.roll.grow(&o.hand, foe, o.passes > 0, &first, self.sims, 40_000_000, self.wide as f32 / 100.0);
+            let worth: Vec<f32> = seen.iter().map(|x| x.0 + x.1).collect();
+            let mut by: Vec<usize> = (0..first.len()).collect();
+            best_first(&mut by, &worth);
+            let rest: Vec<_> = order.iter().copied().filter(|m| !first.contains(m)).collect();
+            *order = by.into_iter().map(|i| first[i]).chain(rest).collect();
+        }
+    }
+
     /// The first move of `order` that is not known to lose, unless the prover has something better.
     fn settle(&self, ag: &mut Agent, net: Option<&Net>, o: &Obs, foe: &Counts, mut order: Vec<Option<Counts>>, said: &mut Vec<(Option<Counts>, f32)>) -> (Option<Counts>, Option<f32>) {
         let passed = o.passes > 0;
@@ -154,6 +176,7 @@ impl Rival {
             };
         }
         if let Some(n) = net.filter(|_| self.mix > 0) { *said = self.advise(ag, n, o, foe, &mut order); }
+        if both && self.roll > 0 { self.ask_ends(ag, o, foe, &mut order); }
         let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count

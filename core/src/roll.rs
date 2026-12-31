@@ -1,0 +1,165 @@
+//! The rest of a game with an empty bag played to its end by the rules of `Rival`, both hands known: pass while the points are ahead,
+//! else lay the fewest tiles, the highest first, no joker. Without a network and with the tables of `cover` a whole game takes well under
+//! a millisecond, so every move can be asked how it ends. Both players must have opened.
+use crate::{cover::Cover, cover::Mix, game::{penalty, value_of}, solver::{Counts, JOKER, NT}};
+use std::{collections::HashMap, hash::BuildHasherDefault};
+
+/// How a player of the rules lays tiles: `Plain` like the original, `Safe` never a move after which the other goes out if there is another one.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Style { Plain, Safe }
+
+#[derive(Default)]
+pub struct Roll { cover: Cover, known: HashMap<u128, bool, BuildHasherDefault<Mix>>, /// Work done, about 0.1 microseconds each.
+    pub work: usize }
+
+fn key(x: &Counts) -> u128 { (0..NT).fold(0, |a, t| a | (x[t] as u128) << (2 * t)) }
+
+impl Roll {
+    /// Whether everything but `off` can lie on the table.
+    fn lies(&mut self, off: &Counts) -> bool {
+        self.work += 1;
+        let k = key(off);
+        if let Some(&b) = self.known.get(&k) { return b; }
+        if self.known.len() > 1 << 20 { self.known.clear(); }
+        let b = self.cover.without(off);
+        self.work += 2 + std::mem::take(&mut self.cover.work);
+        self.known.insert(k, b);
+        b
+    }
+    /// What the rules lay from `me` against `foe`; `None` is to pass. The hand cannot go out as a whole.
+    fn rule(&mut self, me: &Counts, foe: &Counts, style: Style) -> Option<Counts> {
+        if penalty(me) < penalty(foe) { return None; }
+        let off: Counts = std::array::from_fn(|t| me[t] + foe[t]);
+        let mut any = None;
+        let mut tiles: Vec<usize> = (0..JOKER).filter(|&t| me[t] > 0).collect();
+        tiles.sort_by_key(|&t| std::cmp::Reverse(value_of(t)));
+        for &t in &tiles {
+            let mut o = off; o[t] -= 1;
+            if !self.lies(&o) { continue; }
+            let mut m = [0; NT]; m[t] = 1;
+            if style == Style::Plain { return Some(m); }
+            let mut h = *me; h[t] -= 1;
+            if !self.lies(&h) { return Some(m); }
+            any = any.or(Some(m));
+        }
+        if any.is_some() { return any; }
+        let mut two = vec![];
+        for (i, &a) in tiles.iter().enumerate() { for &b in &tiles[i..] { if a != b || me[a] == 2 { two.push((value_of(a) + value_of(b), a, b)); } } }
+        two.sort_by_key(|x| std::cmp::Reverse(x.0));
+        for (_, a, b) in two {
+            let mut o = off; o[a] -= 1; o[b] -= 1;
+            if !self.lies(&o) { continue; }
+            let mut m = [0; NT]; m[a] += 1; m[b] += 1;
+            if style == Style::Plain { return Some(m); }
+            let h: Counts = std::array::from_fn(|t| me[t] - m[t]);
+            if !self.lies(&h) { return Some(m); }
+            any = any.or(Some(m));
+        }
+        if any.is_some() { return any; }
+        // Three tiles: only whole melds of the hand, which always lie.
+        let mut best: Option<(u32, Counts)> = None;
+        for v in 0..13 { for c in 0..4 {
+            let group: Vec<usize> = (0..4).filter(|&k| k != c).map(|k| k * 13 + v).collect();
+            let run: Vec<usize> = if v < 11 { (v..v + 3).map(|n| c * 13 + n).collect() } else { vec![] };
+            for g in [group, run] {
+                if g.is_empty() || g.iter().any(|&t| me[t] == 0) { continue; }
+                let mut m = [0; NT];
+                for &t in &g { m[t] = 1; }
+                let h: Counts = std::array::from_fn(|t| me[t] - m[t]);
+                let p = penalty(&m) + if style == Style::Safe && !self.lies(&h) { 1000 } else { 0 };
+                if best.map_or(true, |b| p > b.0) { best = Some((p, m)); }
+            }
+        } }
+        best.map(|b| b.1)
+    }
+    /// What the game is worth to the player to move (1, 0.5 or 0), who holds `me`, when both play by the rules from here.
+    pub fn ends(&mut self, me: &Counts, foe: &Counts, mut passed: bool, styles: [Style; 2]) -> f32 {
+        let mut h = [*me, *foe];
+        let mut who = 0;
+        loop {
+            let win = if who == 0 { 1.0 } else { 0.0 };
+            if self.lies(&h[1 - who]) { return win; }
+            match self.rule(&h[who], &h[1 - who], styles[who]) {
+                None if passed => { let (a, b) = (penalty(&h[who]), penalty(&h[1 - who])); return if a == b { 0.5 } else if a < b { win } else { 1.0 - win }; }
+                None => passed = true,
+                Some(m) => { for t in 0..NT { h[who][t] -= m[t]; } passed = false; }
+            }
+            who = 1 - who;
+        }
+    }
+}
+
+/// A position of the search: `me` is to move. Each move with how likely it is at first, how often it was tried and what it brought.
+struct Spot { me: Counts, foe: Counts, passed: bool, moves: Vec<Try>, open: bool }
+struct Try { play: Option<Counts>, prior: f32, n: f32, sum: f32, to: usize }
+
+impl Roll {
+    /// Grows a tree of the moves of both players, judged by how the rules end the game, until `sims` games or `most` work are spent.
+    /// `first`: the moves at the root, the likely ones first. Returns for each how often it was tried and its mean.
+    pub fn grow(&mut self, me: &Counts, foe: &Counts, passed: bool, first: &[Option<Counts>], sims: usize, most: usize, c: f32) -> Vec<(f32, f32)> {
+        let n = first.len();
+        let mut t = vec![Spot { me: *me, foe: *foe, passed, open: true, moves: vec![] }];
+        t[0].moves = first.iter().enumerate().map(|(i, m)| Try { play: *m, prior: if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect();
+        let start = self.work;
+        for _ in 0..sims {
+            if self.work - start > most { break; }
+            let (mut at, mut path) = (0, vec![]);
+            // The worth to the player to move at `at`.
+            let mut v = loop {
+                if !t[at].open {
+                    let x = &t[at];
+                    let (a, b, p) = (x.me, x.foe, x.passed);
+                    if self.lies(&b) { break 1.0; }
+                    let v = self.ends(&a, &b, p, [Style::Safe; 2]);
+                    t[at].moves = self.moves(&a, &b);
+                    t[at].open = true;
+                    break v;
+                }
+                let x = &t[at];
+                if x.moves.is_empty() { break 1.0; } // it goes out
+                let all = x.moves.iter().map(|m| m.n).sum::<f32>();
+                let mean = if all > 0.0 { x.moves.iter().map(|m| m.sum).sum::<f32>() / all } else { 0.5 };
+                let (mut best, mut most) = (0, f32::MIN);
+                for (i, m) in x.moves.iter().enumerate() {
+                    let u = if m.n > 0.0 { m.sum / m.n } else { mean - 0.2 } + c * m.prior * (all + 1.0).sqrt() / (1.0 + m.n);
+                    if u > most { most = u; best = i; }
+                }
+                path.push((at, best));
+                let m = &x.moves[best];
+                if m.play.is_none() && x.passed {
+                    let (a, b) = (penalty(&x.me), penalty(&x.foe));
+                    path.pop();
+                    let w = if a < b { 1.0 } else if a == b { 0.5 } else { 0.0 };
+                    let m = &mut t[at].moves[best]; m.n += 1.0; m.sum += w;
+                    break w;
+                }
+                if m.to == 0 {
+                    let kept = m.play.map_or(x.me, |p| std::array::from_fn(|k| x.me[k] - p[k]));
+                    let new = Spot { me: x.foe, foe: kept, passed: m.play.is_none(), moves: vec![], open: false };
+                    t.push(new);
+                    let k = t.len() - 1;
+                    t[at].moves[best].to = k;
+                    at = k;
+                } else { at = m.to; }
+            };
+            for &(s, i) in path.iter().rev() { v = 1.0 - v; let m = &mut t[s].moves[i]; m.n += 1.0; m.sum += v; }
+        }
+        t[0].moves.iter().map(|m| (m.n, if m.n > 0.0 { m.sum / m.n } else { 0.0 })).collect()
+    }
+    /// To pass, every single tile that fits, and what the rules lay, which is the likeliest.
+    fn moves(&mut self, me: &Counts, foe: &Counts) -> Vec<Try> {
+        let off: Counts = std::array::from_fn(|t| me[t] + foe[t]);
+        let likely = self.rule(me, foe, Style::Safe);
+        let mut v = vec![likely];
+        if likely.is_some() { v.push(None); }
+        for t in (0..JOKER).filter(|&t| me[t] > 0) {
+            let mut o = off; o[t] -= 1;
+            let mut m = [0; NT]; m[t] = 1;
+            if likely == Some(m) || !self.lies(&o) { continue; }
+            let mut h = *me; h[t] -= 1;
+            if !self.lies(&h) { v.push(Some(m)); }
+        }
+        let n = v.len();
+        v.into_iter().enumerate().map(|(i, play)| Try { play, prior: if n == 1 { 1.0 } else if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect()
+    }
+}

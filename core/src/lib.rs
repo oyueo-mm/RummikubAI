@@ -10,6 +10,7 @@ pub mod proof;
 pub mod review;
 pub mod rival;
 pub mod rng;
+pub mod roll;
 pub mod search;
 pub mod solver;
 #[cfg(target_arch = "wasm32")]
