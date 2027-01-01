@@ -15,7 +15,7 @@
 //! - `mix=3`    with a network (`ends:` of player.rs) and no proven win, the moves of `endgame::look_ahead` come first where it expects at
 //!   least `by` percent more than from the move of the rules
 //! - `sims=N`   N quick games by simple rules (`roll.rs`) may overrule the move where another one wins `gap` percent more of them, but only
-//!   after `sure` turns of the opponent with an empty bag that fit such rules (`Roll::follows_rules`): against others these games mislead
+//!   after `sure` turns of the opponent with an empty bag that fit such rules (`Roll::follows_rules`; 0: always): against others these games mislead
 use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, review::after, solver::*};
 
 /// Most work of the games of one move (`roll.rs`).
@@ -169,7 +169,7 @@ impl Rival {
             };
         }
         if let Some(n) = net.filter(|_| self.mix > 0) { *said = self.advise(ag, n, o, foe, &mut order); }
-        if both && self.sims > 0 && ag.roll.follows_rules(o, self.sure as usize) { self.play_out(ag, o, foe, &mut order); }
+        if both && self.sims > 0 && (self.sure == 0 || ag.roll.follows_rules(o, self.sure as usize)) { self.play_out(ag, o, foe, &mut order); }
         let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count

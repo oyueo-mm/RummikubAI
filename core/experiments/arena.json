@@ -1,90 +1,54 @@
 {
-  "note": "SCREENING 7. The confirmation (run 53079344921) passed its rule but won back little: +2.8 [1.0, 4.5] against the plain rules, +1.7 [0.3, 3.1] against Miser, -1.0 [-2.1, 0.1] against the stronger Adaptive Hoarder, 49.7% [49.1, 50.2] against the web AI. Now the opponent's turns since the bag is empty are compared with what the plain rules lay in those very positions (Roll::follows_rules), from 3 or 5 turns on, and then the search decides alone (gap=0). On the deals of that confirmation, which are used up, so that the web AI's results there serve for comparison.",
+  "note": "SCREENING 8, rule before the run. Recognising the opponent from its turns (run 53096070726) only moved points: +5.5 and +6.5 against the plain rules, +3 and +4 against Miser, -1 and -2 against the stronger Adaptive Hoarder, -2 and -3 against the web AI. Last question: what does the search do, always on, against the network players without a prover by which the Elo is measured? The same 300 games with and without it against each of the four. If the mean difference of the four is below +1.5% the search is given up and nothing goes to the web. Seeds 37026000-37026149.",
   "parallel": 14,
   "matches": [
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=20:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "old:weights/r6pool.bin",
       "pairs": 150,
-      "seed": 58959000
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "old:weights/r6pool.bin",
       "pairs": 150,
-      "seed": 58959150
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=20:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "old:pool/r14fleet.bin",
       "pairs": 150,
-      "seed": 58959300
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "old:pool/r14fleet.bin",
       "pairs": 150,
-      "seed": 58959000
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=20:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "old:pool/ship3.bin",
       "pairs": 150,
-      "seed": 58959150
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "old:pool/ship3.bin",
       "pairs": 150,
-      "seed": 58959300
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "strong:open=40,prove=1000000,extra=16000000",
-      "pairs": 300,
-      "seed": 58959000
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=20:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "web19:pool/web19.bin:5-2:300000",
+      "pairs": 150,
+      "seed": 37026000
     },
     {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "strong:open=40,prove=1000000,extra=16000000",
-      "pairs": 300,
-      "seed": 58959300
-    },
-    {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "strong:open=40,prove=1000000,extra=16000000",
-      "pairs": 300,
-      "seed": 58959000
-    },
-    {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "strong:open=40,prove=1000000,extra=16000000",
-      "pairs": 300,
-      "seed": 58959300
-    },
-    {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "strong:open=92",
-      "pairs": 200,
-      "seed": 58959000
-    },
-    {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "miser",
-      "pairs": 200,
-      "seed": 58959000
-    },
-    {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "strong:open=92",
-      "pairs": 200,
-      "seed": 58959000
-    },
-    {
-      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3,sims=3000,gap=0,sure=5:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
-      "b": "miser",
-      "pairs": 200,
-      "seed": 58959000
+      "a": "ends:prove=1500000,extra=12000000,mix=3,by=5,most=3:0:prove:weights/value.bin:5-2:300000:1000000:16000000",
+      "b": "web19:pool/web19.bin:5-2:300000",
+      "pairs": 150,
+      "seed": 37026000
     }
   ]
 }
