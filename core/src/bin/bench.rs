@@ -51,7 +51,7 @@ impl Pos {
         let mut bag: Vec<u8> = (0..NT).flat_map(|t| std::iter::repeat(t as u8).take((2 - o.hand[t] - o.table[t] - self.foe[t]) as usize)).collect();
         assert_eq!(bag.len(), o.bag_n as usize);
         r.shuffle(&mut bag);
-        Game { table: o.table, hand: [o.hand, self.foe], n: [total(&o.hand) as u8, o.opp_n], opened: [o.opened, o.opp_opened], bag, active: 0,
+        Game { ways: [[0; 2]; 2], table: o.table, hand: [o.hand, self.foe], n: [total(&o.hand) as u8, o.opp_n], opened: [o.opened, o.opp_opened], bag, active: 0,
             passes: o.passes, streak: [o.streak, o.opp_streak], turn: 1, finished: false, winner: None }
     }
 }
