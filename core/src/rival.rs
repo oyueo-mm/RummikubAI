@@ -17,16 +17,16 @@
 use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, roll::Style, review::after, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize, pub roll: u8, pub sims: usize, pub wide: u32, pub gap: u32, pub deep: usize, pub alt: bool }
+pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize, pub roll: u8, pub sims: usize, pub wide: u32, pub gap: u32, pub deep: usize, pub alt: bool, pub full: bool, pub joker: bool }
 
 impl Rival {
     pub fn parse(s: &str) -> Self {
-        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false };
+        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false, full: false, joker: true };
         for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
             let n: usize = v.parse().unwrap();
             match k {
                 "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
-                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n, "roll" => r.roll = n as u8, "sims" => r.sims = n, "wide" => r.wide = n as u32, "gap" => r.gap = n as u32, "deep" => r.deep = n, "alt" => r.alt = n != 0,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n, "roll" => r.roll = n as u8, "sims" => r.sims = n, "wide" => r.wide = n as u32, "gap" => r.gap = n as u32, "deep" => r.deep = n, "alt" => r.alt = n != 0, "full" => r.full = n != 0, "joker" => r.joker = n != 0,
                 _ => panic!("unknown key {k}"),
             }
         }
@@ -34,7 +34,7 @@ impl Rival {
     }
 
     /// The empty bag of the web AI (`endgame::play_out`).
-    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false } }
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false, full: false, joker: true } }
 
     pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
@@ -122,8 +122,12 @@ impl Rival {
     /// Puts the moves first after which the rules of both players lead to a win. `roll` adds 1: against the plain rules, 2: against safe ones.
     fn ask_ends(&self, ag: &mut Agent, o: &Obs, foe: &Counts, order: &mut Vec<Option<Counts>>) {
         if self.gap > 0 {
-            let first: Vec<Option<Counts>> = order.iter().copied().filter(|m| (m.is_some() || o.passes == 0) && !goes_out(&mut ag.solver, &after(o, m), foe)).collect();
+            let mut first: Vec<Option<Counts>> = order.iter().copied().filter(|m| (m.is_some() || o.passes == 0) && !goes_out(&mut ag.solver, &after(o, m), foe)).collect();
+            let plain = |m: &Option<Counts>| m.map_or(0, |m| m[JOKER]);
+            let usual = first.first().map_or(0, plain);
+            if !self.joker { first.retain(|m| plain(m) <= usual); }
             if first.len() < 2 { return; }
+            ag.roll.full = self.full;
             let seen = ag.roll.grow(&o.hand, foe, o.passes > 0, &first, self.sims, 40_000_000, self.wide as f32 / 100.0);
             let best = (1..first.len()).fold(0, |b, i| if seen[i].0 > seen[b].0 { i } else { b });
             // The move it would play anyway keeps its place unless the games end much better after another one.
@@ -142,6 +146,7 @@ impl Rival {
                     1.0 - ag.roll.proved(&mut q, foe, &kept, first[i].is_none(), self.deep) > 0.5
                 }).unwrap_or(best);
             }
+            if pick > 0 && std::env::var("LOGO").is_ok() { let d = |m: Option<Counts>| m.map_or("pass".into(), |m| format!("{}/{}{}", total(&m), penalty(&m), if m[JOKER] > 0 { "J" } else { "" })); println!("OVER {}/{}:{}/{} {} -> {} {:.2} {:.2}", total(&o.hand), penalty(&o.hand), total(foe), penalty(foe), d(first[0]), d(first[pick]), seen[0].1, seen[pick].1); }
             if pick > 0 { order.retain(|m| *m != first[pick]); order.insert(0, first[pick]); }
             return;
         }

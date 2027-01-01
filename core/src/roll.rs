@@ -10,7 +10,8 @@ pub enum Style { Plain, Safe }
 
 #[derive(Default)]
 pub struct Roll { cover: Cover, known: HashMap<u128, bool, BuildHasherDefault<Mix>>, /// Work done, about 0.1 microseconds each.
-    pub work: usize }
+    pub work: usize, /// The tree also lays single jokers and many tiles at once to get ahead.
+    pub full: bool }
 
 fn key(x: &Counts) -> u128 { (0..NT).fold(0, |a, t| a | (x[t] as u128) << (2 * t)) }
 
@@ -176,6 +177,16 @@ impl Roll {
         }
         t[0].moves.iter().map(|m| (m.n, if m.n > 0.0 { m.sum / m.n } else { 0.0 })).collect()
     }
+    /// From behind: the highest tiles one after the other, or a meld of the hand where none fits, until the points are ahead.
+    fn leap(&mut self, me: &Counts, foe: &Counts) -> Option<Counts> {
+        let mut h = *me;
+        while penalty(&h) >= penalty(foe) {
+            let m = self.rule(&h, foe, Style::Safe)?;
+            for t in 0..NT { h[t] -= m[t]; }
+            if self.lies(&h) { return None; }
+        }
+        Some(std::array::from_fn(|t| me[t] - h[t])).filter(|m| total(m) > 0)
+    }
     /// To pass, every single tile that fits, and what the rules lay, which is the likeliest.
     fn moves(&mut self, me: &Counts, foe: &Counts) -> Vec<Try> {
         let off: Counts = std::array::from_fn(|t| me[t] + foe[t]);
@@ -188,6 +199,14 @@ impl Roll {
             if likely == Some(m) || !self.lies(&o) { continue; }
             let mut h = *me; h[t] -= 1;
             if !self.lies(&h) { v.push(Some(m)); }
+        }
+        if self.full {
+            if me[JOKER] > 0 {
+                let (mut o, mut h, mut m) = (off, *me, [0; NT]);
+                o[JOKER] -= 1; h[JOKER] -= 1; m[JOKER] = 1;
+                if self.lies(&o) && !self.lies(&h) { v.push(Some(m)); }
+            }
+            if let Some(m) = self.leap(me, foe) { if !v.contains(&Some(m)) { v.push(Some(m)); } }
         }
         let n = v.len();
         v.into_iter().enumerate().map(|(i, play)| Try { play, prior: if n == 1 { 1.0 } else if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect()
