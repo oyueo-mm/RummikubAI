@@ -14,7 +14,7 @@ fn main() {
     let (pairs, seed): (u64, u64) = (a[3].parse().unwrap(), a[4].parse().unwrap());
     let next = AtomicU64::new(0);
     let threads = std::thread::available_parallelism().unwrap().get();
-    let r: Vec<(Vec<f64>, [f64; 2], [u64; 2], u64, u64)> = std::thread::scope(|s| {
+    let r: Vec<(Vec<(u64, f64)>, [f64; 2], [u64; 2], u64, u64)> = std::thread::scope(|s| {
         let hs: Vec<_> = (0..threads).map(|_| s.spawn(|| {
             let mut ag = Agent::new();
             let (mut sc, mut t, mut d, mut turns, mut hold) = (vec![], [0f64; 2], [0u64; 2], 0u64, 0u64);
@@ -39,13 +39,17 @@ fn main() {
                     turns += g.turn as u64;
                     pair += if g.finished { g.score(seat) as f64 } else { 0.5 } / 2.0;
                 }
-                sc.push(pair);
+                sc.push((k, pair));
             }
             (sc, t, d, turns, hold)
         })).collect();
         hs.into_iter().map(|h| h.join().unwrap()).collect()
     });
-    let sc: Vec<f64> = r.iter().flat_map(|x| x.0.clone()).collect();
+    let mut sc: Vec<(u64, f64)> = r.iter().flat_map(|x| x.0.clone()).collect();
+    sc.sort_by_key(|x| x.0);
+    let sc: Vec<f64> = sc.into_iter().map(|x| x.1).collect();
+    // Quarters of a point a pair, in the order of the deals, to compare two runs on the same deals.
+    println!("DEALS {} {}", seed, sc.iter().map(|x| (4.0 * x).to_string()).collect::<String>());
     let n = sc.len() as f64;
     let m = sc.iter().sum::<f64>() / n;
     let se = (sc.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
