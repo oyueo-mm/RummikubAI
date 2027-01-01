@@ -1,5 +1,5 @@
 {
-  "note": "SCREENING 6. Letting both players of the tree answer in kind (run 53063440720) was worse everywhere: 78-79% against the weak ones, 46% against the web AI. Whoever overrules at all loses about 2% to the web AI, so the quick games say something only about opponents who play by such rules. Now the search of run 53054958825 (gap=20, with and without deep=50000,alt=1) overrules only while every turn of the opponent since the bag was empty fits the simple rules, and there were at least 4 or 8 (sure). Seeds 37025700-37025999.",
+  "note": "SCREENING 6. Letting both players of the tree answer in kind (run 53063440720) was worse everywhere: 78-79% against the weak ones, 46% against the web AI. Whoever overrules at all loses about 2% to the web AI, so the quick games say something only about opponents who play by such rules. Now the search of run 53054958825 (gap=20, with and without deep=50000,alt=1) overrules only while every turn of the opponent since the bag was empty fits the simple rules, and there were at least 4 or 8 (sure). Seeds 37025700-37025999 (the first start, 53071334666, did not build).",
   "parallel": 14,
   "matches": [
     {
