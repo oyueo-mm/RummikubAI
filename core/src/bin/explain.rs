@@ -14,7 +14,7 @@ fn main() {
     let counts = |i: usize| -> Counts { std::array::from_fn(|t| v[i + t] as u8) };
     let m = &v[1 + 2 * NT..];
     let o = Obs { hand: counts(1), table: counts(1 + NT), opp_n: m[0] as u8, bag_n: m[1] as u8, opened: m[2] == 1,
-        opp_opened: m[3] == 1, passes: m[4] as u8, streak: m[5] as u8, opp_streak: m[6] as u8 };
+        opp_opened: m[3] == 1, passes: m[4] as u8, streak: m[5] as u8, opp_streak: m[6] as u8, opp_ways: [0; 2] };
     assert!(o.opp_opened && o.bag_n > 0, "상대가 첫 등록을 했고 더미가 남은 국면만 다룬다");
 
     let value = ag.evaluate(&net, &o);

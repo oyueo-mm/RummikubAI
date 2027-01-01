@@ -30,7 +30,7 @@ impl Table {
     fn obs(&self, q: usize) -> Obs {
         let p = self.active;
         Obs { hand: self.hand[p], table: self.table, opp_n: total(&self.hand[q]) as u8, bag_n: self.bag.len() as u8,
-            opened: self.opened[p], opp_opened: self.opened[q], passes: self.last_pass() as u8, streak: self.streak[p], opp_streak: self.streak[q] }
+            opened: self.opened[p], opp_opened: self.opened[q], passes: self.last_pass() as u8, streak: self.streak[p], opp_streak: self.streak[q], opp_ways: [0; 2] }
     }
     /// Everyone else has just passed on an empty bag: one more pass ends the game.
     fn last_pass(&self) -> bool { self.bag.is_empty() && self.passes + 1 == self.n() }

@@ -8,7 +8,7 @@ fn main() {
     let e: Vec<(Obs, Counts)> = std::fs::read(&a[1]).unwrap().chunks(4 + 3 * NT + 8).map(|b| {
         let c = |i: usize| -> Counts { b[4 + i * NT..4 + (i + 1) * NT].try_into().unwrap() };
         let (x, foe) = (&b[4 + 3 * NT..], c(2));
-        (Obs { hand: c(0), table: c(1), opp_n: total(&foe) as u8, bag_n: x[0], opened: x[1] > 0, opp_opened: x[2] > 0, passes: x[3], streak: x[4], opp_streak: x[5] }, foe)
+        (Obs { hand: c(0), table: c(1), opp_n: total(&foe) as u8, bag_n: x[0], opened: x[1] > 0, opp_opened: x[2] > 0, passes: x[3], streak: x[4], opp_streak: x[5], opp_ways: [0; 2] }, foe)
     }).filter(|p| p.0.bag_n == 0 && p.0.opened && p.0.opp_opened).skip(a[3].parse().unwrap()).step_by(a[2].parse().unwrap()).collect();
     let (next, out) = (AtomicUsize::new(0), Mutex::new(vec![]));
     std::thread::scope(|s| for _ in 0..4 { s.spawn(|| loop {

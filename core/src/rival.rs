@@ -17,16 +17,16 @@
 use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, roll::Style, review::after, solver::*};
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize, pub roll: u8, pub sims: usize, pub wide: u32, pub gap: u32, pub deep: usize, pub alt: bool, pub full: bool, pub joker: bool }
+pub struct Rival { pub open: u8, pub wait: u8, pub late: u8, pub pct: u32, pub few: bool, pub near: u8, pub prove: usize, pub extra: usize, pub mix: u8, pub by: u32, pub most: usize, pub roll: u8, pub sims: usize, pub wide: u32, pub gap: u32, pub deep: usize, pub alt: bool, pub full: bool, pub joker: bool, pub sure: u8 }
 
 impl Rival {
     pub fn parse(s: &str) -> Self {
-        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false, full: false, joker: true };
+        let mut r = Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: 0, extra: 0, mix: 0, by: 0, most: usize::MAX, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false, full: false, joker: true, sure: 0 };
         for (k, v) in s.split(',').filter(|x| !x.is_empty()).map(|x| x.split_once('=').expect("KEY=VALUE")) {
             let n: usize = v.parse().unwrap();
             match k {
                 "open" => r.open = n as u8, "wait" => r.wait = n as u8, "late" => r.late = n as u8, "pct" => r.pct = n as u32, "few" => r.few = n != 0,
-                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n, "roll" => r.roll = n as u8, "sims" => r.sims = n, "wide" => r.wide = n as u32, "gap" => r.gap = n as u32, "deep" => r.deep = n, "alt" => r.alt = n != 0, "full" => r.full = n != 0, "joker" => r.joker = n != 0,
+                "near" => r.near = n as u8, "prove" => r.prove = n, "extra" => r.extra = n, "mix" => { assert!(n == 0 || n == 3, "mix 1 and 2 were tried and removed"); r.mix = n as u8 } "by" => r.by = n as u32, "most" => r.most = n, "roll" => r.roll = n as u8, "sims" => r.sims = n, "wide" => r.wide = n as u32, "gap" => r.gap = n as u32, "deep" => r.deep = n, "alt" => r.alt = n != 0, "full" => r.full = n != 0, "joker" => r.joker = n != 0, "sure" => r.sure = n as u8,
                 _ => panic!("unknown key {k}"),
             }
         }
@@ -34,7 +34,7 @@ impl Rival {
     }
 
     /// The empty bag of the web AI (`endgame::play_out`).
-    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false, full: false, joker: true } }
+    pub fn shipped() -> Self { Rival { open: 92, wait: 92, late: 0, pct: 100, few: true, near: 0, prove: PROOF, extra: EXTRA, mix: 3, by: 5, most: 3, roll: 0, sims: 0, wide: 100, gap: 0, deep: 0, alt: false, full: false, joker: true, sure: 0 } }
 
     pub fn choose(&self, ag: &mut Agent, o: &Obs) -> Option<Counts> { self.judge(ag, None, o).0 }
     /// The move and its worth (1 won, 0.5 drawn, 0 lost) where that is certain.
@@ -205,7 +205,7 @@ impl Rival {
             };
         }
         if let Some(n) = net.filter(|_| self.mix > 0) { *said = self.advise(ag, n, o, foe, &mut order); }
-        if both && self.roll > 0 { self.ask_ends(ag, o, foe, &mut order); }
+        if both && self.roll > 0 && (self.sure == 0 || o.opp_ways[1] == 0 && o.opp_ways[0] >= self.sure) { self.ask_ends(ag, o, foe, &mut order); }
         let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count
@@ -283,7 +283,7 @@ mod tests {
     fn a_tie_is_not_taken_where_a_win_is_proven() {
         let t = |s: &str| { let mut h = [0; NT]; for x in s.split(' ') { h[if x == "J" { JOKER } else { (x.as_bytes()[0] - b'A') as usize * 13 + x[1..].parse::<usize>().unwrap() - 1 }] += 1; } h };
         let (hand, foe) = (t("A13 A13 C13 C13 D7 D11 D11 J"), t("B13 B13 C2 C12 C12 D3 D13 D13 J"));
-        let o = Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: 9, bag_n: 0, opened: true, opp_opened: true, passes: 1, streak: 0, opp_streak: 1 };
+        let o = Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: 9, bag_n: 0, opened: true, opp_opened: true, passes: 1, streak: 0, opp_streak: 1, opp_ways: [0; 2] };
         let (m, v) = Rival::shipped().judge(&mut Agent::new(), None, &o);
         assert!(m.is_some() && v == Some(1.0));
     }

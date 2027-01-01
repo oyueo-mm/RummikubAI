@@ -42,7 +42,7 @@ impl Pos {
             let n: Vec<u32> = x[3..].iter().map(|s| s.parse().unwrap()).collect();
             let foe = c(x[2]);
             Pos { o: Obs { hand: c(x[0]), table: c(x[1]), opp_n: total(&foe) as u8, bag_n: n[0] as u8, opened: n[1] > 0, opp_opened: n[2] > 0,
-                passes: n[3] as u8, streak: n[4] as u8, opp_streak: n[5] as u8 }, foe, weight: n[6] }
+                passes: n[3] as u8, streak: n[4] as u8, opp_streak: n[5] as u8, opp_ways: [0; 2] }, foe, weight: n[6] }
         }).collect()
     }
     /// The game from here on; the player to move is player 0.

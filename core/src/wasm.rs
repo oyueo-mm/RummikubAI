@@ -32,7 +32,7 @@ fn counts(b: &[u8]) -> Counts { b[..NT].try_into().unwrap() }
 fn seen(b: &[u8]) -> Obs {
     let m = &b[2 * NT..];
     Obs { hand: counts(b), table: counts(&b[NT..]), opp_n: m[0], bag_n: m[1], opened: m[2] == 1,
-        opp_opened: m[3] == 1, passes: m[4], streak: m[5], opp_streak: m[6] }
+        opp_opened: m[3] == 1, passes: m[4], streak: m[5], opp_streak: m[6], opp_ways: [0; 2] }
 }
 
 /// worlds = 0: network only. horizon = 0: network, weighed by the opponent's chance to go out next. worlds < 0: exact "most tiles" policy.

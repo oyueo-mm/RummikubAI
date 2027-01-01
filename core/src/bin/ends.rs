@@ -55,7 +55,7 @@ fn main() {
             let n = |i: usize| x[i].parse::<u64>().unwrap();
             let h = |i: usize| -> [u8; NT] { std::array::from_fn(|t| x[i].as_bytes()[t] - b'0') };
             let hand = [h(9), h(10)];
-            let mut g = Game { table: h(8), hand, n: [total(&hand[0]) as u8, total(&hand[1]) as u8], opened: [n(3) == 1, n(4) == 1], bag: vec![], active: n(2) as usize, passes: 0, streak: [n(5) as u8, n(6) as u8], turn: n(7) as u32, finished: false, winner: None };
+            let mut g = Game { table: h(8), hand, n: [total(&hand[0]) as u8, total(&hand[1]) as u8], opened: [n(3) == 1, n(4) == 1], bag: vec![], active: n(2) as usize, passes: 0, streak: [n(5) as u8, n(6) as u8], turn: n(7) as u32, ways: [[0; 2]; 2], finished: false, winner: None };
             let (seat, from) = (n(1) as usize, g.turn);
             let mut r = Rng::new(n(0) * 2 + seat as u64 + 77);
             let (mut time, mut most, mut moves, mut log) = (0f64, 0f64, 0u32, String::new());
