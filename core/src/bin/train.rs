@@ -78,7 +78,7 @@ fn branch(net: &Net, foe: Option<&Foe>, g: &Game, mv: Option<&Counts>, ag: &mut 
     order.truncate(6);
     if order.is_empty() { return None; }
     let other = ag.cands.get(order[r.below(order.len())]).copied();
-    let mut g = Game { ways: [[0; 2]; 2], table: g.table, hand: g.hand, n: g.n, opened: g.opened, bag: g.bag.clone(), active: p, passes: g.passes, streak: g.streak, turn: g.turn, finished: false, winner: None };
+    let mut g = Game { past: vec![], table: g.table, hand: g.hand, n: g.n, opened: g.opened, bag: g.bag.clone(), active: p, passes: g.passes, streak: g.streak, turn: g.turn, finished: false, winner: None };
     g.play(other.as_ref());
     if g.finished { return None; } // known without learning
     let a = seen_after(&mut g, p);

@@ -44,7 +44,7 @@ impl Agent {
             for &t in &tiles[..keep] { hand[t as usize] += 1; }
             if (0..NT).any(|t| hand[t] + e.table[t] > 2) { continue; }
             let o = Obs { hand, table: e.table, opp_n: 0, bag_n: 0, opened: e.opened, opp_opened: false,
-                passes: 0, streak: 0, opp_streak: 0, opp_ways: [0; 2] };
+                passes: 0, streak: 0, opp_streak: 0, past: vec![] };
             // Holding a joker back is common, so a play that needs one proves nothing.
             let mut o = o;
             o.hand[JOKER] = 0;
@@ -110,7 +110,7 @@ impl Agent {
             for _ in done..target {
                 let (opp, bag) = self.sample_world(o, ev, r, cfg.belief);
                 for &a in &order {
-                    let mut g = Game { ways: [[0; 2]; 2], table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n],
+                    let mut g = Game { past: vec![], table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n],
                         opened: [o.opened, o.opp_opened], bag: bag.clone(), active: 0, passes: o.passes,
                         streak: [o.streak, o.opp_streak], turn: 0, finished: false, winner: None };
                     g.play(cands.get(a));
@@ -154,7 +154,7 @@ impl Agent {
                     }
                 };
                 for a in arms.iter_mut() {
-                    let mut g = Game { ways: [[0; 2]; 2], table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n],
+                    let mut g = Game { past: vec![], table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n],
                         opened: [o.opened, o.opp_opened], bag: bag.clone(), active: 0, passes: o.passes,
                         streak: [o.streak, o.opp_streak], turn: 0, finished: false, winner: None };
                     g.play(cands.get(a.0));

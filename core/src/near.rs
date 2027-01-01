@@ -24,7 +24,7 @@ pub fn near(ag: &mut Agent, net: &Net, o: &Obs, c: &Near, foe: &Counts, r: &mut 
             (*foe, bag)
         } else { ag.sample_world(o, &[], r, false) };
         for (m, got) in moves.iter().zip(&mut got) {
-            let mut g = Game { ways: [[0; 2]; 2], table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n], opened: [o.opened, o.opp_opened], bag: bag.clone(),
+            let mut g = Game { past: vec![], table: o.table, hand: [o.hand, opp], n: [total(&o.hand) as u8, o.opp_n], opened: [o.opened, o.opp_opened], bag: bag.clone(),
                 active: 0, passes: o.passes, streak: [o.streak, o.opp_streak], turn: 0, finished: false, winner: None };
             g.play(m.as_ref());
             while !g.finished && !g.bag.is_empty() && g.turn < 40 {

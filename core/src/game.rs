@@ -26,8 +26,8 @@ pub struct Game {
     pub passes: u8,
     pub streak: [u8; 2],
     pub turn: u32,
-    /// With an empty bag: turns of each player that the simple rules would play (`by_rule`), and the others.
-    pub ways: [[u8; 2]; 2],
+    /// The turns since the bag is empty, of both players.
+    pub past: Vec<Option<Counts>>,
     pub finished: bool,
     pub winner: Option<usize>,
 }
@@ -44,8 +44,8 @@ pub struct Obs {
     pub passes: u8,
     pub streak: u8,
     pub opp_streak: u8,
-    /// Turns of the opponent since the bag is empty that the simple rules would play, and the others (`by_rule`).
-    pub opp_ways: [u8; 2],
+    /// The turns since the bag is empty, the last one the opponent's. Empty where that is not known or does not matter.
+    pub past: Vec<Option<Counts>>,
 }
 
 impl Obs {
@@ -56,9 +56,6 @@ impl Obs {
 
 pub fn full_set() -> Vec<u8> { (0..NT as u8).flat_map(|t| [t, t]).collect() }
 
-/// Whether a turn with an empty bag fits the simple rules: pass while the points are `ahead`, else lay one or two tiles, no joker, or pass.
-pub fn by_rule(ahead: bool, mv: Option<&Counts>) -> bool { mv.map_or(true, |m| !ahead && m[JOKER] == 0 && total(m) <= 2) }
-
 impl Game {
     pub fn new(seed: u64) -> Self {
         let mut bag = full_set();
@@ -68,21 +65,18 @@ impl Game {
             for t in bag.split_off(bag.len() - 14) { h[t as usize] += 1; }
         }
         Game { table: [0; NT], hand, n: [14, 14], opened: [false; 2], bag, active: 0, passes: 0,
-            streak: [0; 2], ways: [[0; 2]; 2], turn: 1, finished: false, winner: None }
+            streak: [0; 2], past: vec![], turn: 1, finished: false, winner: None }
     }
     pub fn obs(&self) -> Obs {
         let p = self.active;
         Obs { hand: self.hand[p], table: self.table, opp_n: self.n[1 - p], bag_n: self.bag.len() as u8,
             opened: self.opened[p], opp_opened: self.opened[1 - p], passes: self.passes,
-            streak: self.streak[p], opp_streak: self.streak[1 - p], opp_ways: self.ways[1 - p] }
+            streak: self.streak[p], opp_streak: self.streak[1 - p], past: self.past.clone() }
     }
     /// `None` draws (or passes on an empty pool).
     pub fn play(&mut self, mv: Option<&Counts>) {
         let p = self.active;
-        if self.bag.is_empty() {
-            let n = &mut self.ways[p][!by_rule(penalty(&self.hand[p]) < penalty(&self.hand[1 - p]), mv) as usize];
-            *n = n.saturating_add(1);
-        }
+        if self.bag.is_empty() { self.past.push(mv.copied()); }
         match mv {
             Some(m) => {
                 for t in 0..NT { self.hand[p][t] -= m[t]; self.table[t] += m[t]; }

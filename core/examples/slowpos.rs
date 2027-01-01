@@ -12,7 +12,7 @@ fn main() {
         if start.elapsed().as_secs() as usize > n(3) { break; }
         let b = &b[k * 171..k * 171 + 171];
         let x = &b[163..];
-        let mut o = Obs { hand: b[4..57].try_into().unwrap(), table: b[57..110].try_into().unwrap(), opp_n: 0, bag_n: 0, opened: x[1] == 1, opp_opened: x[2] == 1, passes: x[3], streak: x[4], opp_streak: x[5], opp_ways: [0; 2] };
+        let mut o = Obs { hand: b[4..57].try_into().unwrap(), table: b[57..110].try_into().unwrap(), opp_n: 0, bag_n: 0, opened: x[1] == 1, opp_opened: x[2] == 1, passes: x[3], streak: x[4], opp_streak: x[5], past: vec![] };
         o.opp_n = total(&o.unseen()) as u8;
         for (t, s) in t.iter_mut().zip(&a[4..]) {
             let mut ag = Agent::new();

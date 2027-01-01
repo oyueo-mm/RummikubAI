@@ -15,7 +15,7 @@
 //! - `mix=3`    with a network (`ends:` of player.rs) and no proven win, the moves of `endgame::look_ahead` come first where it expects at
 //!   least `by` percent more than from the move of the rules
 //! - `sims=N`   N quick games by simple rules (`roll.rs`) may overrule the move where another one wins `gap` percent more of them, but only
-//!   after `sure` turns of the opponent with an empty bag that all fit such rules (`game::by_rule`): against others these games mislead
+//!   after `sure` turns of the opponent with an empty bag that fit such rules (`Roll::follows_rules`): against others these games mislead
 use crate::{endgame::{goes_out, follow, look_ahead, turned, DEEP_WORK, EXTRA, PROOF}, net::Net, game::*, policy::*, proof::*, review::after, solver::*};
 
 /// Most work of the games of one move (`roll.rs`).
@@ -169,7 +169,7 @@ impl Rival {
             };
         }
         if let Some(n) = net.filter(|_| self.mix > 0) { *said = self.advise(ag, n, o, foe, &mut order); }
-        if both && self.sims > 0 && o.opp_ways[1] == 0 && o.opp_ways[0] >= self.sure { self.play_out(ag, o, foe, &mut order); }
+        if both && self.sims > 0 && ag.roll.follows_rules(o, self.sure as usize) { self.play_out(ag, o, foe, &mut order); }
         let (mut safe, mut lost) = (vec![], 0);
         for m in &order {
             if m.is_none() && passed { continue; } // it loses or ties the count
@@ -247,7 +247,7 @@ mod tests {
     fn a_tie_is_not_taken_where_a_win_is_proven() {
         let t = |s: &str| { let mut h = [0; NT]; for x in s.split(' ') { h[if x == "J" { JOKER } else { (x.as_bytes()[0] - b'A') as usize * 13 + x[1..].parse::<usize>().unwrap() - 1 }] += 1; } h };
         let (hand, foe) = (t("A13 A13 C13 C13 D7 D11 D11 J"), t("B13 B13 C2 C12 C12 D3 D13 D13 J"));
-        let o = Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: 9, bag_n: 0, opened: true, opp_opened: true, passes: 1, streak: 0, opp_streak: 1, opp_ways: [0; 2] };
+        let o = Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: 9, bag_n: 0, opened: true, opp_opened: true, passes: 1, streak: 0, opp_streak: 1, past: vec![] };
         let (m, v) = Rival::shipped().judge(&mut Agent::new(), None, &o);
         assert!(m.is_some() && v == Some(1.0));
     }

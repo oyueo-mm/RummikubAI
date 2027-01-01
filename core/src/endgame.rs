@@ -11,7 +11,7 @@ use crate::solver::{Counts, Solver, JOKER, NT};
 /// What the opponent sees after our move led to `a` (our afterstate).
 pub(crate) fn turned(a: &Obs, hand: Counts) -> Obs {
     Obs { hand, table: a.table, opp_n: total(&a.hand) as u8, bag_n: a.bag_n, opened: a.opp_opened, opp_opened: a.opened,
-        passes: a.passes, streak: a.opp_streak, opp_streak: a.streak, opp_ways: [0; 2] }
+        passes: a.passes, streak: a.opp_streak, opp_streak: a.streak, past: vec![] }
 }
 
 /// How many replies get the exact inputs of the network.
@@ -248,7 +248,7 @@ mod tests {
     fn last_tiles(hand: &str, foe: &str, passes: u8) -> Obs {
         let t = |x: &str| x.split_whitespace().fold([0u8; NT], |mut c, t| { c[if t == "J" { JOKER } else { "ABCD".find(&t[..1]).unwrap() * 13 + t[1..].parse::<usize>().unwrap() - 1 }] += 1; c });
         let (hand, foe) = (t(hand), t(foe));
-        Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: total(&foe) as u8, bag_n: 0, opened: true, opp_opened: true, passes, streak: 0, opp_streak: passes, opp_ways: [0; 2] }
+        Obs { hand, table: std::array::from_fn(|i| 2 - hand[i] - foe[i]), opp_n: total(&foe) as u8, bag_n: 0, opened: true, opp_opened: true, passes, streak: 0, opp_streak: passes, past: vec![] }
     }
     /// Two positions that GPT made for 호호 (2026-12-28), each with a win that `proof` finds.
     #[test]

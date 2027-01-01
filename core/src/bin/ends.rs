@@ -55,7 +55,7 @@ fn main() {
             let n = |i: usize| x[i].parse::<u64>().unwrap();
             let h = |i: usize| -> [u8; NT] { std::array::from_fn(|t| x[i].as_bytes()[t] - b'0') };
             let hand = [h(9), h(10)];
-            let mut g = Game { table: h(8), hand, n: [total(&hand[0]) as u8, total(&hand[1]) as u8], opened: [n(3) == 1, n(4) == 1], bag: vec![], active: n(2) as usize, passes: 0, streak: [n(5) as u8, n(6) as u8], turn: n(7) as u32, ways: [[0; 2]; 2], finished: false, winner: None };
+            let mut g = Game { table: h(8), hand, n: [total(&hand[0]) as u8, total(&hand[1]) as u8], opened: [n(3) == 1, n(4) == 1], bag: vec![], active: n(2) as usize, passes: 0, streak: [n(5) as u8, n(6) as u8], turn: n(7) as u32, past: vec![], finished: false, winner: None };
             let (seat, from) = (n(1) as usize, g.turn);
             let mut r = Rng::new(n(0) * 2 + seat as u64 + 77);
             let (mut time, mut most, mut moves, mut log) = (0f64, 0f64, 0u32, String::new());
@@ -65,6 +65,11 @@ fn main() {
                 let mv = if mine { &me } else { &foe }.choose(ag, &g.obs(), &[], &g.hand[1 - g.active], &mut r);
                 if mine { let t = t0.elapsed().as_secs_f64(); time += t; most = most.max(t); moves += 1; }
                 if trace { log += &format!(" {}{}/{}:{}/{}{}", if mine { "ME" } else { "foe" }, total(&g.hand[g.active]), penalty(&g.hand[g.active]), total(&g.hand[1 - g.active]), penalty(&g.hand[1 - g.active]), mv.map_or(" pass;".into(), |m| format!(" lays {}/{};", total(&m), penalty(&m)))); }
+                if trace && !mine && g.opened == [true; 2] && !ag.roll.lies(&g.hand[seat]) {
+                    let want = ag.roll.rule(&g.hand[1 - seat], &g.hand[seat], rummi::roll::Style::Plain);
+                    let d = |m: Option<[u8; NT]>| m.map_or((0, 0), |m| (total(&m), penalty(&m)));
+                    log += if d(want) == d(mv) { " =" } else { " #" };
+                }
                 g.play(mv.as_ref());
             }
             let out = g.n.contains(&0);

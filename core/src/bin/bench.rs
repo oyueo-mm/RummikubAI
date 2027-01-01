@@ -42,7 +42,7 @@ impl Pos {
             let n: Vec<u32> = x[3..].iter().map(|s| s.parse().unwrap()).collect();
             let foe = c(x[2]);
             Pos { o: Obs { hand: c(x[0]), table: c(x[1]), opp_n: total(&foe) as u8, bag_n: n[0] as u8, opened: n[1] > 0, opp_opened: n[2] > 0,
-                passes: n[3] as u8, streak: n[4] as u8, opp_streak: n[5] as u8, opp_ways: [0; 2] }, foe, weight: n[6] }
+                passes: n[3] as u8, streak: n[4] as u8, opp_streak: n[5] as u8, past: vec![] }, foe, weight: n[6] }
         }).collect()
     }
     /// The game from here on; the player to move is player 0.
@@ -51,7 +51,7 @@ impl Pos {
         let mut bag: Vec<u8> = (0..NT).flat_map(|t| std::iter::repeat(t as u8).take((2 - o.hand[t] - o.table[t] - self.foe[t]) as usize)).collect();
         assert_eq!(bag.len(), o.bag_n as usize);
         r.shuffle(&mut bag);
-        Game { ways: [[0; 2]; 2], table: o.table, hand: [o.hand, self.foe], n: [total(&o.hand) as u8, o.opp_n], opened: [o.opened, o.opp_opened], bag, active: 0,
+        Game { past: vec![], table: o.table, hand: [o.hand, self.foe], n: [total(&o.hand) as u8, o.opp_n], opened: [o.opened, o.opp_opened], bag, active: 0,
             passes: o.passes, streak: [o.streak, o.opp_streak], turn: 1, finished: false, winner: None }
     }
 }

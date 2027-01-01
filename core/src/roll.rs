@@ -1,7 +1,7 @@
 //! The rest of a game with an empty bag played to its end by the rules of `Rival`, both hands known: pass while the points are ahead,
 //! else lay the fewest tiles, the highest first, no joker. Without a network and with the tables of `cover` a whole game takes well under
 //! a millisecond, so every move can be asked how it ends. Both players must have opened.
-use crate::{cover::Cover, cover::Mix, game::{penalty, value_of}, solver::{Counts, JOKER, NT}};
+use crate::{cover::Cover, cover::Mix, game::{penalty, total, value_of, Obs}, solver::{Counts, JOKER, NT}};
 use std::{collections::HashMap, hash::BuildHasherDefault};
 
 /// How a player of the rules lays tiles: `Plain` like the original, `Safe` never a move after which the other goes out if there is another one.
@@ -16,7 +16,7 @@ fn key(x: &Counts) -> u128 { (0..NT).fold(0, |a, t| a | (x[t] as u128) << (2 * t
 
 impl Roll {
     /// Whether everything but `off` can lie on the table.
-    fn lies(&mut self, off: &Counts) -> bool {
+    pub fn lies(&mut self, off: &Counts) -> bool {
         self.work += 1;
         let k = key(off);
         if let Some(&b) = self.known.get(&k) { return b; }
@@ -27,7 +27,7 @@ impl Roll {
         b
     }
     /// What the rules lay from `me` against `foe`; `None` is to pass. The hand cannot go out as a whole.
-    fn rule(&mut self, me: &Counts, foe: &Counts, style: Style) -> Option<Counts> {
+    pub fn rule(&mut self, me: &Counts, foe: &Counts, style: Style) -> Option<Counts> {
         if penalty(me) < penalty(foe) { return None; }
         let off: Counts = std::array::from_fn(|t| me[t] + foe[t]);
         let mut any = None;
@@ -71,6 +71,24 @@ impl Roll {
             }
         } }
         best.map(|b| b.1)
+    }
+    /// Whether the opponent has had at least `least` turns since the bag is empty, and nearly all of them were those of the plain rules.
+    pub fn follows_rules(&mut self, o: &Obs, least: usize) -> bool {
+        if o.past.len() + 1 < 2 * least { return false; }
+        let (mut me, mut foe) = (o.hand, o.unseen());
+        let (mut same, mut other) = (0, 0);
+        // Backwards: every turn is taken back before it is compared.
+        for (i, m) in o.past.iter().rev().enumerate() {
+            let whose = if i % 2 == 0 { &mut foe } else { &mut me };
+            if let Some(m) = m { for t in 0..NT { whose[t] += m[t]; } }
+            if i % 2 == 1 { continue; }
+            // At equal points some pass and some lay.
+            if m.is_none() && penalty(&foe) == penalty(&me) { same += 1; continue; }
+            // Of two and more tiles not everyone finds the highest.
+            let size = |m: &Option<Counts>| m.map_or((0, 0), |m| (total(&m), if total(&m) == 1 { penalty(&m) } else { 0 }));
+            if size(&self.rule(&foe, &me, Style::Plain)) == size(m) { same += 1; } else { other += 1; }
+        }
+        same + other >= least && 15 * other <= same
     }
     /// What the game is worth to the player to move (1, 0.5 or 0), who holds `me`, when both play by the rules from here.
     pub fn ends(&mut self, me: &Counts, foe: &Counts, mut passed: bool, styles: [Style; 2]) -> f32 {
@@ -167,7 +185,7 @@ impl Roll {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{endgame::goes_out, game::{total, Game, Obs}, policy::Agent, rival::Rival, review::after};
+    use crate::{endgame::goes_out, game::Game, policy::Agent, rival::Rival, review::after};
 
     /// Positions with an empty bag where both have opened, from games between rule players.
     fn positions(n: u64) -> Vec<Obs> {
@@ -229,5 +247,27 @@ mod tests {
             if let Some((who, v)) = said { all += 1; same += (v == g.score(who)) as usize; }
         }
         assert!(all > 10 && same * 10 >= all * 9, "{same} of {all}"); // tiles of equal points may be laid in another order
+    }
+    /// A plain player is recognised on every turn, one who lays all it can is not.
+    #[test]
+    fn plain_players_are_recognised() {
+        let (mut ag, mut r, p) = (Agent::new(), Roll::default(), Rival::parse(""));
+        let (mut seen, mut right) = ([0; 2], [0; 2]);
+        for seed in 0..24 {
+            let plain = seed % 2 == 0;
+            let mut g = Game::new(9000 + seed);
+            while !g.finished && g.turn < 400 {
+                let o = g.obs();
+                let both = o.bag_n == 0 && o.opened && o.opp_opened;
+                if both && g.active == 0 && o.past.len() > 3 {
+                    seen[plain as usize] += 1;
+                    right[plain as usize] += (r.follows_rules(&o, 2) == plain) as usize;
+                }
+                let m = if g.active == 1 && !plain && o.bag_n == 0 { crate::game::greedy(&mut ag.solver, &o) } else { p.choose(&mut ag, &o) };
+                g.play(m.as_ref());
+            }
+        }
+        // Who opens only with an empty bag does not follow the rules in that turn.
+        assert!(seen[0] > 2 && seen[1] > 50 && right[0] == seen[0] && right[1] * 10 >= seen[1] * 9, "{seen:?} {right:?}");
     }
 }
