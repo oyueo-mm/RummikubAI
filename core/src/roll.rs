@@ -11,7 +11,8 @@ pub enum Style { Plain, Safe }
 #[derive(Default)]
 pub struct Roll { cover: Cover, known: HashMap<u128, bool, BuildHasherDefault<Mix>>, /// Work done, about 0.1 microseconds each.
     pub work: usize, /// The tree also lays single jokers and many tiles at once to get ahead.
-    pub full: bool }
+    pub full: bool, /// The other player of the tree only follows the plain rules.
+    pub solo: bool }
 
 fn key(x: &Counts) -> u128 { (0..NT).fold(0, |a, t| a | (x[t] as u128) << (2 * t)) }
 
@@ -121,7 +122,7 @@ impl Roll {
 }
 
 /// A position of the search: `me` is to move. Each move with how likely it is at first, how often it was tried and what it brought.
-struct Spot { me: Counts, foe: Counts, passed: bool, moves: Vec<Try>, open: bool }
+struct Spot { mine: bool, me: Counts, foe: Counts, passed: bool, moves: Vec<Try>, open: bool }
 struct Try { play: Option<Counts>, prior: f32, n: f32, sum: f32, to: usize }
 
 impl Roll {
@@ -129,7 +130,7 @@ impl Roll {
     /// `first`: the moves at the root, the likely ones first. Returns for each how often it was tried and its mean.
     pub fn grow(&mut self, me: &Counts, foe: &Counts, passed: bool, first: &[Option<Counts>], sims: usize, most: usize, c: f32) -> Vec<(f32, f32)> {
         let n = first.len();
-        let mut t = vec![Spot { me: *me, foe: *foe, passed, open: true, moves: vec![] }];
+        let mut t = vec![Spot { mine: true, me: *me, foe: *foe, passed, open: true, moves: vec![] }];
         t[0].moves = first.iter().enumerate().map(|(i, m)| Try { play: *m, prior: if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect();
         let start = self.work;
         for _ in 0..sims {
@@ -141,8 +142,9 @@ impl Roll {
                     let x = &t[at];
                     let (a, b, p) = (x.me, x.foe, x.passed);
                     if self.lies(&b) { break 1.0; }
-                    let v = self.ends(&a, &b, p, [Style::Safe; 2]);
-                    t[at].moves = self.moves(&a, &b);
+                    let other = self.solo && !x.mine;
+                    let v = self.ends(&a, &b, p, if other { [Style::Plain, Style::Safe] } else if self.solo { [Style::Safe, Style::Plain] } else { [Style::Safe; 2] });
+                    t[at].moves = if other { vec![Try { play: self.rule(&a, &b, Style::Plain), prior: 1.0, n: 0.0, sum: 0.0, to: 0 }] } else { self.moves(&a, &b) };
                     t[at].open = true;
                     break v;
                 }
@@ -166,7 +168,7 @@ impl Roll {
                 }
                 if m.to == 0 {
                     let kept = m.play.map_or(x.me, |p| std::array::from_fn(|k| x.me[k] - p[k]));
-                    let new = Spot { me: x.foe, foe: kept, passed: m.play.is_none(), moves: vec![], open: false };
+                    let new = Spot { mine: !x.mine, me: x.foe, foe: kept, passed: m.play.is_none(), moves: vec![], open: false };
                     t.push(new);
                     let k = t.len() - 1;
                     t[at].moves[best].to = k;
