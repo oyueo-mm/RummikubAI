@@ -1,7 +1,7 @@
 //! The rest of a game with an empty bag played to its end by the rules of `Rival`, both hands known: pass while the points are ahead,
 //! else lay the fewest tiles, the highest first, no joker. Without a network and with the tables of `cover` a whole game takes well under
 //! a millisecond, so every move can be asked how it ends. Both players must have opened.
-use crate::{cover::Cover, cover::Mix, game::{penalty, total, value_of}, proof::{Goal, Prover}, solver::{Counts, JOKER, NT}};
+use crate::{cover::Cover, cover::Mix, game::{penalty, value_of}, solver::{Counts, JOKER, NT}};
 use std::{collections::HashMap, hash::BuildHasherDefault};
 
 /// How a player of the rules lays tiles: `Plain` like the original, `Safe` never a move after which the other goes out if there is another one.
@@ -10,9 +10,7 @@ pub enum Style { Plain, Safe }
 
 #[derive(Default)]
 pub struct Roll { cover: Cover, known: HashMap<u128, bool, BuildHasherDefault<Mix>>, /// Work done, about 0.1 microseconds each.
-    pub work: usize, /// The tree also lays single jokers and many tiles at once to get ahead.
-    pub full: bool, /// The other player of the tree only follows the plain rules.
-    pub solo: bool }
+    pub work: usize }
 
 fn key(x: &Counts) -> u128 { (0..NT).fold(0, |a, t| a | (x[t] as u128) << (2 * t)) }
 
@@ -89,48 +87,18 @@ impl Roll {
             who = 1 - who;
         }
     }
-    /// `ends` for two players who also ask the prover, `budget` work a question: they play proven wins and avoid moves that are proven to lose.
-    pub fn proved(&mut self, p: &mut Prover, me: &Counts, foe: &Counts, mut passed: bool, budget: usize) -> f32 {
-        let mut h = [*me, *foe];
-        let mut who = 0;
-        let mut asked = false; // whether the move before was chosen because this player cannot prove a win now
-        loop {
-            let (win, a, b) = (if who == 0 { 1.0 } else { 0.0 }, h[who], h[1 - who]);
-            p.budget = budget;
-            if !asked { if let Some(Some(_)) = p.force(&a, &b, passed, Goal::Win) { return win; } }
-            let (x, y) = (penalty(&a), penalty(&b));
-            let mut m = None;
-            asked = false;
-            if x >= y {
-                let v = self.moves(&a, &b);
-                let mut all: Vec<Option<Counts>> = v.into_iter().map(|t| t.play).filter(|m| m.is_some()).collect();
-                all.sort_by_key(|m| m.map_or((0, 0), |m| (total(&m), u32::MAX - penalty(&m))));
-                m = all.first().copied().flatten();
-                for n in all.into_iter().flatten().take(3) {
-                    p.budget = budget;
-                    if !matches!(p.force(&b, &std::array::from_fn(|t| a[t] - n[t]), false, Goal::Win), Some(Some(_))) { m = Some(n); asked = true; break; }
-                }
-            }
-            match m {
-                None if passed => return if x == y { 0.5 } else if x < y { win } else { 1.0 - win },
-                None => passed = true,
-                Some(m) => { for t in 0..NT { h[who][t] -= m[t]; } passed = false; }
-            }
-            who = 1 - who;
-        }
-    }
 }
 
 /// A position of the search: `me` is to move. Each move with how likely it is at first, how often it was tried and what it brought.
-struct Spot { mine: bool, me: Counts, foe: Counts, passed: bool, moves: Vec<Try>, open: bool }
+struct Spot { me: Counts, foe: Counts, passed: bool, moves: Vec<Try>, open: bool }
 struct Try { play: Option<Counts>, prior: f32, n: f32, sum: f32, to: usize }
 
 impl Roll {
     /// Grows a tree of the moves of both players, judged by how the rules end the game, until `sims` games or `most` work are spent.
     /// `first`: the moves at the root, the likely ones first. Returns for each how often it was tried and its mean.
-    pub fn grow(&mut self, me: &Counts, foe: &Counts, passed: bool, first: &[Option<Counts>], sims: usize, most: usize, c: f32) -> Vec<(f32, f32)> {
+    pub fn grow(&mut self, me: &Counts, foe: &Counts, passed: bool, first: &[Option<Counts>], sims: usize, most: usize) -> Vec<(f32, f32)> {
         let n = first.len();
-        let mut t = vec![Spot { mine: true, me: *me, foe: *foe, passed, open: true, moves: vec![] }];
+        let mut t = vec![Spot { me: *me, foe: *foe, passed, open: true, moves: vec![] }];
         t[0].moves = first.iter().enumerate().map(|(i, m)| Try { play: *m, prior: if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect();
         let start = self.work;
         for _ in 0..sims {
@@ -142,9 +110,8 @@ impl Roll {
                     let x = &t[at];
                     let (a, b, p) = (x.me, x.foe, x.passed);
                     if self.lies(&b) { break 1.0; }
-                    let other = self.solo && !x.mine;
-                    let v = self.ends(&a, &b, p, if other { [Style::Plain, Style::Safe] } else if self.solo { [Style::Safe, Style::Plain] } else { [Style::Safe; 2] });
-                    t[at].moves = if other { vec![Try { play: self.rule(&a, &b, Style::Plain), prior: 1.0, n: 0.0, sum: 0.0, to: 0 }] } else { self.moves(&a, &b) };
+                    let v = self.ends(&a, &b, p, [Style::Safe; 2]);
+                    t[at].moves = self.moves(&a, &b);
                     t[at].open = true;
                     break v;
                 }
@@ -154,7 +121,7 @@ impl Roll {
                 let mean = if all > 0.0 { x.moves.iter().map(|m| m.sum).sum::<f32>() / all } else { 0.5 };
                 let (mut best, mut most) = (0, f32::MIN);
                 for (i, m) in x.moves.iter().enumerate() {
-                    let u = if m.n > 0.0 { m.sum / m.n } else { mean - 0.2 } + c * m.prior * (all + 1.0).sqrt() / (1.0 + m.n);
+                    let u = if m.n > 0.0 { m.sum / m.n } else { mean - 0.2 } + m.prior * (all + 1.0).sqrt() / (1.0 + m.n);
                     if u > most { most = u; best = i; }
                 }
                 path.push((at, best));
@@ -168,7 +135,7 @@ impl Roll {
                 }
                 if m.to == 0 {
                     let kept = m.play.map_or(x.me, |p| std::array::from_fn(|k| x.me[k] - p[k]));
-                    let new = Spot { mine: !x.mine, me: x.foe, foe: kept, passed: m.play.is_none(), moves: vec![], open: false };
+                    let new = Spot { me: x.foe, foe: kept, passed: m.play.is_none(), moves: vec![], open: false };
                     t.push(new);
                     let k = t.len() - 1;
                     t[at].moves[best].to = k;
@@ -178,16 +145,6 @@ impl Roll {
             for &(s, i) in path.iter().rev() { v = 1.0 - v; let m = &mut t[s].moves[i]; m.n += 1.0; m.sum += v; }
         }
         t[0].moves.iter().map(|m| (m.n, if m.n > 0.0 { m.sum / m.n } else { 0.0 })).collect()
-    }
-    /// From behind: the highest tiles one after the other, or a meld of the hand where none fits, until the points are ahead.
-    fn leap(&mut self, me: &Counts, foe: &Counts) -> Option<Counts> {
-        let mut h = *me;
-        while penalty(&h) >= penalty(foe) {
-            let m = self.rule(&h, foe, Style::Safe)?;
-            for t in 0..NT { h[t] -= m[t]; }
-            if self.lies(&h) { return None; }
-        }
-        Some(std::array::from_fn(|t| me[t] - h[t])).filter(|m| total(m) > 0)
     }
     /// To pass, every single tile that fits, and what the rules lay, which is the likeliest.
     fn moves(&mut self, me: &Counts, foe: &Counts) -> Vec<Try> {
@@ -202,14 +159,6 @@ impl Roll {
             let mut h = *me; h[t] -= 1;
             if !self.lies(&h) { v.push(Some(m)); }
         }
-        if self.full {
-            if me[JOKER] > 0 {
-                let (mut o, mut h, mut m) = (off, *me, [0; NT]);
-                o[JOKER] -= 1; h[JOKER] -= 1; m[JOKER] = 1;
-                if self.lies(&o) && !self.lies(&h) { v.push(Some(m)); }
-            }
-            if let Some(m) = self.leap(me, foe) { if !v.contains(&Some(m)) { v.push(Some(m)); } }
-        }
         let n = v.len();
         v.into_iter().enumerate().map(|(i, play)| Try { play, prior: if n == 1 { 1.0 } else if i == 0 { 0.5 } else { 0.5 / (n - 1) as f32 }, n: 0.0, sum: 0.0, to: 0 }).collect()
     }
@@ -218,7 +167,7 @@ impl Roll {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{endgame::goes_out, game::{Game, Obs}, policy::Agent, rival::Rival, review::after};
+    use crate::{endgame::goes_out, game::{total, Game, Obs}, policy::Agent, rival::Rival, review::after};
 
     /// Positions with an empty bag where both have opened, from games between rule players.
     fn positions(n: u64) -> Vec<Obs> {
